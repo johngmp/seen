@@ -34,8 +34,28 @@ OFFICE_TEXTURES = [
 OFFICE_HDRIS = ["unfinished_office_night"]
 OFFICE_AMBIENTCG = []  # ambientCG downloads come from a host this environment does not allow
 
+# Chapter 2, "The Walk": mostly Poly Haven's "Hidden Alley" collection, so the street reads as one place.
+STREET_MODELS = {
+    "street_lamp_01": "1k", "street_lamp_02": "1k", "metal_trash_can": "1k", "fire_hydrant": "1k",
+    "covered_car": "1k", "utility_box_01": "1k", "utility_box_02": "1k", "rollershutter_door": "1k",
+    "rollershutter_window_01": "1k", "rollershutter_window_02": "1k", "modular_chainlink_fence": "1k",
+    "concrete_road_barrier": "1k", "street_rat": "1k", "water_manhole_cover": "1k",
+    "exterior_aircon_unit": "1k", "modular_fire_escape": "1k", "modular_metal_gutter": "1k",
+    "security_light": "1k", "old_tyre": "1k", "modular_street_seating": "1k",
+    "modular_urban_apartments_facade": "1k", "modular_factory_facade": "1k",
+    "CashRegister_01": "1k", "plastic_crate_01": "1k", "plastic_crate_02": "1k", "trashbag": "1k",
+    "wooden_crate_01": "1k", "hand_truck": "1k", "pull_chain_light_socket": "1k",
+    "large_iron_gate": "1k", "barrel_03": "1k",
+}
+STREET_TEXTURES = [
+    "asphalt_02", "concrete_pavers", "pavement_03", "red_brick_03", "dark_brick_wall",
+    "rusty_corrugated_iron", "painted_metal_shutter", "rough_concrete", "plywood", "floor_tiles_06",
+    "metal_grate_rusty", "wood_planks_grey", "rusty_metal_02", "concrete_wall_008",
+]
+
 LISTS = {
     "office": (OFFICE_MODELS, OFFICE_TEXTURES, OFFICE_HDRIS, OFFICE_AMBIENTCG),
+    "street": (STREET_MODELS, STREET_TEXTURES, [], []),
 }
 
 

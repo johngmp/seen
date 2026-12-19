@@ -855,7 +855,8 @@ func _end_card() -> void:
 	await Hud.fade_out(2.0)
 	Hud.set_gameplay_hud(false)
 	Audio.loop("end_rain", "rain_loop", -10.0, 2.0)
-	await Hud.title_card("End of Chapter 1", "Evidence collected: %d of %d" % [Game.evidence.size(), Game.EVIDENCE_TOTAL], 3.0)
-	await Hud.title_card("Chapter 2  ·  The Walk", "is in development. Thank you for playing.", 3.0)
-	Audio.stop_all_loops(1.5)
-	Game.go_to("res://scenes/main.tscn", 1.0)
+	await Hud.title_card("End of Chapter 1", "Evidence collected: %d of %d" % [Game.evidence.size(), Game.EVIDENCE_TOTAL], 2.6)
+	# On to Chapter 2: save at its start so Continue picks up on the street.
+	Game.chapter = "street"
+	Game.reach_checkpoint("c2_start")
+	Game.go_to(Game.chapter_scene("street"), 1.0)

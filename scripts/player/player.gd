@@ -6,6 +6,7 @@ extends CharacterBody3D
 signal noise(pos: Vector3, radius: float)
 signal interacted(target: Node)
 signal struggle_finished
+signal stepped(surface: String, speed: float)
 
 const WALK := 1.8
 const SLOW := 1.0
@@ -263,7 +264,9 @@ func _move(delta: float) -> void:
 		if _step_dist >= stride:
 			_step_dist = 0.0
 			var vol := -14.0 if speed < 1.2 else (-8.0 if speed < 2.5 else -2.0)
-			Audio.step(_floor_surface(), null, vol)
+			var surf := _floor_surface()
+			Audio.step(surf, null, vol)
+			stepped.emit(surf, speed)
 			var radius := 2.0 if speed < 1.2 else (6.0 if speed < 2.5 else 15.0)
 			noise.emit(global_position, radius)
 	else:

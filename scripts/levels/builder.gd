@@ -183,7 +183,9 @@ static func cylinder(parent: Node3D, r: float, h: float, pos: Vector3, material:
 
 # ---------------------------------------------------------------- props
 
-static func prop(parent: Node3D, slug: String, pos: Vector3, rot_y := 0.0, scale := 1.0, collide := true) -> Node3D:
+## `variant` picks one of the versions some models ship side by side: "aged" drops every root
+## node whose name contains "aged"; "!aged" keeps only those. The rest is re-centred on x.
+static func prop(parent: Node3D, slug: String, pos: Vector3, rot_y := 0.0, scale := 1.0, collide := true, variant := "") -> Node3D:
 	var path := "res://assets/models/%s/%s.gltf" % [slug, slug]
 	if not _scenes.has(path):
 		_scenes[path] = load(path)
@@ -196,6 +198,17 @@ static func prop(parent: Node3D, slug: String, pos: Vector3, rot_y := 0.0, scale
 	n.position = pos
 	n.rotation.y = deg_to_rad(rot_y)
 	n.scale = Vector3.ONE * scale
+	if variant != "":
+		var keep_only := variant.begins_with("!")
+		var sub := variant.trim_prefix("!")
+		for c in n.get_children():
+			if (sub in String(c.name)) != keep_only:
+				n.remove_child(c)
+				c.free()
+		var cx := local_aabb(n).get_center().x
+		for c in n.get_children():
+			if c is Node3D:
+				c.position.x -= cx
 	if collide:
 		var aabb := local_aabb(n)
 		if aabb.size.length() > 0.01:
@@ -291,3 +304,49 @@ static func render_once(owner: Node, size: Vector2i, build: Callable, transparen
 	owner.add_child(vp)
 	build.call(vp)
 	return vp.get_texture()
+
+# ---------------------------------------------------------------- modular kits
+
+static var _kits := {}
+
+
+## The pieces of a modular kit (e.g. a facade set): name -> [mesh, transform in the kit's showcase layout].
+static func kit(slug: String) -> Dictionary:
+	if _kits.has(slug):
+		return _kits[slug]
+	var out := {}
+	var ps: PackedScene = load("res://assets/models/%s/%s.gltf" % [slug, slug])
+	var root: Node3D = ps.instantiate()
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var t := Transform3D()
+		var cur: Node = mi
+		while cur != root and cur != null:
+			t = (cur as Node3D).transform * t
+			cur = cur.get_parent()
+		out[String(mi.name)] = [(mi as MeshInstance3D).mesh, t]
+	root.free()
+	_kits[slug] = out
+	return out
+
+
+## Where a kit piece sits in the showcase layout.
+static func piece_aabb(slug: String, piece_name: String) -> AABB:
+	var k := kit(slug)
+	if not k.has(piece_name):
+		return AABB()
+	return (k[piece_name][1] as Transform3D) * (k[piece_name][0] as Mesh).get_aabb()
+
+
+## Place one kit piece. `ref` is the showcase point that lands on `pos`, so pieces that line up
+## in the showcase (a wall and its window) keep lining up when moved with the same ref.
+static func piece(parent: Node3D, slug: String, piece_name: String, ref: Vector3, pos: Vector3, rot_y := 0.0) -> MeshInstance3D:
+	var k := kit(slug)
+	if not k.has(piece_name):
+		push_warning("missing kit piece %s/%s" % [slug, piece_name])
+		return null
+	var mi := MeshInstance3D.new()
+	mi.mesh = k[piece_name][0]
+	parent.add_child(mi)
+	var place := Transform3D(Basis(Vector3.UP, deg_to_rad(rot_y)), pos)
+	mi.transform = place * Transform3D(Basis(), -ref) * (k[piece_name][1] as Transform3D)
+	return mi

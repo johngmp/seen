@@ -10,13 +10,14 @@ const SFX_WAV := "res://assets/audio/sfx/%s.wav"
 const LOOPING := [
 	"drone_office", "drone_dread", "drone_high", "hum_aircon", "buzz_fluorescent", "hum_vending",
 	"elevator_motor", "muzak", "radio", "home_warm", "rain_loop", "rain_loop_2", "amb_loop_01",
-	"heartbeat_slow", "heartbeat_fast", "ringtone",
+	"heartbeat_slow", "heartbeat_fast", "ringtone", "city_amb", "rain_roof", "chase_pulse", "car_loop", "bus_loop",
 ]
 
 const STEPS := {
 	"carpet": ["step_carpet_0", "step_carpet_1", "step_carpet_2", "step_carpet_3", "step_carpet_4", "step_carpet_5"],
 	"hard": ["step_hard_0", "step_hard_1", "step_hard_2", "step_hard_3", "step_hard_4", "step_hard_5"],
 	"concrete": ["step_hard_ext_1", "step_hard_ext_2", "step_hard_ext_3", "step_hard_ext_4", "step_hard_ext_5", "step_hard_ext_6"],
+	"wet": ["step_wet_0", "step_wet_1", "step_wet_2", "step_wet_3", "step_wet_4", "step_wet_5"],
 	"heavy": ["step_heavy_0", "step_heavy_1", "step_heavy_2", "step_heavy_3", "step_heavy_4", "step_heavy_5"],
 }
 

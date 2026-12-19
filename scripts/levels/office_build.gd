@@ -1272,6 +1272,7 @@ func _render_nora_photo() -> Texture2D:
 		await RenderingServer.frame_post_draw
 		var img := vp.get_texture().get_image()
 		_photo_image = img
+		img.save_png("user://photo_nora.png") # the street chapter's bus-shelter screen shows it again
 		nora.queue_free()
 		photo_ready = true).call_deferred()
 	return vp.get_texture()

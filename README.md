@@ -12,7 +12,7 @@ The full story and design are in [DESIGN.md](DESIGN.md). Asset sources and licen
 | --- | --- |
 | Prologue | Playable |
 | Chapter 1 · Overtime (the office) | Playable |
-| Chapter 2 · The walk (street) | Not started |
+| Chapter 2 · The Walk (street) | Playable |
 | Chapter 3 · Last train (subway) | Not started |
 | Chapter 4 · Home | Not started |
 | Epilogue | Not started |
@@ -26,6 +26,8 @@ The full story and design are in [DESIGN.md](DESIGN.md). Asset sources and licen
 | Walk slowly (quieter) | Ctrl |
 | Crouch | C |
 | Interact (press or hold) | E |
+| Send a reply (phone up) | E |
+| Screenshot a message (phone up) | Left mouse |
 | Phone up / down | Tab |
 | Phone camera / take photo | Right mouse / left mouse |
 | Flip phone camera | R |
@@ -45,8 +47,8 @@ The full story and design are in [DESIGN.md](DESIGN.md). Asset sources and licen
 
 - `scripts/autoload/`: game state and saves, audio, HUD
 - `scripts/player/`: the player and the phone
-- `scripts/ai/`: the stalker, the director (the menace gauge) and sighting points
-- `scripts/levels/`: level builder helpers and the levels themselves. Geometry is built in code (`office_build.gd`); story beats are in `office.gd`.
-- `scripts/world/`: interactables, doors, light zones, evidence spots
+- `scripts/ai/`: the stalker, the director (the menace gauge), sighting points and passers-by (`npc.gd`)
+- `scripts/levels/`: level builder helpers and the levels themselves. Geometry is built in code (`office_build.gd`, `street_build.gd`); story beats are in `office.gd` and `street.gd`.
+- `scripts/world/`: interactables, doors, light zones, evidence spots, reflective shop windows (`mirror.gd`), traffic (`vehicle.gd`)
 - `shaders/`: post-processing, rain on glass, CCTV, city windows, ceiling tiles
 - `tools/`: asset download and import scripts, plus headless checks (`tools/check/`). These are not part of the exported game.
