@@ -1,0 +1,107 @@
+extends VBoxContainer
+## Settings: controls, camera comfort, sound, accessibility and graphics (DESIGN §14).
+
+signal closed
+
+
+func _ready() -> void:
+	add_theme_constant_override("separation", 10)
+	_build()
+
+
+func _build() -> void:
+	for c in get_children():
+		c.queue_free()
+	add_child(UIStyle.label("Settings", 44, "light", 1.0))
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(820, 640)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 6)
+	scroll.add_child(list)
+
+	_section(list, "Controls")
+	_slider(list, "Mouse sensitivity", "mouse_sensitivity", 0.03, 0.4, 0.01)
+	_toggle(list, "Invert look (Y axis)", "invert_y")
+	_toggle(list, "Struggle: hold one key instead of alternating", "struggle_hold")
+	_section(list, "Camera comfort")
+	_slider(list, "Field of view", "fov", 60.0, 100.0, 1.0)
+	_toggle(list, "Head bob", "head_bob")
+	_toggle(list, "Camera shake", "camera_shake")
+	_section(list, "Sound")
+	_slider(list, "Master volume", "master_volume", 0.0, 1.0, 0.05)
+	_slider(list, "Music and drones", "music_volume", 0.0, 1.0, 0.05)
+	_slider(list, "Jump-scare stingers", "stinger_volume", 0.0, 1.0, 0.05)
+	_section(list, "Accessibility")
+	_toggle(list, "Subtitles and sound captions", "subtitles")
+	_toggle(list, "Photosensitivity mode (less flicker)", "photosensitive")
+	_toggle(list, "Chase assist after repeated catches", "chase_assist")
+	_toggle(list, "Evidence photo prompts", "evidence_prompts")
+	_section(list, "Graphics")
+	var q := OptionButton.new()
+	for n in ["Low", "Medium", "High"]:
+		q.add_item(n)
+	q.selected = int(Game.settings.quality)
+	q.add_theme_font_size_override("font_size", 22)
+	q.item_selected.connect(func(i): Game.set_setting("quality", i))
+	list.add_child(_row("Quality preset (High adds real-time global illumination)", q))
+
+	var back := UIStyle.button("Back", 30)
+	back.pressed.connect(func(): closed.emit())
+	add_child(back)
+	back.call_deferred("grab_focus")
+
+
+func _section(list: Control, text: String) -> void:
+	var l := UIStyle.label(text.to_upper(), 16, "bold", 0.5)
+	l.add_theme_constant_override("line_spacing", 0)
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0, 14)
+	list.add_child(spacer)
+	list.add_child(l)
+
+
+func _row(text: String, control: Control) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	var l := UIStyle.label(text, 22, "regular", 0.8)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(l)
+	control.custom_minimum_size.x = max(control.custom_minimum_size.x, 240)
+	h.add_child(control)
+	return h
+
+
+func _toggle(list: Control, text: String, key: String) -> void:
+	var c := CheckButton.new()
+	c.button_pressed = bool(Game.settings[key])
+	c.toggled.connect(func(v): Game.set_setting(key, v))
+	list.add_child(_row(text, c))
+
+
+func _slider(list: Control, text: String, key: String, lo: float, hi: float, step: float) -> void:
+	var h := HBoxContainer.new()
+	var s := HSlider.new()
+	s.min_value = lo
+	s.max_value = hi
+	s.step = step
+	s.value = float(Game.settings[key])
+	s.custom_minimum_size = Vector2(180, 24)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var v := UIStyle.label(_fmt(s.value, step), 20, "regular", 0.6)
+	v.custom_minimum_size.x = 60
+	s.value_changed.connect(func(val):
+		v.text = _fmt(val, step)
+		Game.set_setting(key, val))
+	h.add_child(s)
+	h.add_child(v)
+	list.add_child(_row(text, h))
+
+
+func _fmt(v: float, step: float) -> String:
+	if step >= 1.0:
+		return str(int(v))
+	if step >= 0.05:
+		return "%d%%" % int(round(v * 100))
+	return "%.2f" % v

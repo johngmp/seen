@@ -1,0 +1,464 @@
+class_name Player
+extends CharacterBody3D
+## Nora, first person (DESIGN §10). Movement speeds, stamina and adrenaline, footsteps by
+## surface, interaction (press or hold), the phone, look-back, hold breath, struggle and hurt.
+
+signal noise(pos: Vector3, radius: float)
+signal interacted(target: Node)
+signal struggle_finished
+
+const WALK := 1.8
+const SLOW := 1.0
+const SPRINT := 4.3
+const CROUCH := 0.9
+const JOG := 3.2
+const HURT_SPRINT := 3.6
+const STAND_EYE := 1.62
+const CROUCH_EYE := 1.0
+const REACH := 2.2
+
+var head: Node3D
+var cam: Camera3D
+var phone: Phone
+var ray: RayCast3D
+var shape: CollisionShape3D
+var capsule: CapsuleShape3D
+
+## Control locks. `frozen` blocks moving and looking; `move_locked` blocks only moving.
+var frozen := false
+var move_locked := false
+var look_locked := false
+var can_sprint := true
+var speed_scale := 1.0
+var adrenaline := false
+var busy_moving := false # set by scripted actions so light zones treat her as moving
+var hidden := false
+var eye_override := -1.0 # e.g. seated eye height
+
+var stamina := 1.0
+var _exhausted := false
+var _sprint_time := 0.0
+var hurt_time := 0.0
+var crouching := false
+var holding_breath := false
+var breath := 1.0
+
+var yaw := 0.0
+var pitch := 0.0
+var _look_back := 0.0
+var _bob_phase := 0.0
+var _step_dist := 0.0
+var _shake := 0.0
+var _shake_offset := Vector3.ZERO
+var _eye := STAND_EYE
+var _breathing_heavy := false
+
+var _target: Interactable
+var _hold := 0.0
+var _hold_released := true
+
+var _struggling := false
+var _struggle_progress := 0.0
+var _struggle_last := ""
+var _struggle_hold := 0.0
+var _forced_look_tween: Tween
+
+
+func _ready() -> void:
+	collision_layer = 2
+	collision_mask = 1
+	floor_snap_length = 0.3
+	floor_max_angle = deg_to_rad(50)
+	add_to_group("player")
+
+	capsule = CapsuleShape3D.new()
+	capsule.radius = 0.3
+	capsule.height = 1.7
+	shape = CollisionShape3D.new()
+	shape.shape = capsule
+	shape.position.y = 0.85
+	add_child(shape)
+
+	head = Node3D.new()
+	head.position.y = STAND_EYE
+	add_child(head)
+	cam = Camera3D.new()
+	cam.near = 0.03
+	cam.far = 400.0
+	cam.fov = Game.settings.fov
+	cam.cull_mask = 1 | 2 | 4 # world, characters, first-person (phone)
+	head.add_child(cam)
+	cam.make_current()
+
+	ray = RayCast3D.new()
+	ray.target_position = Vector3(0, 0, -REACH)
+	ray.collision_mask = 1 | Interactable.LAYER
+	ray.collide_with_areas = true
+	ray.collide_with_bodies = true
+	ray.add_exception(self)
+	cam.add_child(ray)
+
+	phone = Phone.new()
+	phone.setup(self, cam)
+	cam.add_child(phone)
+	phone.attach_flashlight(cam)
+
+	yaw = rotation.y
+	rotation = Vector3.ZERO
+	Game.settings_changed.connect(func(): cam.fov = Game.settings.fov)
+
+
+## Place the player and point the view (degrees).
+func place(pos: Vector3, yaw_deg: float, pitch_deg := 0.0) -> void:
+	global_position = pos
+	yaw = deg_to_rad(yaw_deg)
+	pitch = deg_to_rad(pitch_deg)
+	velocity = Vector3.ZERO
+	_apply_look()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if not frozen and not look_locked:
+			var s: float = Game.settings.mouse_sensitivity * 0.01
+			yaw -= event.relative.x * s
+			var inv := -1.0 if Game.settings.invert_y else 1.0
+			pitch = clamp(pitch - event.relative.y * s * inv, deg_to_rad(-85), deg_to_rad(85))
+		return
+	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		if not get_tree().paused:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		return
+	if _struggling:
+		_struggle_input(event)
+		return
+	if frozen:
+		return
+	for a in ["phone", "flashlight", "phone_camera", "phone_flip", "phone_scroll_up", "phone_scroll_down", "phone_next_thread"]:
+		if event.is_action_pressed(a):
+			phone.handle_action(a)
+			get_viewport().set_input_as_handled()
+			return
+	if event.is_action_pressed("phone_primary") and phone.raised:
+		phone.handle_action("phone_primary")
+		return
+	if event.is_action_pressed("interact"):
+		if phone.raised and phone._pending_reply.has(phone.current_thread):
+			phone.handle_action("interact")
+			_hold_released = false
+			return
+		_hold_released = true
+	if event.is_action_pressed("crouch"):
+		_set_crouch(not crouching)
+
+
+func _physics_process(delta: float) -> void:
+	if not frozen and not look_locked:
+		var lx := Input.get_axis("look_left", "look_right")
+		var ly := Input.get_axis("look_up", "look_down")
+		if abs(lx) > 0.05 or abs(ly) > 0.05:
+			var s: float = Game.settings.mouse_sensitivity * 2.2 * delta * 10.0
+			yaw -= lx * s
+			pitch = clamp(pitch - ly * s * (-1.0 if Game.settings.invert_y else 1.0), deg_to_rad(-85), deg_to_rad(85))
+
+	# Look back (Q): a quick glance over the shoulder while held.
+	var want_back := 1.0 if (Input.is_action_pressed("look_back") and not frozen and not _struggling) else 0.0
+	_look_back = move_toward(_look_back, want_back, delta / 0.35)
+
+	_move(delta)
+	_camera_feel(delta)
+	_apply_look()
+	_interaction(delta)
+	_breath_and_hurt(delta)
+
+
+func _apply_look() -> void:
+	rotation.y = yaw
+	var back := smoothstep(0.0, 1.0, _look_back)
+	head.rotation = Vector3(pitch * (1.0 - back * 0.6), deg_to_rad(155.0) * back, 0)
+
+
+func _set_crouch(on: bool) -> void:
+	if not on:
+		# Only stand if there is room above.
+		var q := PhysicsShapeQueryParameters3D.new()
+		var s := _stand_shape()
+		q.shape = s
+		q.transform = Transform3D(Basis(), global_position + Vector3(0, 0.85, 0))
+		q.collision_mask = 1
+		q.exclude = [get_rid()]
+		if get_world_3d().direct_space_state.intersect_shape(q, 1).size() > 0:
+			return
+	crouching = on
+	capsule.height = 1.1 if on else 1.7
+	shape.position.y = capsule.height * 0.5
+
+
+func _stand_shape() -> CapsuleShape3D:
+	var c := CapsuleShape3D.new()
+	c.radius = 0.28
+	c.height = 1.66
+	return c
+
+
+func current_speed_cap() -> float:
+	if crouching:
+		return CROUCH
+	if Input.is_action_pressed("slow_walk"):
+		return SLOW
+	return WALK
+
+
+func _move(delta: float) -> void:
+	if frozen:
+		velocity = Vector3.ZERO
+		return
+	var input := Vector2.ZERO
+	if not frozen and not move_locked and not _struggling:
+		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var dir := (Basis(Vector3.UP, yaw) * Vector3(input.x, 0, input.y))
+	if dir.length() > 1.0:
+		dir = dir.normalized()
+
+	var target_speed := current_speed_cap()
+	var sprinting := false
+	var wants_sprint := Input.is_action_pressed("sprint") and can_sprint and not crouching and input.y < 0.2 and input.length() > 0.3
+	if wants_sprint and not _exhausted:
+		sprinting = true
+		target_speed = HURT_SPRINT if hurt_time > 0.0 else SPRINT
+	elif wants_sprint and _exhausted and adrenaline:
+		target_speed = JOG
+	target_speed *= speed_scale
+
+	# Stamina (§10): 6 s, recovers in 8 s; adrenaline 25 s and twice as fast.
+	if sprinting and velocity.length() > 1.0:
+		stamina -= delta / (25.0 if adrenaline else 6.0)
+		_sprint_time += delta
+		if stamina <= 0.0:
+			stamina = 0.0
+			_exhausted = true
+	else:
+		_sprint_time = max(0.0, _sprint_time - delta * 0.5)
+		stamina = min(1.0, stamina + delta / (4.0 if adrenaline else 8.0))
+		if _exhausted and stamina > 0.35:
+			_exhausted = false
+
+	var hv := Vector3(velocity.x, 0, velocity.z)
+	var accel := 10.0 if dir.length() > 0.01 else 12.0
+	hv = hv.lerp(dir * target_speed, clamp(accel * delta, 0.0, 1.0))
+	velocity.x = hv.x
+	velocity.z = hv.z
+	if not is_on_floor():
+		velocity.y -= 9.8 * delta
+	else:
+		velocity.y = -0.5
+	move_and_slide()
+
+	# Footsteps and noise.
+	var speed := Vector2(velocity.x, velocity.z).length()
+	if is_on_floor() and speed > 0.3:
+		_step_dist += speed * delta
+		var stride := 0.62 if speed < 2.0 else (0.8 if speed < 3.5 else 0.95)
+		_bob_phase += speed * delta / stride * PI
+		if _step_dist >= stride:
+			_step_dist = 0.0
+			var vol := -14.0 if speed < 1.2 else (-8.0 if speed < 2.5 else -2.0)
+			Audio.step(_floor_surface(), null, vol)
+			var radius := 2.0 if speed < 1.2 else (6.0 if speed < 2.5 else 15.0)
+			noise.emit(global_position, radius)
+	else:
+		_step_dist = 0.6
+
+
+func _floor_surface() -> String:
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		if c.get_normal().y > 0.6:
+			var col := c.get_collider()
+			if col and col.has_meta("surface"):
+				return col.get_meta("surface")
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 0.2, 0), global_position + Vector3(0, -0.4, 0), 1, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit and hit.collider.has_meta("surface"):
+		return hit.collider.get_meta("surface")
+	return "hard"
+
+
+func _camera_feel(delta: float) -> void:
+	var target_eye := CROUCH_EYE if crouching else STAND_EYE
+	if eye_override > 0.0:
+		target_eye = eye_override
+	_eye = lerp(_eye, target_eye, clamp(delta * 8.0, 0.0, 1.0))
+	var speed := Vector2(velocity.x, velocity.z).length()
+	var bob := Vector3.ZERO
+	if Game.settings.head_bob and is_on_floor():
+		var amt: float = clamp(speed / SPRINT, 0.0, 1.0)
+		bob.y = sin(_bob_phase * 2.0) * 0.035 * amt
+		bob.x = cos(_bob_phase) * 0.025 * amt
+	# Breathing sway grows with exertion.
+	var exert := 1.0 - stamina
+	var t := Time.get_ticks_msec() * 0.001
+	bob.y += sin(t * (1.4 + exert * 2.5)) * (0.004 + exert * 0.012)
+	if _shake > 0.0 and Game.settings.camera_shake:
+		_shake = max(0.0, _shake - delta * 1.5)
+		_shake_offset = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.05
+	else:
+		_shake_offset = Vector3.ZERO
+	head.position = Vector3(0, _eye, 0) + bob + _shake_offset
+
+
+func shake(amount := 0.6) -> void:
+	_shake = max(_shake, amount)
+
+
+func _interaction(delta: float) -> void:
+	var t: Interactable = null
+	if not frozen and not _struggling:
+		ray.force_raycast_update()
+		var c := ray.get_collider()
+		if c is Interactable and c.enabled and c.prompt != "":
+			if cam.global_position.distance_to(ray.get_collision_point()) <= c.max_distance:
+				t = c
+	if t != _target:
+		_target = t
+		_hold = 0.0
+	if _target == null:
+		Hud.set_prompt("", 0.0, false)
+		return
+	var pressed := Input.is_action_pressed("interact") and _hold_released
+	if _target.hold_time <= 0.0:
+		Hud.set_prompt("E   " + _target.prompt, 0.0, true)
+		if Input.is_action_just_pressed("interact") and _hold_released:
+			_use(_target)
+	else:
+		if pressed:
+			_hold += delta / _target.hold_time
+			busy_moving = true
+			_target.hold_progress.emit(_hold)
+			if _hold >= 1.0:
+				_hold = 0.0
+				busy_moving = false
+				_hold_released = false
+				_use(_target)
+		else:
+			if _hold > 0.0:
+				busy_moving = false
+			_hold = 0.0
+		Hud.set_prompt("Hold E   " + _target.prompt, _hold, true)
+	if not Input.is_action_pressed("interact"):
+		_hold_released = true
+
+
+func _use(t: Interactable) -> void:
+	t.use(self)
+	interacted.emit(t)
+	if t.one_shot or not t.enabled:
+		_target = null
+		Hud.set_prompt("", 0.0, false)
+
+
+func _breath_and_hurt(delta: float) -> void:
+	var heavy := (_sprint_time > 4.0 or _exhausted) and not holding_breath
+	if heavy != _breathing_heavy:
+		_breathing_heavy = heavy
+		if heavy:
+			Audio.loop("player_breath", "breathing_heavy", -10.0, 0.6, "SFX")
+		else:
+			Audio.stop_loop("player_breath", 2.5)
+	if hurt_time > 0.0:
+		hurt_time = max(0.0, hurt_time - delta)
+		Hud.hurt = clamp(hurt_time / 15.0, 0.0, 1.0)
+		if hurt_time <= 0.0:
+			Audio.stop_loop("heartbeat", 3.0)
+	# Hold breath while hiding (§10): up to 8 s, then a loud gasp.
+	if hidden and Input.is_action_pressed("hold_breath") and breath > 0.0:
+		if not holding_breath:
+			holding_breath = true
+			Audio.duck_all(-12.0, 0.5)
+		breath -= delta / 8.0
+		if breath <= 0.0:
+			breath = 0.0
+			holding_breath = false
+			Audio.unduck_all(0.5)
+			Audio.play("breathing_heavy", 0.0)
+			noise.emit(global_position, 8.0)
+	else:
+		if holding_breath:
+			holding_breath = false
+			Audio.unduck_all(1.0)
+		breath = min(1.0, breath + delta / 6.0)
+
+
+# ---------------------------------------------------------------- scripted helpers
+
+## Turn the view toward a world point over `time` seconds.
+func look_toward(point: Vector3, time := 0.8) -> void:
+	var to := point - cam.global_position
+	var target_yaw := atan2(-to.x, -to.z)
+	var target_pitch := atan2(to.y, Vector2(to.x, to.z).length())
+	# Shortest way round.
+	var dy := wrapf(target_yaw - yaw, -PI, PI)
+	if _forced_look_tween:
+		_forced_look_tween.kill()
+	_forced_look_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_forced_look_tween.tween_property(self, "yaw", yaw + dy, time)
+	_forced_look_tween.tween_property(self, "pitch", target_pitch, time)
+	await _forced_look_tween.finished
+
+
+func set_hurt(seconds := 15.0) -> void:
+	hurt_time = seconds
+	Audio.loop("heartbeat", "heartbeat_fast", -6.0, 0.3, "SFX")
+
+
+## First catch in an encounter (§11): alternate two keys (or hold) to break free.
+func struggle() -> void:
+	_struggling = true
+	_struggle_progress = 0.0
+	_struggle_last = ""
+	_struggle_hold = 0.0
+	velocity = Vector3.ZERO
+	if phone.raised:
+		phone.lower()
+	shake(1.0)
+	Hud.fear = 1.0
+	Audio.loop("struggle_breath", "breathing_heavy", 0.0, 0.1, "SFX")
+	var keys := "Hold  E" if Game.settings.struggle_hold else "Mash  A  /  D"
+	Hud.show_struggle(true, keys, 0.0)
+	await struggle_finished
+	Hud.show_struggle(false)
+	Audio.stop_loop("struggle_breath", 1.5)
+	set_hurt(15.0)
+
+
+func _struggle_input(event: InputEvent) -> void:
+	if Game.settings.struggle_hold:
+		return # handled in _process via held key
+	for a in ["struggle_a", "struggle_b"]:
+		if event.is_action_pressed(a) and a != _struggle_last:
+			_struggle_last = a
+			_struggle_progress += 0.1
+			shake(0.5)
+			Audio.play("hit_02", -18.0, 0.15)
+			Hud.show_struggle(true, "Mash  A  /  D", _struggle_progress)
+			if _struggle_progress >= 1.0:
+				_end_struggle()
+
+
+func _process(delta: float) -> void:
+	if _struggling and Game.settings.struggle_hold:
+		if Input.is_action_pressed("interact"):
+			_struggle_progress += delta / 2.0
+			shake(0.3)
+			Hud.show_struggle(true, "Hold  E", _struggle_progress)
+			if _struggle_progress >= 1.0:
+				_end_struggle()
+
+
+func _end_struggle() -> void:
+	if not _struggling:
+		return
+	_struggling = false
+	Audio.play("slam_01", -6.0)
+	shake(0.8)
+	struggle_finished.emit()
