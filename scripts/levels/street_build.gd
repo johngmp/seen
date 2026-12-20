@@ -91,6 +91,7 @@ func _build() -> void:
 	_station()
 	_street_lamps()
 	_street_props()
+	StreetDressing.build(self)
 	_city_backdrop()
 	_rain_and_steam()
 	_environment_tweaks()
@@ -642,6 +643,10 @@ func _store() -> void:
 	B.box(geo, Vector3(x1 - x0, 0.75, 0.3), Vector3(cx, 3.42, 0.05), B.emissive(Color(0.85, 0.08, 0.06), 1.4), false)
 	B.text(geo, "QuikStop 24", Vector3(cx, 3.42, 0.22), 0.5, 0.0, Color(1, 1, 1), Hud.font_bold, 0.0, true)
 	B.text(geo, "OPEN", Vector3(x1 - 1.2, 2.2, -0.06), 0.22, 0.0, Color(1.0, 0.25, 0.2), Hud.font_bold, 0.0, true)
+	# The sign and the bright windows smear red and white across the wet road.
+	streak(Vector3(cx - 4.0, -ROAD_DROP + 0.012, ROAD_N + 0.3), Color(1.0, 0.25, 0.2), 0.22, 10.0, 1.4)
+	streak(Vector3(cx + 4.0, -ROAD_DROP + 0.012, ROAD_N + 0.3), Color(1.0, 0.25, 0.2), 0.22, 10.0, 1.4)
+	streak(Vector3(cx, -ROAD_DROP + 0.012, ROAD_N + 0.3), Color(0.85, 0.92, 1.0), 0.16, 8.0, 2.2)
 	store_door = Interactable.create(geo, Vector3(door_w, 2.4, 0.4), Vector3(STORE_DOOR_X, 1.2, 0.1), "")
 	store_door.enabled = false
 	# Lights: cold fluorescent panels.
@@ -1085,8 +1090,34 @@ func _lamp(p: Vector3, rot_y: float, shadow: bool) -> void:
 	bulb.rotation.y = deg_to_rad(rot_y)
 	var l := B.spot(geo, lp + Vector3(0, -0.2, 0), Color(1.0, 0.6, 0.27), 12.0, 15.0, 62.0, shadow)
 	l.spot_attenuation = 0.9
+	l.light_volumetric_fog_energy = 1.6
 	lamps.append(l)
 	head.set_meta("lamp", true)
+	streak(Vector3(lp.x, -ROAD_DROP + 0.012, lp.z), Color(1.0, 0.6, 0.27), 0.32, 9.0, 0.9)
+
+
+var _streak_mesh: PlaneMesh
+var _streak_mats := {}
+
+
+## A wet-road reflection of a bright light, stretching towards the viewer.
+func streak(pos: Vector3, col: Color, strength: float, length_m: float, width_m: float) -> MeshInstance3D:
+	if _streak_mesh == null:
+		_streak_mesh = PlaneMesh.new()
+		_streak_mesh.size = Vector2(1, 1)
+		_streak_mesh.subdivide_depth = 6
+	var key := "%s_%.2f_%.1f_%.1f" % [col.to_html(), strength, length_m, width_m]
+	if not _streak_mats.has(key):
+		_streak_mats[key] = B.shader_mat("res://shaders/light_streak.gdshader", {"tint": col, "strength": strength, "length_m": length_m, "width_m": width_m})
+	var mi := MeshInstance3D.new()
+	mi.mesh = _streak_mesh
+	mi.material_override = _streak_mats[key]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.extra_cull_margin = length_m + 2.0
+	mi.set_instance_shader_parameter("seed", randf() * 10.0)
+	geo.add_child(mi)
+	mi.position = pos
+	return mi
 
 
 func _street_props() -> void:
@@ -1206,7 +1237,16 @@ func _environment_tweaks() -> void:
 	env.fog_light_color = Color(0.16, 0.13, 0.12)
 	env.fog_light_energy = 0.8
 	env.ambient_light_energy = 0.09
-	env.volumetric_fog_enabled = false
+	# Wet air: a thin volumetric fog so the sodium lamps throw visible cones through the rain.
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.018
+	env.volumetric_fog_albedo = Color(0.85, 0.85, 0.9)
+	env.volumetric_fog_emission = Color(0.02, 0.018, 0.02)
+	env.volumetric_fog_emission_energy = 0.4
+	env.volumetric_fog_anisotropy = 0.45
+	env.volumetric_fog_length = 48.0
+	env.volumetric_fog_ambient_inject = 0.0
+	env.volumetric_fog_sky_affect = 0.0
 	env.ssr_max_steps = 64
 	env.ssr_fade_in = 0.1
 	env.ssr_depth_tolerance = 0.3

@@ -18,10 +18,10 @@ ASSETS = os.path.join(ROOT, "assets")
 
 # Model resolution: "1k" for most props, "2k" for hero props seen up close.
 OFFICE_MODELS = {
-    "metal_office_desk": "1k", "classic_laptop": "2k", "modern_arm_chair_01": "1k",
+    "metal_office_desk": "1k", "classic_laptop": "1k", "modern_arm_chair_01": "1k",
     "office_notepads": "1k", "stationery_supplies": "1k", "vintage_stapler": "1k",
     "clipboard": "1k", "mounted_fluorescent_lights": "1k", "wall_clock": "1k",
-    "fire_alarm": "1k", "WetFloorSign_01": "1k", "CoffeeCart_01": "1k",
+    "fire_alarm": "1k", "WetFloorSign_01": "1k", ,
     "projector_screen": "1k", "steel_frame_shelves_01": "1k", "security_camera_01": "1k",
     "cardboard_box_01": "1k", "hanging_picture_frame_01": "1k", "vintage_electric_kettle": "1k",
     "modern_ceiling_lamp_01": "1k", "industrial_pastic_container": "1k",
@@ -36,9 +36,9 @@ OFFICE_AMBIENTCG = []  # ambientCG downloads come from a host this environment d
 
 # Chapter 2, "The Walk": mostly Poly Haven's "Hidden Alley" collection, so the street reads as one place.
 STREET_MODELS = {
-    "street_lamp_01": "1k", "street_lamp_02": "1k", "metal_trash_can": "1k", "fire_hydrant": "1k",
+    "street_lamp_02": "1k", "metal_trash_can": "1k", "fire_hydrant": "1k",
     "covered_car": "1k", "utility_box_01": "1k", "utility_box_02": "1k", "rollershutter_door": "1k",
-    "rollershutter_window_01": "1k", "rollershutter_window_02": "1k", "modular_chainlink_fence": "1k",
+    "rollershutter_window_01": "1k", "rollershutter_window_02": "1k", ,
     "concrete_road_barrier": "1k", "street_rat": "1k", "water_manhole_cover": "1k",
     "exterior_aircon_unit": "1k", "modular_fire_escape": "1k", "modular_metal_gutter": "1k",
     "security_light": "1k", "old_tyre": "1k", "modular_street_seating": "1k",
@@ -48,14 +48,28 @@ STREET_MODELS = {
     "large_iron_gate": "1k", "barrel_03": "1k",
 }
 STREET_TEXTURES = [
-    "asphalt_02", "concrete_pavers", "pavement_03", "red_brick_03", "dark_brick_wall",
+    "asphalt_02", "concrete_pavers", "red_brick_03", "dark_brick_wall",
     "rusty_corrugated_iron", "painted_metal_shutter", "rough_concrete", "plywood", "floor_tiles_06",
     "metal_grate_rusty", "wood_planks_grey", "rusty_metal_02", "concrete_wall_008",
 ]
 
+# Detail pass: clutter and dressing for both chapters. Small props get their textures capped at 512 on import.
+DETAIL_MODELS = {
+    "potted_plant_01": "1k", "potted_plant_02": "1k", "potted_plant_04": "1k", "standing_picture_frame_01": "1k",
+    "drawer_cabinet": "1k", "steel_frame_shelves_02": "1k", "decorative_book_set_01": "1k", "desk_lamp_arm_01": "1k",
+    "hanging_picture_frame_02": "1k", "bananas": "1k", "dining_chair_02": "1k", "plastic_broom": "1k",
+    "multi_cleaner_bottle": "1k", "security_camera_02": "1k",
+    "modular_electricity_poles": "1k", "concrete_road_barrier_02": "1k", "modular_airduct_circular_01": "1k",
+    "barrel_stove": "1k", "spray_paint_bottles_02": "1k", "power_box_01": "1k", "industrial_wall_lamp": "1k",
+    "standing_chalkboard_01": "1k", "plastic_monobloc_chair_01": "1k", "rusted_wheel_rim_01": "1k",
+    "can_rusted": "1k", "plastic_bottle_gallon": "1k", "cigarette_pack": "1k", "Barrel_02": "1k",
+    "wooden_ladder": "1k", "cement_bag": "1k",
+}
+
 LISTS = {
     "office": (OFFICE_MODELS, OFFICE_TEXTURES, OFFICE_HDRIS, OFFICE_AMBIENTCG),
     "street": (STREET_MODELS, STREET_TEXTURES, [], []),
+    "detail": (DETAIL_MODELS, [], [], []),
 }
 
 
@@ -79,7 +93,11 @@ def credit(line):
 
 def fetch_model(slug, res):
     out = os.path.join(ASSETS, "models", slug)
-    files = json.loads(get(f"https://api.polyhaven.com/files/{slug}"))["gltf"][res]["gltf"]
+    listing = json.loads(get(f"https://api.polyhaven.com/files/{slug}"))
+    if "gltf" not in listing:
+        print("skip (no glTF download):", slug)
+        return
+    files = listing["gltf"][res]["gltf"]
     main = os.path.join(out, f"{slug}.gltf")
     if not os.path.exists(main):
         for rel, info in files["include"].items():

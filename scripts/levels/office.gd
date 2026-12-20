@@ -81,14 +81,19 @@ func _process(_delta: float) -> void:
 func _ambience() -> void:
 	Audio.stop_all_loops(0.3)
 	Audio.loop("aircon", "hum_aircon", -20.0, 2.0)
-	Audio.loop("rain", "rain_loop", -17.0, 2.0)
-	Audio.loop("rain2", "rain_loop_2", -26.0, 2.0)
+	Audio.set_exterior_cutoff(1100.0, 0.0)
+	Audio.loop("rain", "rain_loop", -14.0, 2.0, "Exterior")
+	Audio.loop("rain2", "rain_loop_2", -23.0, 2.0, "Exterior")
 	Audio.loop_at("vending", "hum_vending", Vector3(5.5, 1.0, 15.0), -12.0, 12.0)
 	Audio.loop_at("radio", "radio", radio_pos, -9.0, 8.0)
 	Audio.loop_at("fridge", "hum_vending", Vector3(0.5, 1.0, 14.6), -20.0, 5.0)
 	Audio.loop_at("copier_buzz", "buzz_fluorescent", Vector3(37.0, 2.6, 13.5), -18.0, 6.0)
 	Audio.loop_at("stair_buzz", "buzz_fluorescent", Vector3(5.0, 2.6, 2.5), -16.0, 7.0)
 	Audio.loop_at("sec_buzz", "buzz_fluorescent", Vector3(10.5, F13 + 2.6, 3.5), -14.0, 8.0)
+	# The kitchen clock: the loudest thing in an empty office.
+	Audio.loop_at("clock_tick", "clock_tick", Vector3(0.15, 2.3, 13.3), -13.0, 6.0)
+	if not has_node("AmbientEvents"):
+		AmbientEvents.attach(self, false)
 	Audio.start_drones()
 	Audio.set_intensity(0.0)
 

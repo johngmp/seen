@@ -47,6 +47,8 @@ func _ready():
 		[func(): return Game.flags.get("ad_seen", false), func(): log_step("AD GLITCH done")],
 		[func(): return wait_for(1.0), tp.call(Vector3(69, 0, 2.2))],
 		[cp.call("c2_choice"), func(): log_step("at choice")],
+		[func(): return wait_for(1.0), tp.call(Vector3(76, 0, 2.2))],
+		[func(): return Game.flags.get("photo_from_behind", false), func(): log_step("PHOTO FROM BEHIND arrived")],
 	]
 	var main = [
 		[func(): return wait_for(1.0), tp.call(Vector3(92, 0, 2))],

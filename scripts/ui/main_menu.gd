@@ -219,10 +219,72 @@ func _show_content_note() -> void:
 	ok.pressed.connect(func():
 		Game.set_setting("content_note_seen", true)
 		_note.queue_free()
+		if not Game.settings.get("brightness_set", false):
+			_show_brightness()
+			return
 		_main.visible = true
 		_main.get_child(1).grab_focus())
 	v.add_child(ok)
 	ok.grab_focus.call_deferred()
+
+
+## First-launch brightness check: SEEN is a dark game, and a too-dark screen hides the
+## very things the player is meant to half-see.
+func _show_brightness() -> void:
+	_main.visible = false
+	var page := Control.new()
+	page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui.add_child(page)
+	var bg := ColorRect.new()
+	bg.color = Color.BLACK
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	page.add_child(bg)
+	var c := CenterContainer.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	page.add_child(c)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 30)
+	v.custom_minimum_size = Vector2(900, 0)
+	c.add_child(v)
+	v.add_child(UIStyle.label("BRIGHTNESS", 18, "bold", 0.55))
+	var body := UIStyle.label("Adjust until the left figure is barely visible and the right one is clear. Play in a dark room if you can.", 24, "regular", 0.85)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size = Vector2(900, 0)
+	v.add_child(body)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 80)
+	v.add_child(row)
+	var figs: Array[ColorRect] = []
+	var bases := [0.018, 0.045, 0.11]
+	for b in bases:
+		var f := ColorRect.new()
+		f.custom_minimum_size = Vector2(120, 220)
+		row.add_child(f)
+		figs.append(f)
+	var s := HSlider.new()
+	s.min_value = 0.6
+	s.max_value = 1.6
+	s.step = 0.05
+	s.value = float(Game.settings.get("brightness", 1.0))
+	s.custom_minimum_size = Vector2(600, 32)
+	s.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var refresh := func(val: float):
+		for i in figs.size():
+			var g: float = clamp(bases[i] * pow(val, 2.2) * 1.0, 0.0, 1.0)
+			figs[i].color = Color(g, g, g * 1.05)
+	refresh.call(s.value)
+	s.value_changed.connect(func(val): refresh.call(val))
+	v.add_child(s)
+	var ok := UIStyle.button("Done", 28)
+	ok.pressed.connect(func():
+		Game.set_setting("brightness", s.value)
+		Game.set_setting("brightness_set", true)
+		page.queue_free()
+		_main.visible = true
+		_main.get_child(1).grab_focus())
+	v.add_child(ok)
+	s.grab_focus.call_deferred()
 
 
 func _new_game() -> void:

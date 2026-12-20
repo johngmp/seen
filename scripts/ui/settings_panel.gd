@@ -40,6 +40,7 @@ func _build() -> void:
 	_toggle(list, "Chase assist after repeated catches", "chase_assist")
 	_toggle(list, "Evidence photo prompts", "evidence_prompts")
 	_section(list, "Graphics")
+	_slider(list, "Brightness", "brightness", 0.6, 1.6, 0.05)
 	var q := OptionButton.new()
 	for n in ["Low", "Medium", "High"]:
 		q.add_item(n)

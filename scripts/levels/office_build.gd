@@ -58,6 +58,7 @@ func _build() -> void:
 	_cars()
 	_floor_12()
 	_ground_lobby()
+	OfficeDressing.build(self)
 	_city()
 	_renders()
 
@@ -72,7 +73,7 @@ func _materials() -> void:
 		"speckle": load("res://assets/textures/ceiling_interior/ceiling_interior_albedo.jpg"),
 		"speckle_normal": load("res://assets/textures/ceiling_interior/ceiling_interior_normal.jpg")})
 	m.tiles = B.mat("large_grey_tiles", 0.5)
-	m.marble = B.mat("marble_tiles", 0.25)
+	m.marble = B.mat("large_grey_tiles", 0.4, Color(0.78, 0.77, 0.75), 0.45)
 	m.concrete_floor = B.mat("concrete_floor_worn_001", 0.4)
 	m.concrete_wall = B.mat("concrete_wall_006", 0.35, Color(0.8, 0.8, 0.78))
 	m.wood = B.mat("oak_wood_planks", 0.6)
@@ -171,6 +172,7 @@ func _pod(c: Vector2, zone: String) -> void:
 	B.box(geo, Vector3(3.3, 1.25, 0.05), Vector3(c.x, 0.625, c.y), m.fabric, true)
 	B.box(geo, Vector3(3.3, 0.03, 0.07), Vector3(c.x, 1.265, c.y), m.frame, false)
 	B.box(geo, Vector3(0.05, 1.25, 1.75), Vector3(c.x, 0.625, c.y), m.fabric, true)
+	OfficeDressing.partition(self, c)
 	for row in [-1, 1]:
 		for col in [-1, 1]:
 			var dx: float = c.x + col * 0.82
@@ -180,6 +182,10 @@ func _pod(c: Vector2, zone: String) -> void:
 			if not is_nora:
 				var chair := _office_chair(Vector3(dx + randf_range(-0.2, 0.2), 0, c.y + row * 1.2), 180.0 if row < 0 else 0.0)
 				chair.rotation.y += deg_to_rad(randf_range(-30, 30))
+				if zone == "C" and row == 1 and col == 1:
+					# The one chair in the room turned to face hers. Every other chair faces a desk.
+					var to_nora := NORA_CHAIR - chair.position
+					chair.rotation.y = atan2(-to_nora.x, -to_nora.z)
 				if zone == "F" and row == -1 and col == 1:
 					zone_f_chair = chair
 
@@ -201,8 +207,7 @@ func _desk(p: Vector3, row: int, clutter: bool) -> void:
 	B.box(geo, Vector3(0.44, 0.02, 0.14), p + Vector3(0, 0.76, -row * 0.12), m.black_plastic, false)
 	if randf() < 0.5:
 		B.prop(geo, "office_notepads", p + Vector3(-0.45, 0.75, -row * 0.1), randf() * 360.0, 0.8, false)
-	if randf() < 0.3:
-		_mug(p + Vector3(0.55, 0.75, -row * 0.2))
+	OfficeDressing.desk(self, p, row)
 
 
 func _monitor(p: Vector3, facing: float) -> Node3D:
@@ -455,15 +460,9 @@ func _kitchenette() -> void:
 	B.cylinder(geo, 0.45, 0.03, Vector3(3.3, 0.74, 12.0), m.wood, true)
 	B.cylinder(geo, 0.04, 0.72, Vector3(3.3, 0.37, 12.0), m.dark_metal)
 	for a in [0.0, 2.2, 4.0]:
-		var ch := Node3D.new()
-		geo.add_child(ch)
-		ch.position = Vector3(3.3 + cos(a) * 0.75, 0, 12.0 + sin(a) * 0.75)
-		ch.rotation.y = -a - PI * 0.5
-		B.box(ch, Vector3(0.42, 0.04, 0.42), Vector3(0, 0.46, 0), m.wood, false)
-		B.box(ch, Vector3(0.42, 0.42, 0.03), Vector3(0, 0.7, 0.2), m.wood, false)
-		for lx in [-0.18, 0.18]:
-			for lz in [-0.18, 0.18]:
-				B.box(ch, Vector3(0.025, 0.46, 0.025), Vector3(lx, 0.23, lz), m.dark_metal, false)
+		var cp := Vector3(3.3 + cos(a) * 0.8, 0, 12.0 + sin(a) * 0.8)
+		var to_table := Vector3(3.3, 0, 12.0) - cp
+		B.prop(geo, "dining_chair_02", cp, rad_to_deg(atan2(to_table.x, to_table.z)) + randf_range(-12, 12), 1.0, true)
 	# The radio: warm, a little out of tune.
 	var radio := B.box(geo, Vector3(0.26, 0.15, 0.12), radio_pos, B.color(Color(0.55, 0.15, 0.1), 0.45), false)
 	B.box(radio, Vector3(0.12, 0.09, 0.005), Vector3(-0.05, 0.0, 0.062), B.color(Color(0.15, 0.13, 0.12), 0.9), false)

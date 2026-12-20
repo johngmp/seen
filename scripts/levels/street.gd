@@ -76,9 +76,14 @@ func _start() -> void:
 
 func _ambience() -> void:
 	Audio.stop_all_loops(0.3)
-	Audio.loop("rain", "rain_loop", -9.0, 2.0)
-	Audio.loop("rain2", "rain_loop_2", -15.0, 2.0)
-	Audio.loop("city", "city_amb", -12.0, 3.0)
+	Audio.set_exterior_cutoff(20000.0, 0.0)
+	_muffled = false
+	Audio.loop("rain", "rain_loop", -9.0, 2.0, "Exterior")
+	Audio.loop("rain2", "rain_loop_2", -15.0, 2.0, "Exterior")
+	Audio.loop("city", "city_amb", -12.0, 3.0, "Exterior")
+	Audio.loop("traffic", "traffic_far", -24.0, 3.0, "Exterior")
+	if not has_node("AmbientEvents"):
+		AmbientEvents.attach(self, true)
 	Audio.start_drones()
 	Audio.set_intensity(0.1)
 
@@ -229,8 +234,9 @@ func _process(delta: float) -> void:
 	var muffle := indoor or station_under
 	if muffle != _muffled:
 		_muffled = muffle
-		Audio.set_loop_volume("rain", -17.0 if muffle else -9.0, 0.6)
-		Audio.set_loop_volume("rain2", -26.0 if muffle else -15.0, 0.6)
+		Audio.set_loop_volume("rain", -14.0 if muffle else -9.0, 0.6)
+		Audio.set_loop_volume("rain2", -22.0 if muffle else -15.0, 0.6)
+		Audio.set_exterior_cutoff(1200.0 if muffle else 20000.0, 0.6)
 	# Road works blinkers and the fire barrel.
 	_blink_t += delta
 	var on := fmod(_blink_t, 1.0) < 0.5
@@ -344,6 +350,27 @@ func _wave1() -> void:
 	await _ad_glitch()
 	await until_x(SHELTER.x + 2.0)
 	_echo_on = false
+	_photo_from_behind() # runs on its own; the walk carries on
+
+
+## He photographs her from across the road, right now, and sends it. The image is rendered
+## from where he stands, so the player can turn and find the spot (the research's
+## "photo from his real position" beat).
+func _photo_from_behind() -> void:
+	await until_x(SHELTER.x + 7.0)
+	if not gameplay or _chasing or _in_store or route == "alley":
+		return
+	var p := player.global_position
+	var from := Vector3(p.x - 13.0, 1.55, ROAD_S + 1.6)
+	var tex: Texture2D = await NoraDouble.photo(self, from, p + Vector3(0, 1.1, 0), Vector3(p.x, p.y, p.z), PI * 0.5)
+	if tex == null:
+		tex = _fallback_photo()
+	phone.receive("unknown", "", tex, 0.0)
+	await wait(2.2)
+	phone.receive("unknown", "You walk faster when you're scared.", null, 1.6)
+	await wait(2.5)
+	whisper("That's... now. That's from behind me. Across the road.", 3.5)
+	Game.flags["photo_from_behind"] = true
 
 
 func _reflection() -> void:
@@ -608,6 +635,8 @@ func _wave3() -> void:
 	gate_chain.enabled = true
 	fence_gap.enabled = true
 	while not _station_done:
+		if not is_inside_tree():
+			return # caught and restarted: this copy of the level is being freed
 		await get_tree().physics_frame
 
 

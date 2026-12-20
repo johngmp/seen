@@ -36,6 +36,8 @@ var settings := {
 	"evidence_prompts": true,
 	"quality": 1, # 0 Low, 1 Medium, 2 High
 	"content_note_seen": false,
+	"brightness": 1.0,
+	"brightness_set": false,
 }
 
 var chapter := ""
@@ -220,6 +222,8 @@ func apply_quality(env: Environment, allow_sdfgi := true) -> void:
 	env.sdfgi_enabled = q >= 2 and allow_sdfgi
 	env.volumetric_fog_enabled = env.volumetric_fog_enabled and q >= 1
 	env.glow_enabled = true
+	env.adjustment_enabled = true
+	env.adjustment_brightness = float(settings.get("brightness", 1.0))
 	var vp := get_viewport()
 	vp.use_taa = q >= 1
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_DISABLED

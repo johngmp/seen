@@ -51,6 +51,21 @@ func _ready() -> void:
 		var lp := AudioEffectLowPassFilter.new()
 		lp.cutoff_hz = 20000
 		AudioServer.add_bus_effect(amb, lp)
+	# Rain, traffic and weather go through "Exterior", which is muffled when Nora is indoors
+	# (you hear the storm through glass, not beside you).
+	if AudioServer.get_bus_index("Exterior") == -1:
+		AudioServer.add_bus()
+		var e := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(e, "Exterior")
+		AudioServer.set_bus_send(e, "Ambience")
+		var elp := AudioEffectLowPassFilter.new()
+		elp.cutoff_hz = 20000
+		AudioServer.add_bus_effect(e, elp)
+	# A limiter on the master bus keeps stingers, thunder and rain from clipping together.
+	if AudioServer.get_bus_effect_count(0) == 0:
+		var lim := AudioEffectHardLimiter.new()
+		lim.ceiling_db = -0.5
+		AudioServer.add_bus_effect(0, lim)
 	Game.apply_audio_settings()
 
 
@@ -244,6 +259,17 @@ func unduck_all(time := 2.0) -> void:
 	var amb := AudioServer.get_bus_index("Ambience")
 	var tw := create_tween()
 	tw.tween_method(func(v): AudioServer.set_bus_volume_db(amb, v), AudioServer.get_bus_volume_db(amb), 0.0, time)
+
+
+## Muffle the outside world: 20000 Hz is outdoors, about 900 Hz is "through a window".
+func set_exterior_cutoff(hz: float, time := 0.8) -> void:
+	var e := AudioServer.get_bus_index("Exterior")
+	var f := AudioServer.get_bus_effect(e, 0) as AudioEffectLowPassFilter
+	if time <= 0.0:
+		f.cutoff_hz = hz
+		return
+	var tw := create_tween()
+	tw.tween_property(f, "cutoff_hz", hz, time)
 
 
 # ---------------------------------------------------------------- drones

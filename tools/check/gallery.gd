@@ -41,6 +41,10 @@ func _ready():
 		"elevator_lobby": func(): level.player.place(Vector3(7.0, 0, 21.0), 120, 0),
 		"staff_board": func(): level.player.place(Vector3(4.0, 0, 17.6), 0, 0),
 		"copier": func(): level.player.place(Vector3(34.6, 0, 12.0), -120, -8),
+		"lobby_back": func(): level.stalker.hide_now(); level.player.place(level.CARL + Vector3(18.5, 0, 1.2), 90, -12),
+		"kitchen_notice": func(): level.player.place(Vector3(2.2, 0, 13.9), 90, 4),
+		"evac": func(): level.player.place(Vector3(7.4, 0, 6.9), 90, 0),
+		"turned_chair": func(): _zones(true); level.player.place(Vector3(22.5, 0, 8.0), 36, -15),
 	}
 	for k in all:
 		if only == "" or only.split(",").has(k):
