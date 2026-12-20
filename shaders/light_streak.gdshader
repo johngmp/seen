@@ -20,7 +20,7 @@ void vertex() {
 	vec2 perp = vec2(-dir.y, dir.x);
 	// The mesh is a unit quad (x, z in -0.5..0.5). z = -0.5 sits under the light.
 	float along = (UV.y) * min(length_m, d * 0.9);
-	float across = (UV.x - 0.5) * width_m * (0.6 + UV.y * 0.8);
+	float across = (UV.x - 0.5) * width_m * (0.8 + UV.y * 0.4);
 	vec2 p = c.xz + dir * along + perp * across;
 	VERTEX = vec3(p.x, c.y, p.y);
 	st = UV;

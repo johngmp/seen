@@ -238,7 +238,7 @@ static func _walls_and_safety() -> void:
 	_exit_sign(Vector3(6.06, 2.5, 6.0), 90.0)
 	_exit_sign(Vector3(8.06, 2.55, 20.0), 90.0)
 	_extinguisher(Vector3(6.1, 0.35, 7.45), 90.0)
-	_evac_map(Vector3(6.07, 1.55, 6.9), 90.0)
+	_evac_map(Vector3(6.09, 1.55, 10.9), 90.0)
 	_notice(Vector3(33.92, 1.55, 13.2), -90.0, Vector2(0.21, 0.28), "CLEAR DESK POLICY", "Lock your screen when you\nleave your desk. Customer data\nmust never be left visible.\n\nWe're always looking out\nfor you.  - H&P Security")
 	B.prop(o.geo, "fire_alarm", Vector3(6.1, 1.4, 4.75), 90.0, 1.0, false)
 	_extinguisher(Vector3(33.9, 0.35, 16.6), -90.0)
@@ -266,7 +266,7 @@ static func _notice(p: Vector3, rot_y: float, size: Vector2, head: String, body:
 	var sheet := B.box(o.geo, Vector3(size.x, size.y, 0.002), p, B.color(Color(0.93, 0.93, 0.9), 0.9), false)
 	sheet.rotation.y = deg_to_rad(rot_y)
 	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	B.text(sheet, head, Vector3(0, size.y * 0.32, 0.002), size.x * 0.075, 0.0, head_col, Hud.font_bold, size.x * 0.9)
+	B.text(sheet, head, Vector3(0, size.y * 0.3, 0.002), size.x * 0.055, 0.0, head_col, Hud.font_bold, size.x * 0.9)
 	B.text(sheet, body, Vector3(0, -size.y * 0.08, 0.002), size.x * 0.04, 0.0, Color(0.15, 0.15, 0.17), Hud.font_regular, size.x * 0.88)
 	return sheet
 
@@ -307,14 +307,14 @@ static func _wet_prints(from: Vector3, to: Vector3) -> void:
 			continue
 		var p := from + fwd * (i * 0.38) + side * (0.11 if i % 2 == 0 else -0.11)
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.05, 0.05, 0.055, 0.55 * wet + 0.1)
+		mat.albedo_color = Color(0.03, 0.03, 0.035, 0.6 * wet + 0.15)
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.roughness = 0.05
 		mat.metallic_specular = 0.8
-		var sole := B.box(o.geo, Vector3(0.1, 0.002, 0.2), p + Vector3(0, 0.003, 0) - fwd * 0.04, mat, false)
+		var sole := B.box(o.geo, Vector3(0.11, 0.002, 0.2), p + Vector3(0, 0.003, 0) - fwd * 0.04, mat, false)
 		sole.rotation.y = yaw + r.randf_range(-0.12, 0.12)
 		sole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var heel := B.box(o.geo, Vector3(0.085, 0.002, 0.08), p + Vector3(0, 0.003, 0) - fwd * 0.21, mat, false)
+		var heel := B.box(o.geo, Vector3(0.09, 0.002, 0.09), p + Vector3(0, 0.003, 0) - fwd * 0.21, mat, false)
 		heel.rotation.y = sole.rotation.y
 		heel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -436,7 +436,7 @@ static func _ground_lobby() -> void:
 	B.prop(o.geo, "potted_plant_04", Vector3(x0 + 6.9, 0.44, z0 + 2.0), 0.0, 1.0, false)
 	_exit_sign(Vector3(x1 - 0.2, 2.75, c.z), -90.0)
 	# The insurer's slogan under the logo. Tonight it reads differently.
-	var slogan := B.text(o.geo, "We're always looking out for you.", Vector3(x0 + 0.12, 3.05, c.z), 0.16, 90.0, Color(0.85, 0.82, 0.75), Hud.font_light)
+	var slogan := B.text(o.geo, "We're always looking out for you.", Vector3(x0 + 0.12, 3.0, c.z), 0.24, 90.0, Color(0.85, 0.82, 0.75), Hud.font_light)
 	slogan.modulate = Color(0.8, 0.76, 0.7)
 	_notice(Vector3(x0 + 0.12, 1.6, z0 + 2.2), 90.0, Vector2(0.3, 0.4), "SMILE!", "You are on CCTV.\nImages are recorded for the\npurposes of crime prevention\nand public safety.", Color(0.75, 0.55, 0.05))
 	_wet_prints(Vector3(x1 - 1.8, 0, c.z + 0.2), Vector3(x0 + 0.8, 0, c.z - 0.2))
