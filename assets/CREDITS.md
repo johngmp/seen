@@ -31,7 +31,6 @@ All assets below are CC0 (public domain).
 - Texture `fabric_pattern_07`: Poly Haven, https://polyhaven.com/a/fabric_pattern_07 (CC0)
 - Texture `white_plaster_02`: Poly Haven, https://polyhaven.com/a/white_plaster_02 (CC0)
 - Texture `brushed_concrete`: Poly Haven, https://polyhaven.com/a/brushed_concrete (CC0)
-- HDRI `unfinished_office_night`: Poly Haven, https://polyhaven.com/a/unfinished_office_night (CC0)
 - Texture `ceiling_interior`: Poly Haven, https://polyhaven.com/a/ceiling_interior (CC0)
 - Texture `dirty_carpet`: Poly Haven, https://polyhaven.com/a/dirty_carpet (CC0)
 - Texture `fabric_leather_02`: Poly Haven, https://polyhaven.com/a/fabric_leather_02 (CC0)
@@ -47,8 +46,6 @@ All assets below are CC0 (public domain).
 - Model `utility_box_01`: Poly Haven, https://polyhaven.com/a/utility_box_01 (CC0)
 - Model `utility_box_02`: Poly Haven, https://polyhaven.com/a/utility_box_02 (CC0)
 - Model `rollershutter_door`: Poly Haven, https://polyhaven.com/a/rollershutter_door (CC0)
-- Model `rollershutter_window_01`: Poly Haven, https://polyhaven.com/a/rollershutter_window_01 (CC0)
-- Model `rollershutter_window_02`: Poly Haven, https://polyhaven.com/a/rollershutter_window_02 (CC0)
 - Model `concrete_road_barrier`: Poly Haven, https://polyhaven.com/a/concrete_road_barrier (CC0)
 - Model `street_rat`: Poly Haven, https://polyhaven.com/a/street_rat (CC0)
 - Model `water_manhole_cover`: Poly Haven, https://polyhaven.com/a/water_manhole_cover (CC0)
@@ -92,7 +89,6 @@ All assets below are CC0 (public domain).
 - Model `hanging_picture_frame_02`: Poly Haven, https://polyhaven.com/a/hanging_picture_frame_02 (CC0)
 - Model `bananas`: Poly Haven, https://polyhaven.com/a/bananas (CC0)
 - Model `dining_chair_02`: Poly Haven, https://polyhaven.com/a/dining_chair_02 (CC0)
-- Model `plastic_broom`: Poly Haven, https://polyhaven.com/a/plastic_broom (CC0)
 - Model `multi_cleaner_bottle`: Poly Haven, https://polyhaven.com/a/multi_cleaner_bottle (CC0)
 - Model `security_camera_02`: Poly Haven, https://polyhaven.com/a/security_camera_02 (CC0)
 - Model `modular_electricity_poles`: Poly Haven, https://polyhaven.com/a/modular_electricity_poles (CC0)
@@ -113,6 +109,30 @@ All assets below are CC0 (public domain).
 - Model `cement_bag`: Poly Haven, https://polyhaven.com/a/cement_bag (CC0)
 - Sounds: "Rain long thunder" (wuxiascrub), "Sirens and alarm noise" (aquinn), "Dog barking mono" (HaelDB), "High traffic road sounds" (IgnasD), "Ticking clock" (AntumDeluge), all CC0 on https://opengameart.org; trimmed and filtered for distance
 
+- Model `Barrel_01`: Poly Haven, https://polyhaven.com/a/Barrel_01 (CC0)
+- Model `bleach_bottle`: Poly Haven, https://polyhaven.com/a/bleach_bottle (CC0)
+- Model `dustpan`: Poly Haven, https://polyhaven.com/a/dustpan (CC0)
+- Model `industrial_caged_sconce`: Poly Haven, https://polyhaven.com/a/industrial_caged_sconce (CC0)
+- Model `industrial_wall_sconce`: Poly Haven, https://polyhaven.com/a/industrial_wall_sconce (CC0)
+- Model `metal_toolbox`: Poly Haven, https://polyhaven.com/a/metal_toolbox (CC0)
+- Model `modular_airduct_rectangular_01`: Poly Haven, https://polyhaven.com/a/modular_airduct_rectangular_01 (CC0)
+- Model `modular_pipes`: Poly Haven, https://polyhaven.com/a/modular_pipes (CC0)
+- Model `plastic_crate_03`: Poly Haven, https://polyhaven.com/a/plastic_crate_03 (CC0)
+- Model `portable_generator`: Poly Haven, https://polyhaven.com/a/portable_generator (CC0)
+- Model `rollershutter_window_03`: Poly Haven, https://polyhaven.com/a/rollershutter_window_03 (CC0)
+- Model `tool_cart`: Poly Haven, https://polyhaven.com/a/tool_cart (CC0)
+- Model `wooden_broom`: Poly Haven, https://polyhaven.com/a/wooden_broom (CC0)
+- Model `worn_metal_rack`: Poly Haven, https://polyhaven.com/a/worn_metal_rack (CC0)
+- Texture `moquette`: train seat fabric pattern drawn by tools/make_moquette.py for this game (normal and roughness from Poly Haven `fabric_pattern_07`, CC0)
+- Decal source `Leaking012A`: ambientCG, https://ambientcg.com/a/Leaking012A (CC0); cut into assets/decals by tools/make_decals.py
+- Decal source `Leaking013A`: ambientCG, https://ambientcg.com/a/Leaking013A (CC0); cut into assets/decals by tools/make_decals.py
+- Decal source `Leaking014A`: ambientCG, https://ambientcg.com/a/Leaking014A (CC0); cut into assets/decals by tools/make_decals.py
+- Decal source `Leaking016A`: ambientCG, https://ambientcg.com/a/Leaking016A (CC0); cut into assets/decals by tools/make_decals.py
+- Decal source `Leaking017A`: ambientCG, https://ambientcg.com/a/Leaking017A (CC0); cut into assets/decals by tools/make_decals.py
+- Decal source `Leaking019A`: ambientCG, https://ambientcg.com/a/Leaking019A (CC0); cut into assets/decals by tools/make_decals.py
+- Decal source `ChewingGum001`: ambientCG, https://ambientcg.com/a/ChewingGum001 (CC0); cut into assets/decals by tools/make_decals.py
+- Decal source `ChewingGum002`: ambientCG, https://ambientcg.com/a/ChewingGum002 (CC0); cut into assets/decals by tools/make_decals.py
+- Decal source `GraffitiSet001`: ambientCG, https://ambientcg.com/a/GraffitiSet001 (CC0); cut into assets/decals by tools/make_decals.py
 
 ## People (Chapter 3 onward, and the stalker, Nora, the clerk and passers-by everywhere)
 
@@ -125,9 +145,7 @@ Built with MakeHuman through the MPFB2 add-on for Blender (`tools/make_character
 - "Cardigan long open front", "Knitted sweater 01" by Mindfront, CC BY 4.0, from the shirts02 pack
 - "Male flat cap" by Elvaerwyn and "Knitted hat 01" by Mindfront, CC BY 4.0, from the hats03 pack
 - Colours of some clothes were changed (desaturated and tinted).
-- Model `modular_industrial_pipes_01`: Poly Haven, https://polyhaven.com/a/modular_industrial_pipes_01 (CC0)
 - Model `caged_hanging_light`: Poly Haven, https://polyhaven.com/a/caged_hanging_light (CC0)
-- Model `korean_fire_extinguisher_01`: Poly Haven, https://polyhaven.com/a/korean_fire_extinguisher_01 (CC0)
 - Texture `long_white_tiles`: Poly Haven, https://polyhaven.com/a/long_white_tiles (CC0)
 - Texture `terrazzo_tiles`: Poly Haven, https://polyhaven.com/a/terrazzo_tiles (CC0)
 - Texture `anti_skid_tiles`: Poly Haven, https://polyhaven.com/a/anti_skid_tiles (CC0)

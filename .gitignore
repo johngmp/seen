@@ -2,3 +2,4 @@
 /build/
 *.tmp
 override.cfg
+.decal_src/

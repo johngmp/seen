@@ -31,14 +31,13 @@ OFFICE_TEXTURES = [
     "marble_tiles", "oak_wood_planks", "metal_plate", "fabric_pattern_07", "white_plaster_02",
     "brushed_concrete", "ceiling_interior", "dirty_carpet", "fabric_leather_02",
 ]
-OFFICE_HDRIS = ["unfinished_office_night"]
+OFFICE_HDRIS = []  # the office sky is built in code now
 OFFICE_AMBIENTCG = []  # ambientCG downloads come from a host this environment does not allow
 
 # Chapter 2, "The Walk": mostly Poly Haven's "Hidden Alley" collection, so the street reads as one place.
 STREET_MODELS = {
     "street_lamp_02": "1k", "metal_trash_can": "1k", "fire_hydrant": "1k",
     "covered_car": "1k", "utility_box_01": "1k", "utility_box_02": "1k", "rollershutter_door": "1k",
-    "rollershutter_window_01": "1k", "rollershutter_window_02": "1k",
     "concrete_road_barrier": "1k", "street_rat": "1k", "water_manhole_cover": "1k",
     "exterior_aircon_unit": "1k", "modular_fire_escape": "1k", "modular_metal_gutter": "1k",
     "security_light": "1k", "old_tyre": "1k", "modular_street_seating": "1k",
@@ -57,7 +56,7 @@ STREET_TEXTURES = [
 DETAIL_MODELS = {
     "potted_plant_01": "1k", "potted_plant_02": "1k", "potted_plant_04": "1k", "standing_picture_frame_01": "1k",
     "drawer_cabinet": "1k", "steel_frame_shelves_02": "1k", "decorative_book_set_01": "1k", "desk_lamp_arm_01": "1k",
-    "hanging_picture_frame_02": "1k", "bananas": "1k", "dining_chair_02": "1k", "plastic_broom": "1k",
+    "hanging_picture_frame_02": "1k", "bananas": "1k", "dining_chair_02": "1k",
     "multi_cleaner_bottle": "1k", "security_camera_02": "1k",
     "modular_electricity_poles": "1k", "concrete_road_barrier_02": "1k", "modular_airduct_circular_01": "1k",
     "barrel_stove": "1k", "spray_paint_bottles_02": "1k", "power_box_01": "1k", "industrial_wall_lamp": "1k",
@@ -67,13 +66,24 @@ DETAIL_MODELS = {
 }
 
 # Chapter 3, "Last Train": station tiles and the carriage. Textures at 1k to keep the download small.
-SUBWAY_MODELS = {
-    "modular_industrial_pipes_01": "1k", "caged_hanging_light": "1k",
-    "korean_fire_extinguisher_01": "1k",
+SUBWAY_MODELS = { "caged_hanging_light": "1k",
 }
 SUBWAY_TEXTURES = [
     "long_white_tiles", "terrazzo_tiles", "anti_skid_tiles", "dashed_anti_skid_tiles", "worn_tile_floor",
     "rounded_square_tiled_wall", "green_metal_rust", "rubber_tiles", "ribbed_concrete_wall",
+]
+
+# Chapter 3 dressing pass: real props for the stations (no box stand-ins), decals for grime.
+SUBWAY2_MODELS = {
+    "modular_airduct_rectangular_01": "1k", "modular_pipes": "1k",
+    "industrial_caged_sconce": "1k", "industrial_wall_sconce": "1k", "worn_metal_rack": "1k",
+    "tool_cart": "1k", "metal_toolbox": "1k", "Barrel_01": "1k", "wooden_broom": "1k", "dustpan": "1k",
+    "rollershutter_window_03": "1k",
+    "plastic_crate_03": "1k", "portable_generator": "1k", "bleach_bottle": "1k",
+}
+SUBWAY2_AMBIENTCG = [
+    "Leaking012A", "Leaking013A", "Leaking016A", "Leaking017A", "Leaking019A", "Leaking014A",
+    "ChewingGum001", "ChewingGum002", "GraffitiSet001",
 ]
 
 LISTS = {
@@ -81,6 +91,7 @@ LISTS = {
     "street": (STREET_MODELS, STREET_TEXTURES, [], []),
     "detail": (DETAIL_MODELS, [], [], []),
     "subway": (SUBWAY_MODELS, SUBWAY_TEXTURES, [], [], "1k"),
+    "subway2": (SUBWAY2_MODELS, [], [], SUBWAY2_AMBIENTCG, "1k"),
 }
 
 
@@ -139,11 +150,11 @@ def fetch_hdri(slug, res="2k"):
     print("hdri", slug)
 
 
-def fetch_ambientcg(asset_id, res="2K"):
-    out = os.path.join(ASSETS, "textures", asset_id)
+def fetch_ambientcg(asset_id, res="2K", root=None):
+    out = os.path.join(root or os.path.join(ASSETS, "textures"), asset_id)
     if not os.path.exists(out):
         z = zipfile.ZipFile(io.BytesIO(get(f"https://ambientcg.com/get?file={asset_id}_{res}-JPG.zip")))
-        wanted = {"Color": "albedo", "NormalGL": "normal", "Roughness": "rough", "AmbientOcclusion": "ao", "Metalness": "metal"}
+        wanted = {"Color": "albedo", "NormalGL": "normal", "Roughness": "rough", "AmbientOcclusion": "ao", "Metalness": "metal", "Opacity": "opacity", "Displacement": "height"}
         for n in z.namelist():
             for k, v in wanted.items():
                 if n.endswith(f"_{k}.jpg"):
@@ -162,8 +173,13 @@ def main(names):
             fetch_texture(slug, tex_res)
         for slug in hdris:
             fetch_hdri(slug)
+        # Decal sources go outside the project (only the converted PNGs ship); see tools/make_decals.py.
+        decal_src = os.path.join(ROOT, ".decal_src") if name == "subway2" else None
         for a in acg:
-            fetch_ambientcg(a)
+            fetch_ambientcg(a, tex_res.upper(), decal_src)
+        if decal_src and acg:
+            import subprocess
+            subprocess.run([sys.executable, os.path.join(ROOT, "tools", "make_decals.py"), decal_src], check=True)
 
 
 if __name__ == "__main__":

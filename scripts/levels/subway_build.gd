@@ -95,6 +95,7 @@ func _build() -> void:
 	rng.seed = 3303
 	_materials()
 	_posters()
+	_ad_cards()
 	_halden_entrance()
 	_ticket_hall()
 	_escalators()
@@ -146,7 +147,9 @@ func _materials() -> void:
 	m.antiskid = B.mat("anti_skid_tiles", 0.7, Color(0.5, 0.5, 0.5), 0.9)
 	m.tactile = B.mat("dashed_anti_skid_tiles", 1.4, Color(1.0, 0.82, 0.3), 0.9)
 	m.ribbed = B.mat("ribbed_concrete_wall", 0.3, Color(0.42, 0.43, 0.44))
-	m.ceiling_tiles = B.mat("ceiling_interior", 0.5, Color(0.85, 0.87, 0.86))
+	m.ceiling_tiles = B.shader_mat("res://shaders/ceiling_tiles.gdshader", {
+		"speckle": load("res://assets/textures/ceiling_interior/ceiling_interior_albedo.jpg"),
+		"speckle_normal": load("res://assets/textures/ceiling_interior/ceiling_interior_normal.jpg")})
 	m.concrete = B.mat("concrete_wall_006", 0.3, Color(0.5, 0.5, 0.5))
 	m.bed = B.mat("rough_concrete", 0.4, Color(0.2, 0.2, 0.2), 1.0)
 	m.old_floor = B.mat("worn_tile_floor", 0.45, Color(0.62, 0.62, 0.58))
@@ -156,11 +159,18 @@ func _materials() -> void:
 	m.brick = B.mat("dark_brick_wall", 0.4, Color(0.75, 0.72, 0.7))
 	m.pave = B.mat("concrete_pavers", 0.5, Color(0.6, 0.6, 0.62), 0.5)
 	m.road = B.mat("asphalt_02", 0.22, Color(0.5, 0.5, 0.52), 0.4)
+	m.soffit = B.mat("concrete_wall_008", 0.3, Color(0.5, 0.51, 0.52), 1.0)
+	m.beam = B.mat("concrete_wall_006", 0.35, Color(0.42, 0.42, 0.43), 1.0)
+	m.mat = B.mat("rubber_tiles", 1.2, Color(0.2, 0.2, 0.22), 1.0)
 	m.steel = B.color(Color(0.62, 0.63, 0.65), 0.28, 0.9)
+	m.stainless = B.color(Color(0.72, 0.73, 0.74), 0.3, 0.55)
+	m.maroon_tile = B.mat("rounded_square_tiled_wall", 0.45, Color(0.45, 0.16, 0.15), 0.7, true, false)
+	m.dado = B.mat("long_white_tiles", 0.6, Color(0.2, 0.33, 0.33), 0.7)
 	m.brushed = B.color(Color(0.5, 0.51, 0.53), 0.4, 0.85)
 	m.dark = B.color(Color(0.03, 0.03, 0.035), 0.7, 0.1)
 	m.black = B.color(Color(0.005, 0.005, 0.006), 0.95)
 	m.teal = B.color(Color(0.02, 0.36, 0.38), 0.45)
+	m.red = B.color(Color(0.7, 0.06, 0.05), 0.45)
 	m.maroon = B.color(Color(0.34, 0.05, 0.06), 0.5)
 	m.rubber = B.color(Color(0.02, 0.02, 0.022), 0.8)
 	m.yellow = B.color(Color(0.85, 0.65, 0.05), 0.5)
@@ -296,11 +306,116 @@ func paper(parent: Node3D, pos: Vector3, rot_y: float, tex: Texture2D, size := V
 
 
 func bench(parent: Node3D, pos: Vector3, rot_y: float) -> void:
-	B.prop(parent, "modular_street_seating", pos, rot_y, 1.0, true)
+	B.bench(parent, pos, rot_y, 1.0, true)
 
 
 func bin(parent: Node3D, pos: Vector3, rusty := false) -> void:
 	B.prop(parent, "metal_trash_can", pos, rng.randf_range(0, 360), 1.0, true, "!rust" if rusty else "rust")
+
+
+# ---------------------------------------------------------------- dressing helpers
+
+const DUCT := "modular_airduct_rectangular_01"
+const PIPES := "modular_pipes"
+
+
+## Building services along a ceiling from a to b (a straight, level run): an air duct on hangers,
+## two pipes on clamps and a cable tray. `lat` shifts the bundle sideways (+ = right of a->b).
+func services(parent: Node3D, a: Vector3, b: Vector3, ceil_y: float, kinds := "dpt", lat := 0.0) -> void:
+	var dir := (b - a)
+	var length := dir.length()
+	dir = dir.normalized()
+	var side := dir.cross(Vector3.UP).normalized()
+	var o := a + side * lat
+	var hang := func(p: Vector3, top: float) -> void:
+		var rod := B.box(parent, Vector3(0.012, ceil_y - top, 0.012), Vector3(p.x, (ceil_y + top) * 0.5, p.z), m.housing, false)
+		rod.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if "d" in kinds:
+		var dy := ceil_y - 0.42
+		var basis := B.z_along(dir)
+		var dist := 0.0
+		while dist < length - 0.05:
+			var left := length - dist
+			var nm := "_tripple_01" if left >= 1.8 else ("_double_01" if left >= 1.2 else "_single_01")
+			var seg := 1.8 if left >= 1.8 else (1.2 if left >= 1.2 else 0.6)
+			B.part(parent, DUCT, DUCT + nm, Transform3D(basis, o + dir * dist + Vector3(0, dy - a.y, 0)))
+			for sx in [-0.3, 0.3]:
+				hang.call(o + dir * (dist + 0.1) + side * sx + Vector3(0, dy - a.y, 0), dy + 0.25)
+			dist += seg
+		# A vent every so often.
+		var vd := 2.7
+		while vd < length - 1.0:
+			B.part(parent, DUCT, DUCT + "_vent_01", Transform3D(Basis(dir, side, Vector3.DOWN), o + dir * vd + Vector3(0, dy - a.y - 0.26, 0)), false)
+			vd += 5.4
+	if "p" in kinds:
+		var py := ceil_y - 0.16
+		for k in 2:
+			var off: float = 0.55 + k * 0.16
+			var nm := "pipe_200cm_metal" if k == 0 else "pipe_200cm_pvc"
+			var dist := 0.0
+			while dist < length - 0.05:
+				var p := o + side * off + dir * dist
+				B.part(parent, PIPES, nm, Transform3D(B.y_along(dir), Vector3(p.x, py, p.z)), false)
+				dist += 2.0
+		var cd := 0.6
+		while cd < length:
+			var p := o + side * 0.63 + dir * cd
+			var clamp := B.cbox(parent, Vector3(0.05, 0.03, 0.42), Vector3(p.x, py + 0.06, p.z), m.housing, 0.008, false)
+			clamp.basis = B.z_along(side)
+			hang.call(Vector3(p.x, 0, p.z), py + 0.07)
+			cd += 2.0
+	if "t" in kinds:
+		var ty := ceil_y - 0.22
+		var c := o - side * 0.62 + dir * length * 0.5
+		var tb := B.z_along(dir)
+		var tray := Node3D.new()
+		parent.add_child(tray)
+		tray.transform = Transform3D(tb, Vector3(c.x, ty, c.z))
+		B.box(tray, Vector3(0.3, 0.01, length), Vector3.ZERO, m.steel, false)
+		for sx in [-0.15, 0.15]:
+			B.box(tray, Vector3(0.01, 0.06, length), Vector3(sx, 0.03, 0), m.steel, false)
+		for k in 3:
+			var cab := B.box(tray, Vector3(0.03, 0.03, length), Vector3(-0.08 + k * 0.07, 0.02, 0), [m.black, m.rubber, B.color(Color(0.5, 0.06, 0.04), 0.7)][k], false)
+			cab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var hd := 0.5
+		while hd < length:
+			var p := o - side * 0.62 + dir * hd
+			hang.call(Vector3(p.x, 0, p.z), ty)
+			hd += 1.5
+
+
+## Chewing gum spots trodden into a floor area.
+func gum(parent: Node3D, x0: float, z0: float, x1: float, z1: float, y: float, n: int) -> void:
+	# Each decal is a patch of many spots; n is roughly spots, so use one patch per ~12.
+	for i in maxi(1, n / 12):
+		var p := Vector3(rng.randf_range(x0, x1), y, rng.randf_range(z0, z1))
+		var sz := rng.randf_range(0.7, 1.3)
+		var g := rng.randf_range(0.12, 0.22)
+		B.decal(parent, "gum_00%d" % (1 + i % 2), p, Vector3(sz, 0.1, sz), Vector3.UP, Color(g, g, g * 0.95, rng.randf_range(0.6, 0.9)), rng.randf_range(0, TAU))
+
+
+## A water leak or rust run down a wall from just under the ceiling.
+func leak(parent: Node3D, top: Vector3, facing: Vector3, height := 2.2, width := 1.0, rust := false) -> void:
+	var ids := ["012a", "013a", "014a", "016a", "017a", "019a"]
+	var nm := "leak_%s_%s" % [ids[rng.randi() % ids.size()], "rust" if rust else "grime"]
+	B.decal(parent, nm, top + Vector3(0, -height * 0.5, 0), Vector3(width, 0.3, height), facing, Color(1, 1, 1, 0.85))
+
+
+## Grime where the floor meets a wall: a dark band, darkest at the bottom.
+func skirting_grime(parent: Node3D, a: Vector3, b: Vector3, facing: Vector3) -> void:
+	var length := a.distance_to(b)
+	var c := (a + b) * 0.5
+	var d := B.decal(parent, "leak_016a_grime", c + Vector3(0, 0.15, 0), Vector3(length, 0.4, 0.5), facing, Color(0.5, 0.5, 0.5, 0.7), PI)
+	d.upper_fade = 0.5
+
+
+## A tiled column with steel corner guards and a dark kick plate.
+func column(parent: Node3D, p: Vector3, h: float, w := 0.7, mat: Material = null) -> void:
+	B.box(parent, Vector3(w, h, w), p + Vector3(0, h * 0.5, 0), mat if mat else m.tile, true)
+	B.box(parent, Vector3(w + 0.02, 0.18, w + 0.02), p + Vector3(0, 0.09, 0), m.housing, false)
+	for cx in [-1, 1]:
+		for cz in [-1, 1]:
+			B.box(parent, Vector3(0.05, 1.6, 0.05), p + Vector3(cx * (w * 0.5 - 0.01), 0.98, cz * (w * 0.5 - 0.01)), m.steel, false)
 
 
 # ---------------------------------------------------------------- posters
@@ -352,6 +467,52 @@ func _render_poster(d: Array) -> Texture2D:
 			l.size = Vector2(360, it[4])
 			l.position = Vector2(20, it[3])
 			root.add_child(l))
+
+
+## Landscape advert cards for the train's cove panels.
+func _ad_cards() -> void:
+	var designs := [
+		["HALVORSEN & PIKE", "We've got you covered.", Color(0.05, 0.1, 0.22), Color(0.95, 0.95, 0.92), Color(0.75, 0.62, 0.3)],
+		["NOCTURNE", "Sleep like no one's watching.", Color(0.12, 0.06, 0.18), Color(0.92, 0.86, 0.95), Color(0.55, 0.35, 0.7)],
+		["LINE 2 SAFETY", "Someone is always looking out for you.", Color(0.02, 0.32, 0.34), Color(1, 1, 1), Color(0.95, 0.8, 0.2)],
+		["BRIGHTSMILE DENTAL", "Late appointments. Gentle hands.", Color(0.92, 0.94, 0.95), Color(0.08, 0.2, 0.35), Color(0.3, 0.7, 0.85)],
+		["THE GLASSHOUSE", "Now at the Corvid. Don't come alone.", Color(0.04, 0.04, 0.04), Color(0.95, 0.92, 0.9), Color(0.7, 0.06, 0.06)],
+		["QUILLBY'S", "Fresh bread until midnight.", Color(0.85, 0.72, 0.5), Color(0.25, 0.12, 0.05), Color(0.6, 0.3, 0.1)],
+		["LEARN A LANGUAGE", "12 weeks. Evenings. Ashby College.", Color(0.95, 0.85, 0.2), Color(0.1, 0.1, 0.1), Color(0.1, 0.1, 0.1)],
+		["LOST PROPERTY", "Left something behind? We keep everything.", Color(0.2, 0.2, 0.22), Color(0.9, 0.9, 0.88), Color(0.85, 0.5, 0.1)],
+	]
+	var cards: Array[Texture2D] = []
+	for d in designs:
+		cards.append(B.render_once(self, Vector2i(700, 200), func(vp: SubViewport):
+			var root := Control.new()
+			root.size = Vector2(700, 200)
+			vp.add_child(root)
+			var bg := ColorRect.new()
+			bg.color = d[2]
+			bg.size = root.size
+			root.add_child(bg)
+			var bar := ColorRect.new()
+			bar.color = d[4]
+			bar.position = Vector2(0, 0)
+			bar.size = Vector2(22, 200)
+			root.add_child(bar)
+			var dot := ColorRect.new()
+			dot.color = d[4]
+			dot.position = Vector2(560, 40)
+			dot.size = Vector2(110, 110)
+			root.add_child(dot)
+			var items := [[d[0], 40, Hud.font_bold, 36.0], [d[1], 24, Hud.font_regular, 104.0]]
+			for it in items:
+				var l := Label.new()
+				l.text = it[0]
+				l.add_theme_font_override("font", it[2])
+				l.add_theme_font_size_override("font_size", it[1])
+				l.add_theme_color_override("font_color", d[3])
+				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				l.size = Vector2(500, 70)
+				l.position = Vector2(50, it[3])
+				root.add_child(l)))
+	Train.ad_cards = cards
 
 
 func _render_lost_cat() -> Texture2D:
@@ -429,7 +590,7 @@ func _ticket_hall() -> void:
 	var z1 := -16.0
 	var h := 3.8
 	B.slab(geo, x0, z1, x1, z0, HALL_Y, 0.3, m.terrazzo)
-	B.slab(geo, x0, z1, x1, z0, h + 0.15, 0.15, m.ceiling_tiles, "hard", false)
+	B.slab(geo, x0, z1, x1, z0, h + 0.15, 0.15, m.soffit, "hard", false)
 	B.wall(geo, Vector2(x0, z0), Vector2(x1, z0), 0.0, h, 0.3, m.tile, [[10.0, 4.0, 0.0, 3.0]])
 	B.wall(geo, Vector2(x0, z1), Vector2(x1, z1), 0.0, h, 0.3, m.tile, [[10.0, 6.8, 0.0, 3.3]])
 	B.wall(geo, Vector2(x0, z0), Vector2(x0, z1), 0.0, h, 0.3, m.tile)
@@ -454,7 +615,7 @@ func _ticket_hall() -> void:
 	B.prop(geo, "security_camera_01", Vector3(9.6, 3.4, -0.5), -135.0, 1.0, false)
 	B.prop(geo, "security_camera_01", Vector3(-9.6, 3.4, -15.5), 45.0, 1.0, false)
 	B.prop(geo, "fire_alarm", Vector3(-9.83, 1.4, -14.6), 90.0, 1.0, false)
-	B.prop(geo, "korean_fire_extinguisher_01", Vector3(-9.6, 0.0, -14.0), 90.0, 1.0, false)
+	B.extinguisher(geo, Vector3(-9.6, 0.0, -14.0), 90.0, 1.0)
 	# Turnstiles across the hall.
 	_turnstiles()
 	# Lights: six fittings, two of them casting shadows; one by the kiosk is dying.
@@ -474,6 +635,166 @@ func _ticket_hall() -> void:
 	B.box(geo, Vector3(5.2, 0.5, 0.08), Vector3(0, 3.55, -15.75), m.teal, false)
 	B.text(geo, "Platforms 1 & 2   ·   Line 2   ↓", Vector3(0, 3.55, -15.70), 0.17, 0.0, Color(1, 1, 1), Hud.font_bold, 0.0, true)
 	B.omni(geo, Vector3(0, 3.0, -15.0), Color(0.86, 0.96, 1.0), 0.8, 5.0)
+	_dress_ticket_hall()
+
+
+func _dress_ticket_hall() -> void:
+	var h := 3.8
+	# Exposed structure: concrete beams across the hall, services running north under them.
+	for z in [-2.0, -6.0, -10.0, -14.0]:
+		B.box(geo, Vector3(19.7, 0.32, 0.42), Vector3(0, h - 0.16, z), m.beam, false)
+	for x in [-2.6, 2.6]:
+		services(geo, Vector3(x, 0, -0.3), Vector3(x, 0, -15.7), h - 0.3, "dpt" if x < 0 else "pt")
+	services(geo, Vector3(9.7, 0, -0.5), Vector3(9.7, 0, -15.5), h - 0.05, "p", -0.75)
+	# Columns between the free side and the gates.
+	for p in [Vector3(-5.2, 0, -5.0), Vector3(5.2, 0, -5.0), Vector3(-5.6, 0, -13.4), Vector3(5.6, 0, -13.4)]:
+		column(geo, p, h - 0.32)
+	# Ticket office by the entrance, its window shuttered for the night.
+	_ticket_office(Vector3(-6.6, 0, -0.15))
+	# A glowing snack machine against the south wall (the warmest thing in the hall).
+	_vending(Vector3(6.0, 0, -0.62), 180.0)
+	_vending(Vector3(7.05, 0, -0.62), 180.0, true)
+	# A tactile guide path from the stairs to the gates, and a map totem beside it.
+	B.box(geo, Vector3(0.4, 0.01, 7.6), Vector3(0.9, 0.005, -6.4), m.tactile, false)
+	_totem(Vector3(-3.4, 0, -7.6), 30.0)
+	bin(geo, Vector3(3.4, 0, -8.8))
+	# Entrance mat, rain trodden in, a wet-floor sign and the cleaner's abandoned cart.
+	B.box(geo, Vector3(3.6, 0.012, 2.4), Vector3(0, 0.006, -1.3), m.mat, false)
+	B.decal(geo, "leak_017a_grime", Vector3(0.3, 0.0, -3.2), Vector3(2.2, 0.2, 2.6), Vector3.UP, Color(0.35, 0.35, 0.35, 0.55), 0.4)
+	B.prop(geo, "WetFloorSign_01", Vector3(1.6, 0, -2.6), -30.0, 1.0, true)
+	B.prop(geo, "tool_cart", Vector3(8.7, 0, -10.0), -90.0, 1.0, true)
+	B.prop(geo, "bleach_bottle", Vector3(8.62, 0.96, -10.25), 20.0, 1.0, false)
+	B.prop(geo, "multi_cleaner_bottle", Vector3(8.78, 0.96, -9.8), -40.0, 1.0, false)
+	var broom := B.prop(geo, "wooden_broom", Vector3(9.55, 0.0, -11.1), 90.0, 1.0, false)
+	broom.rotation.z = 0.18
+	B.prop(geo, "dustpan", Vector3(9.3, 0, -11.5), 70.0, 1.0, false)
+	B.prop(geo, "trashbag", Vector3(-9.3, 0, -13.0), 20.0, 1.0, true)
+	# Signs: way out, CCTV, no smoking; a clock over the gates that is two minutes slow.
+	_hanging_sign(Vector3(0, h - 0.55, -2.6), 180.0, "↑  Way out  ·  Arbor Street")
+	_hanging_sign(Vector3(0, h - 0.55, -8.4), 0.0, "Platforms 1 & 2  ↑")
+	_wall_sign(Vector3(-9.83, 2.2, -11.4), 90.0, "CCTV in operation\nfor your safety", Color(0.95, 0.8, 0.15))
+	_wall_sign(Vector3(9.83, 2.2, -2.4), -90.0, "No smoking\nanywhere on the network", Color(0.85, 0.85, 0.83))
+	B.prop(geo, "wall_clock", Vector3(4.2, 2.9, -15.83), 0.0, 1.6, false)
+	# Wear: grime along the skirting, leaks under the beams, gum on the floor.
+	skirting_grime(geo, Vector3(-9.84, 0, -1.0), Vector3(-9.84, 0, -15.0), Vector3.RIGHT)
+	skirting_grime(geo, Vector3(9.84, 0, -8.5), Vector3(9.84, 0, -15.0), Vector3.LEFT)
+	skirting_grime(geo, Vector3(-9.5, 0, -15.84), Vector3(-3.6, 0, -15.84), Vector3.BACK)
+	skirting_grime(geo, Vector3(3.6, 0, -15.84), Vector3(9.5, 0, -15.84), Vector3.BACK)
+	leak(geo, Vector3(-9.84, h - 0.3, -10.0), Vector3.RIGHT, 2.6, 1.2)
+	leak(geo, Vector3(9.84, h - 0.3, -14.0), Vector3.LEFT, 3.0, 1.0, true)
+	leak(geo, Vector3(-7.0, h - 0.3, -15.84), Vector3.BACK, 2.0, 0.9)
+	gum(geo, -8.0, -9.5, 8.0, -0.8, 0.0, 70)
+	gum(geo, -7.0, -15.5, 7.0, -11.5, 0.0, 30)
+	B.decal(geo, "graffiti_%02d" % 7, Vector3(9.1, 1.1, -7.0), Vector3(1.4, 0.3, 0.7), Vector3.LEFT, Color(1, 1, 1, 0.8))
+
+
+## A freestanding information totem: the line map on one face, station notices on the other.
+func _totem(p: Vector3, rot_y: float) -> void:
+	var root := Node3D.new()
+	geo.add_child(root)
+	root.position = p
+	root.rotation.y = deg_to_rad(rot_y)
+	B.cbox(root, Vector3(0.7, 2.3, 0.28), Vector3(0, 1.15, 0), m.teal, 0.03, true)
+	B.cbox(root, Vector3(0.76, 0.1, 0.34), Vector3(0, 0.05, 0), m.housing, 0.02, false)
+	B.cbox(root, Vector3(0.6, 0.18, 0.29), Vector3(0, 2.12, 0), m.white, 0.02, false)
+	B.text(root, "i", Vector3(0, 2.12, 0.15), 0.14, 0.0, Color(0.02, 0.3, 0.32), Hud.font_bold)
+	B.text(root, "i", Vector3(0, 2.12, -0.15), 0.14, 180.0, Color(0.02, 0.3, 0.32), Hud.font_bold)
+	for face in [0.0, 180.0]:
+		var f := Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(face))
+		var panel := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.58, 1.3) if face == 0.0 else Vector2(0.58, 0.8)
+		panel.mesh = q
+		var pm := StandardMaterial3D.new()
+		pm.albedo_texture = posters[4] if face != 0.0 else posters[0]
+		pm.emission_enabled = true
+		pm.emission_texture = pm.albedo_texture
+		pm.emission_energy_multiplier = 0.35
+		panel.material_override = pm
+		root.add_child(panel)
+		panel.position = f * 0.142 + Vector3(0, 1.25, 0)
+		panel.rotation.y = deg_to_rad(face)
+
+
+## A suspended double-sided sign panel.
+func _hanging_sign(p: Vector3, rot_y: float, txt: String) -> void:
+	B.cbox(geo, Vector3(2.6, 0.36, 0.08), p, m.teal, 0.015, false, rot_y)
+	for dx in [-1.0, 1.0]:
+		var off := Vector3(dx, 0, 0).rotated(Vector3.UP, deg_to_rad(rot_y))
+		B.box(geo, Vector3(0.015, 0.4, 0.015), p + off + Vector3(0, 0.38, 0), m.housing, false)
+	for face in [0.0, 180.0]:
+		var f := Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(rot_y + face))
+		B.text(geo, txt, p + f * 0.045, 0.1, rot_y + face, Color(1, 1, 1), Hud.font_bold, 0.0, true)
+
+
+## A small enamel sign on a wall.
+func _wall_sign(p: Vector3, rot_y: float, txt: String, bg: Color) -> void:
+	B.cbox(geo, Vector3(0.62, 0.32, 0.015), p, B.color(bg, 0.4), 0.006, false, rot_y)
+	var f := Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(rot_y))
+	B.text(geo, txt, p + f * 0.01, 0.045, rot_y, Color(0.06, 0.06, 0.06), Hud.font_bold)
+
+
+## The ticket office: a recess in the wall with a counter, a shuttered window and a notice.
+func _ticket_office(p: Vector3) -> void:
+	var f := Vector3(0, 0, -1)
+	B.box(geo, Vector3(3.2, 0.5, 0.25), p + Vector3(0, 2.75, -0.1), m.teal, false)
+	B.text(geo, "TICKET OFFICE", p + Vector3(0, 2.75, -0.23), 0.12, 180.0, Color(1, 1, 1), Hud.font_bold, 0.0, true)
+	B.cbox(geo, Vector3(3.0, 1.05, 0.35), p + Vector3(0, 0.525, -0.18), m.brushed, 0.02, true)
+	B.cbox(geo, Vector3(3.1, 0.05, 0.5), p + Vector3(0, 1.075, -0.25), m.steel, 0.012, false)
+	for k in 3:
+		var sx := -1.0 + k * 1.0
+		B.prop(geo, "rollershutter_window_03", p + Vector3(sx, 1.1, -0.02), 180.0, 1.0, false, "!graffiti" if k != 1 else "graffiti")
+	var note := B.render_once(self, Vector2i(260, 200), func(vp: SubViewport):
+		var root := Control.new()
+		root.size = Vector2(260, 200)
+		vp.add_child(root)
+		var bg := ColorRect.new()
+		bg.color = Color(0.97, 0.97, 0.94)
+		bg.size = root.size
+		root.add_child(bg)
+		var l := Label.new()
+		l.text = "OFFICE CLOSED\n22:00 – 06:00\nPlease use the\nticket machines"
+		l.add_theme_font_override("font", Hud.font_bold)
+		l.add_theme_font_size_override("font_size", 26)
+		l.add_theme_color_override("font_color", Color(0.05, 0.25, 0.3))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.size = root.size
+		l.position = Vector2(0, 14)
+		root.add_child(l))
+	paper(geo, p + Vector3(1.0, 1.75, -0.19), 180.0, note, Vector2(0.3, 0.23))
+	B.omni(geo, p + Vector3(0, 2.4, -0.8), Color(0.86, 0.96, 1.0), 0.35, 3.0)
+	B.decal(geo, "gum_001", p + Vector3(-0.7, 1.08, -0.3), Vector3(0.06, 0.1, 0.06))
+
+
+## A snack machine with a lit front: rows of coloured packets behind glass.
+func _vending(p: Vector3, rot_y: float, drinks := false) -> void:
+	var root := Node3D.new()
+	geo.add_child(root)
+	root.position = p
+	root.rotation.y = deg_to_rad(rot_y)
+	var body := B.color(Color(0.42, 0.04, 0.05) if not drinks else Color(0.05, 0.12, 0.3), 0.35, 0.3)
+	B.cbox(root, Vector3(0.98, 1.85, 0.8), Vector3(0, 0.925, 0), body, 0.03, true)
+	B.cbox(root, Vector3(0.72, 1.35, 0.03), Vector3(-0.08, 1.05, 0.39), B.emissive(Color(0.9, 0.95, 1.0), 0.9), 0.01, false)
+	var r := RandomNumberGenerator.new()
+	r.seed = int(p.x * 100.0)
+	var cols := [Color(0.9, 0.2, 0.1), Color(0.95, 0.75, 0.1), Color(0.1, 0.5, 0.85), Color(0.15, 0.6, 0.2), Color(0.6, 0.15, 0.55), Color(0.9, 0.45, 0.1)]
+	for row in 5:
+		B.box(root, Vector3(0.7, 0.012, 0.3), Vector3(-0.08, 0.5 + row * 0.25, 0.22), m.steel, false)
+		for k in 5:
+			if r.randf() < 0.18:
+				continue # sold out
+			var col: Color = cols[r.randi() % cols.size()]
+			if drinks:
+				B.cylinder(root, 0.03, 0.16, Vector3(-0.36 + k * 0.14, 0.59 + row * 0.25, 0.27), B.color(col, 0.3, 0.6), false, 10)
+			else:
+				B.box(root, Vector3(0.1, 0.15, 0.03), Vector3(-0.36 + k * 0.14, 0.585 + row * 0.25, 0.3), B.color(col, 0.5), false)
+	B.glass(root, Vector3(0.74, 1.37, 0.01), Vector3(-0.08, 1.05, 0.405), 0.0, m.glass, false)
+	B.cbox(root, Vector3(0.16, 0.5, 0.02), Vector3(0.38, 1.25, 0.4), m.dark, 0.006, false)
+	B.box(root, Vector3(0.06, 0.02, 0.02), Vector3(0.38, 1.4, 0.412), m.green_lamp, false)
+	B.cbox(root, Vector3(0.6, 0.18, 0.05), Vector3(-0.08, 0.2, 0.41), m.dark, 0.01, false)
+	B.text(root, "SNACKS" if not drinks else "COLD DRINKS", Vector3(-0.08, 1.8, 0.405), 0.06, 0.0, Color(1, 1, 1), Hud.font_bold, 0.0, true)
+	var glow := B.omni(root, Vector3(0, 1.0, 0.9), Color(0.9, 0.95, 1.0) if drinks else Color(1.0, 0.85, 0.75), 0.45, 2.8)
+	glow.light_volumetric_fog_energy = 0.0
 
 
 func _ticket_machine(p: Vector3) -> void:
@@ -597,25 +918,46 @@ func _turnstiles() -> void:
 		for k in int(w / 1.4) + 1:
 			B.box(geo, Vector3(0.05, 1.1, 0.05), Vector3(sp[0] + k * w / int(w / 1.4), 0.55, z), m.steel, false)
 		B.blocker(geo, Vector3(w, 2.4, 0.3), Vector3(cx, 1.2, z))
-	# Five cabinets, four gates.
+	# Five cabinets, four gates: brushed steel with rounded tops, smoked glass lids, card readers
+	# and lane lights on the ends.
+	var cab_prof := gate_profile()
+	var lid := B.glass_mat(Color(0.05, 0.06, 0.07, 0.85), 0.05)
 	for px in [-3.3, -1.65, 0.0, 1.65, 3.3]:
-		B.box(geo, Vector3(0.24, 1.0, 1.5), Vector3(px, 0.5, z), m.brushed, true)
-		B.box(geo, Vector3(0.26, 0.05, 1.52), Vector3(px, 1.02, z), m.dark, false)
-		var pad := B.box(geo, Vector3(0.16, 0.02, 0.2), Vector3(px, 1.05, z + 0.45), B.emissive(Color(0.95, 0.75, 0.1), 0.9), false)
-		pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var cab := B.extrude(geo, cab_prof, 1.5, Vector3(px, 0, z), m.stainless, 90.0)
+		B.blocker(geo, Vector3(0.24, 1.04, 1.5), Vector3(px, 0.52, z))
+		B.box(geo, Vector3(0.17, 0.012, 1.3), Vector3(px, 1.043, z), lid, false)
+		B.cbox(geo, Vector3(0.26, 0.08, 1.52), Vector3(px, 0.04, z), m.rubber, 0.01, false)
+		for end in [-1.0, 1.0]:
+			B.cbox(geo, Vector3(0.25, 0.5, 0.03), Vector3(px, 0.62, z + end * 0.755), m.housing, 0.01, false)
+		var reader := B.cbox(geo, Vector3(0.15, 0.025, 0.19), Vector3(px, 1.05, z + 0.45), B.emissive(Color(0.95, 0.72, 0.1), 1.1), 0.008, false)
+		reader.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		B.cbox(geo, Vector3(0.1, 0.028, 0.13), Vector3(px, 1.052, z + 0.45), m.dark, 0.006, false)
+		B.cbox(geo, Vector3(0.12, 0.08, 0.02), Vector3(px, 1.0, z - 0.6), m.dark, 0.006, false)
+		cab.name = "GateCabinet"
 	for gx in GATE_XS:
 		var blocker := B.blocker(geo, Vector3(1.4, 2.4, 0.3), Vector3(gx, 1.2, z))
+		B.box(geo, Vector3(1.4, 0.01, 1.5), Vector3(gx, 0.005, z), m.steel, false)
 		var flaps := []
 		for side in [-1.0, 1.0]:
 			var pivot := Node3D.new()
 			geo.add_child(pivot)
 			pivot.position = Vector3(gx + side * 0.7, 0.0, z)
-			var fl := B.glass(pivot, Vector3(0.62, 0.75, 0.02), Vector3(-side * 0.31, 0.7, 0), 0.0, B.glass_mat(Color(0.85, 0.3, 0.2, 0.35), 0.1), false)
+			var fl := B.glass(pivot, Vector3(0.6, 0.72, 0.02), Vector3(-side * 0.31, 0.72, 0), 0.0, B.glass_mat(Color(0.75, 0.85, 0.9, 0.2), 0.05), false)
 			fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			B.box(pivot, Vector3(0.6, 0.03, 0.03), Vector3(-side * 0.31, 1.09, 0), m.rubber, false)
+			B.box(pivot, Vector3(0.03, 0.72, 0.03), Vector3(-side * 0.6, 0.72, 0), m.rubber, false)
 			flaps.append(pivot)
-		var led := B.box(geo, Vector3(0.06, 0.06, 0.02), Vector3(gx - 0.7 + 0.13, 0.85, z + 0.76), B.emissive(Color(1.0, 0.1, 0.05), 3.0), false)
+		var led_mat := B.emissive(Color(1.0, 0.1, 0.05), 3.0).duplicate() as StandardMaterial3D
+		var led := B.box(geo, Vector3(0.07, 0.07, 0.02), Vector3(gx - 0.7 + 0.13, 0.85, z + 0.775), led_mat, false)
 		var use := Interactable.create(geo, Vector3(1.4, 1.2, 0.9), Vector3(gx, 0.9, z + 0.55), "Tap your card")
 		gates.append([blocker, flaps[0], flaps[1], use, led])
+
+
+## Cross-section of a ticket-gate cabinet: square at the floor, rounded over the top.
+func gate_profile(w := 0.24, h := 1.04) -> PackedVector2Array:
+	var hw := w * 0.5
+	return PackedVector2Array([Vector2(-hw, 0.0), Vector2(hw, 0.0), Vector2(hw, h - 0.1), Vector2(hw - 0.015, h - 0.05),
+		Vector2(hw * 0.58, h - 0.015), Vector2(0.0, h), Vector2(-hw * 0.58, h - 0.015), Vector2(-hw + 0.015, h - 0.05), Vector2(-hw, h - 0.1)])
 
 
 ## Open one gate: flaps swing back, the light goes green; it shuts again once she is through.
@@ -945,7 +1287,7 @@ func _platform_dressing() -> void:
 	for cx in [-25.0, 25.0]:
 		B.prop(geo, "security_camera_01", Vector3(cx, y + 3.9, P1_Z0 - 0.3), 180.0 + (20.0 if cx < 0 else -20.0), 1.0, false)
 	B.prop(geo, "security_camera_01", Vector3(-4.0, y + 3.9, P2_Z1 + 0.3), 15.0, 1.0, false)
-	B.prop(geo, "korean_fire_extinguisher_01", Vector3(-4.8, y, P1_Z0 - 0.25), 180.0, 1.0, false)
+	B.extinguisher(geo, Vector3(-4.8, y, P1_Z0 - 0.25), 180.0, 1.0)
 	B.prop(geo, "WetFloorSign_01", Vector3(30.0, y, -38.3), 30.0, 1.0, false)
 	# Speakers for the broken PA.
 	for sx in [-30.0, -10.0, 10.0, 30.0]:
@@ -958,10 +1300,101 @@ func _platform_dressing() -> void:
 		var p := Vector3(rng.randf_range(-40, 40), (BED_Y + 0.15) if on_track else (y + 0.01), rng.randf_range(P1_Z1 - 8.5, P1_Z1 - 0.5) if on_track else rng.randf_range(P1_Z0 - 4.0, P1_Z0 - 0.5))
 		var lb := B.box(geo, Vector3(rng.randf_range(0.06, 0.2), 0.004, rng.randf_range(0.08, 0.25)), p, lit_mat, false, "hard", rng.randf_range(0, 180))
 		lb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_platform_wear()
 	# Platform numbers on the column line.
 	for px in [-31.5, 10.5]:
 		name_sign(geo, Vector3(px, y + 2.6, (T1_Z + T2_Z) * 0.5 + 0.37), 0.0, "1  ·  Marlowe Park", m.teal, 2.4)
 		name_sign(geo, Vector3(px, y + 2.6, (T1_Z + T2_Z) * 0.5 - 0.37), 180.0, "2  ·  Halden St", m.teal, 2.4)
+
+
+## Services, cabinets, painted warnings and the grime of a station that is cleaned at 5 am.
+func _platform_wear() -> void:
+	var y := LOW_Y
+	var ceil_y := PLAT_CEIL - 0.6
+	# A dark tiled dado along both back walls, under the teal line.
+	B.box(geo, Vector3(42.0, 0.92, 0.03), Vector3(-24.0, y + 0.46, P1_Z0 - 0.165), m.dado, false)
+	B.box(geo, Vector3(42.0, 0.92, 0.03), Vector3(24.0, y + 0.46, P1_Z0 - 0.165), m.dado, false)
+	B.box(geo, Vector3(90.0, 0.92, 0.03), Vector3(0, y + 0.46, P2_Z1 + 0.165), m.dado, false)
+	# Pipes and cable trays along both back walls, under the beams.
+	services(geo, Vector3(-44.8, 0, P1_Z0 - 0.75), Vector3(44.8, 0, P1_Z0 - 0.75), ceil_y, "pt")
+	services(geo, Vector3(44.8, 0, P2_Z1 + 0.75), Vector3(-44.8, 0, P2_Z1 + 0.75), ceil_y, "pt")
+	# Equipment cabinets at the platform ends, a fire point and staff-only doors.
+	for spot in [[Vector3(-41.0, y, P1_Z0 - 0.3), 180.0], [Vector3(41.4, y, P2_Z1 + 0.3), 0.0]]:
+		_equipment_cabinet(spot[0], spot[1])
+	_fire_point(Vector3(7.0, y, P1_Z0 - 0.17), 180.0)
+	_fire_point(Vector3(30.0, y, P2_Z1 + 0.17), 0.0)
+	_staff_door(Vector3(-36.0, y, P1_Z0 - 0.19), 180.0)
+	_staff_door(Vector3(-30.0, y, P2_Z1 + 0.19), 0.0)
+	# MIND THE GAP painted along both edges.
+	for z in [P1_Z1 + 0.95, P2_Z0 - 0.95]:
+		var face := 0.0 if z > -45.0 else 180.0
+		var x := -40.0
+		while x < 41.0:
+			var l := B.text(geo, "MIND THE GAP", Vector3(x, y + 0.012, z), 0.22, 0.0, Color(0.92, 0.9, 0.85, 0.85), Hud.font_bold)
+			l.basis = Basis(Vector3.UP, deg_to_rad(face)) * Basis(Vector3.RIGHT, -PI * 0.5)
+			x += 10.0
+	# Wear: grime along the skirting, leaks from the ceiling, gum everywhere people stand.
+	skirting_grime(geo, Vector3(-44.5, y, P1_Z0 - 0.16), Vector3(-6.5, y, P1_Z0 - 0.16), Vector3.FORWARD)
+	skirting_grime(geo, Vector3(6.5, y, P1_Z0 - 0.16), Vector3(44.5, y, P1_Z0 - 0.16), Vector3.FORWARD)
+	skirting_grime(geo, Vector3(-44.5, y, P2_Z1 + 0.16), Vector3(44.5, y, P2_Z1 + 0.16), Vector3.BACK)
+	for lx in [-39.0, -17.0, 4.5, 23.0, 37.0]:
+		leak(geo, Vector3(lx, PLAT_CEIL - 0.2, P1_Z0 - 0.16), Vector3.FORWARD, rng.randf_range(2.0, 4.2), rng.randf_range(0.8, 1.6), rng.randf() < 0.4)
+	for lx in [-33.0, -6.0, 15.0, 31.0, 42.0]:
+		leak(geo, Vector3(lx, PLAT_CEIL - 0.2, P2_Z1 + 0.16), Vector3.BACK, rng.randf_range(2.0, 4.5), rng.randf_range(0.8, 1.8), rng.randf() < 0.5)
+	gum(geo, -40.0, P1_Z1 + 0.9, 40.0, P1_Z0 - 0.4, y, 160)
+	gum(geo, -40.0, P2_Z1 + 0.4, 40.0, P2_Z0 - 0.9, y, 110)
+	# Platform 2 is the forgotten side: tags on the wall, an old poster half torn away.
+	for k in 4:
+		var gx: float = [-25.5, -12.0, 18.0, 35.0][k]
+		B.decal(geo, "graffiti_%02d" % [2, 5, 9, 12][k], Vector3(gx, y + 1.3, P2_Z1 + 0.16), Vector3(rng.randf_range(1.2, 2.2), 0.3, rng.randf_range(0.6, 1.0)), Vector3.BACK, Color(1, 1, 1, 0.85))
+	paper(geo, Vector3(-24.0, y + 1.4, P2_Z1 + 0.17), 0.0, posters[6])
+
+
+func _equipment_cabinet(p: Vector3, rot_y: float) -> void:
+	var root := Node3D.new()
+	geo.add_child(root)
+	root.position = p
+	root.rotation.y = deg_to_rad(rot_y)
+	var grey := B.color(Color(0.42, 0.45, 0.44), 0.55, 0.5)
+	B.cbox(root, Vector3(1.6, 1.9, 0.5), Vector3(0, 0.95, 0.25), grey, 0.02, true)
+	for dx in [-0.4, 0.4]:
+		B.cbox(root, Vector3(0.76, 1.8, 0.02), Vector3(dx, 0.95, 0.51), grey, 0.008, false)
+		B.cbox(root, Vector3(0.03, 0.18, 0.03), Vector3(dx + (0.3 if dx < 0 else -0.3), 1.0, 0.53), m.dark, 0.008, false)
+		for k in 6:
+			B.box(root, Vector3(0.5, 0.015, 0.01), Vector3(dx, 0.25 + k * 0.04, 0.525), m.dark, false)
+	B.cbox(root, Vector3(0.3, 0.2, 0.01), Vector3(-0.4, 1.55, 0.525), m.yellow, 0.004, false)
+	B.text(root, "DANGER\n415 V", Vector3(-0.4, 1.55, 0.532), 0.04, 0.0, Color(0.05, 0.05, 0.05), Hud.font_bold)
+	B.text(root, "SIGNALLING EQUIPMENT · STAFF ONLY", Vector3(0.4, 1.7, 0.532), 0.025, 0.0, Color(0.9, 0.9, 0.88), Hud.font_bold)
+
+
+func _fire_point(p: Vector3, rot_y: float) -> void:
+	var root := Node3D.new()
+	geo.add_child(root)
+	root.position = p
+	root.rotation.y = deg_to_rad(rot_y)
+	B.cbox(root, Vector3(0.9, 0.36, 0.02), Vector3(0, 1.95, 0.01), m.red, 0.006, false)
+	B.text(root, "FIRE POINT", Vector3(0, 1.95, 0.025), 0.07, 0.0, Color(1, 1, 1), Hud.font_bold, 0.0, true)
+	B.extinguisher(root, Vector3(-0.2, 0, 0.2), 0.0, 1.0)
+	B.extinguisher(root, Vector3(0.2, 0, 0.2), 0.0, 1.0)
+	B.prop(root, "fire_alarm", Vector3(0.0, 1.45, 0.02), 0.0, 1.4, false)
+
+
+func _staff_door(p: Vector3, rot_y: float) -> void:
+	var root := Node3D.new()
+	geo.add_child(root)
+	root.position = p
+	root.rotation.y = deg_to_rad(rot_y)
+	var paint := B.color(Color(0.18, 0.22, 0.24), 0.55, 0.3)
+	B.cbox(root, Vector3(1.1, 2.15, 0.06), Vector3(0, 1.075, 0.0), m.housing, 0.01, false)
+	B.cbox(root, Vector3(0.98, 2.05, 0.05), Vector3(0, 1.03, 0.02), paint, 0.008, false)
+	B.cbox(root, Vector3(0.04, 0.2, 0.05), Vector3(0.38, 1.05, 0.06), m.steel, 0.01, false)
+	B.cbox(root, Vector3(0.36, 0.12, 0.01), Vector3(0, 1.6, 0.05), m.white, 0.004, false)
+	B.text(root, "STAFF ONLY", Vector3(0, 1.6, 0.057), 0.04, 0.0, Color(0.7, 0.05, 0.05), Hud.font_bold)
+	B.cbox(root, Vector3(0.98, 0.25, 0.01), Vector3(0, 0.15, 0.048), m.brushed, 0.004, false)
+	var lamp := B.prop(root, "industrial_wall_sconce", Vector3(0, 2.4, 0.0), 0.0, 1.0, false)
+	lamp.name = "DoorLamp"
+	var l := B.omni(root, Vector3(0, 2.35, 0.25), Color(1.0, 0.75, 0.45), 0.5, 3.0)
+	l.light_volumetric_fog_energy = 0.5
 
 
 func _departure_board(p: Vector3) -> void:
@@ -1142,7 +1575,7 @@ func _stop_station() -> void:
 		x += 7.5
 		k += 1
 	for bx in [-18.0, 3.0, 22.0]:
-		B.prop(s, "modular_street_seating", Vector3(bx, 0, z1 + 0.55), 0.0, 1.0, true)
+		B.bench(s, Vector3(bx, 0, z1 + 0.55), 0.0, 1.0, true)
 	s.position.x = AWAY
 	s.visible = false
 
@@ -1213,10 +1646,39 @@ func _m_platform(s: Node3D) -> void:
 		n += 1
 		lx += 7.0
 	for bx in [-12.0, 6.0, 20.0]:
-		B.prop(s, "modular_street_seating", Vector3(bx, 0, z1 + 0.55), 0.0, 1.0, true)
+		B.bench(s, Vector3(bx, 0, z1 + 0.55), 0.0, 1.0, true)
 	B.prop(s, "metal_trash_can", Vector3(-17.0, 0, z1 + 0.45), 20.0, 1.0, true, "!rust")
 	B.prop(s, "security_camera_01", Vector3(-20.0, 3.6, z1 + 0.3), 15.0, 1.0, false)
 	B.text(s, "Way out  ↑", Vector3((M_ARCH_X0 + M_ARCH_X1) * 0.5, 3.1, z1 + 0.04), 0.13, 0.0, Color(0.95, 0.92, 0.85), Hud.font_bold)
+	# Tunnel portals at both ends, so the track runs into darkness under a lintel.
+	for ex in [-L * 0.5, L * 0.5]:
+		B.box(s, Vector3(0.6, 1.2, 4.0), Vector3(ex, 3.6, z0 + 2.0), m.mv_old_wall, false)
+		B.box(s, Vector3(0.7, 0.15, 4.0), Vector3(ex, 2.95, z0 + 2.0), m.maroon, false)
+	# Old services along the back wall, rust from a century of drips, gum, tags.
+	services(s, Vector3(-L * 0.5 + 0.2, 0, z1 + 0.7), Vector3(L * 0.5 - 0.2, 0, z1 + 0.7), 4.15, "pt", 0.0)
+	for kx in [-25.0, -9.0, 3.5, 15.0, 26.0]:
+		leak(s, Vector3(kx, 4.1, z1 + 0.16), Vector3.BACK, rng.randf_range(2.5, 3.8), rng.randf_range(0.9, 1.6), true)
+	skirting_grime(s, Vector3(-L * 0.5 + 0.3, 0, z1 + 0.16), Vector3(M_ARCH_X0 - 0.2, 0, z1 + 0.16), Vector3.BACK)
+	skirting_grime(s, Vector3(M_ARCH_X1 + 0.2, 0, z1 + 0.16), Vector3(L * 0.5 - 0.3, 0, z1 + 0.16), Vector3.BACK)
+	gum(s, -30.0, z1 + 0.4, 30.0, z0 - 0.6, 0.0, 120)
+	for t in 3:
+		var gx: float = [-15.5, 9.5, 23.0][t]
+		B.decal(s, "graffiti_%02d" % [4, 10, 14][t], Vector3(gx, 1.0, z1 + 0.16), Vector3(1.8, 0.3, 0.8), Vector3.BACK, Color(1, 1, 1, 0.8))
+	# Maintenance clutter by the far end: barrels, crates, a rack and a lamp left on.
+	var e := Vector3(27.5, 0, z1 + 0.5)
+	B.prop(s, "Barrel_01", e + Vector3(0, 0, 0.1), 20.0, 1.0, true)
+	B.prop(s, "Barrel_01", e + Vector3(0.65, 0, 0.0), 75.0, 1.0, true)
+	B.prop(s, "worn_metal_rack", e + Vector3(2.2, 0, 0.05), 0.0, 1.0, true)
+	B.prop(s, "plastic_crate_03", e + Vector3(2.2, 0.38, 0.1), 5.0, 1.0, false)
+	B.prop(s, "cardboard_box_01", e + Vector3(2.0, 1.0, 0.05), 90.0, 1.0, false)
+	B.prop(s, "plastic_crate_03", e + Vector3(1.3, 0, 0.8), -30.0, 1.0, true)
+	B.prop(s, "plastic_crate_03", e + Vector3(1.3, 0.27, 0.8), -25.0, 1.0, false)
+	B.prop(s, "industrial_caged_sconce", e + Vector3(1.0, 2.4, -0.33), 0.0, 1.0, false, "_a")
+	B.prop(s, "portable_generator", e + Vector3(-1.2, 0, 0.3), 15.0, 1.0, true)
+	B.prop(s, "metal_toolbox", e + Vector3(0.3, 0.88, 0.05), 10.0, 1.0, false)
+	var cl := B.omni(s, e + Vector3(1.0, 2.2, 0.2), Color(1.0, 0.72, 0.4), 0.7, 4.5)
+	cl.light_volumetric_fog_energy = 0.6
+	B.prop(s, "wall_clock", Vector3(-3.0, 3.25, z1 + 0.03), 0.0, 1.4, false)
 
 
 func _m_passage_and_gates(s: Node3D) -> void:
@@ -1232,6 +1694,15 @@ func _m_passage_and_gates(s: Node3D) -> void:
 	cl.name = "PassageLamp"
 	B.omni(s, Vector3((x0 + x1) * 0.5, 2.2, -9.0), Color(1.0, 0.8, 0.55), 1.0, 6.0)
 	paper(s, Vector3(x0 + 0.01, 1.5, -11.0), 90.0, posters[6])
+	# Maroon dado, a cable run, damp coming through the tiles.
+	for wx in [x0 + 0.01, x1 - 0.01]:
+		B.box(s, Vector3(0.02, 0.9, z0 - z1), Vector3(wx, 0.45, (z0 + z1) * 0.5), m.maroon_tile, false)
+	services(s, Vector3(x1 - 0.45, 0, z0 - 0.2), Vector3(x1 - 0.45, 0, z1 + 0.2), 2.85, "t", 0.0)
+	leak(s, Vector3(x0 + 0.01, 2.8, -10.0), Vector3.RIGHT, 2.2, 1.2, true)
+	leak(s, Vector3(x1 - 0.01, 2.8, -12.5), Vector3.LEFT, 2.5, 1.0)
+	skirting_grime(s, Vector3(x0 + 0.02, 0, z0 - 0.2), Vector3(x0 + 0.02, 0, z1 + 0.2), Vector3.RIGHT)
+	skirting_grime(s, Vector3(x1 - 0.02, 0, z0 - 0.2), Vector3(x1 - 0.02, 0, z1 + 0.2), Vector3.LEFT)
+	gum(s, x0 + 0.3, z1 + 0.3, x1 - 0.3, z0 - 0.3, 0.0, 40)
 	# The exit hall with its ticket gates.
 	var hx0 := -34.0
 	var hx1 := -16.0
@@ -1251,8 +1722,11 @@ func _m_passage_and_gates(s: Node3D) -> void:
 		B.box(s, Vector3(w, 0.06, 0.16), Vector3(cx, 1.03, z), m.dark, false)
 		B.blocker(s, Vector3(w, 2.4, 0.3), Vector3(cx, 1.2, z))
 	for px in [-27.3, -25.9, -24.5, -23.1]:
-		B.box(s, Vector3(0.22, 1.0, 1.3), Vector3(px, 0.5, z), m.green_metal, true)
-		B.box(s, Vector3(0.24, 0.05, 1.32), Vector3(px, 1.02, z), m.dark, false)
+		B.extrude(s, gate_profile(0.22, 1.02), 1.3, Vector3(px, 0, z), m.green_metal, 90.0)
+		B.blocker(s, Vector3(0.22, 1.02, 1.3), Vector3(px, 0.51, z))
+		B.cbox(s, Vector3(0.24, 0.08, 1.32), Vector3(px, 0.04, z), m.rubber, 0.01, false)
+		B.cbox(s, Vector3(0.13, 0.025, 0.17), Vector3(px, 1.025, z + 0.38), B.color(Color(0.25, 0.22, 0.15), 0.4, 0.6), 0.006, false)
+		B.cbox(s, Vector3(0.2, 0.3, 0.02), Vector3(px, 0.7, z + 0.655), m.dark, 0.006, false)
 	for gx in M_GATE_XS:
 		B.blocker(s, Vector3(1.2, 2.4, 0.3), Vector3(gx, 1.2, z))
 		for side in [-1.0, 1.0]:
@@ -1273,6 +1747,25 @@ func _m_passage_and_gates(s: Node3D) -> void:
 	add_flicker(gl, gll, "fault")
 	B.box(s, Vector3(2.0, 0.36, 0.06), Vector3(-25.0, 2.75, hz0 - 0.2), m.maroon, false)
 	B.text(s, "Way out  ·  Marlowe Court", Vector3(-25.0, 2.75, hz0 - 0.24), 0.1, 180.0, Color(0.95, 0.92, 0.85), Hud.font_bold)
+	# The gate hall's wear: maroon dado, a pipe run, posters, leaks, a closed ticket window.
+	for wz in [hz0 - 0.16, hz1 + 0.16]:
+		B.box(s, Vector3(hx1 - hx0, 0.9, 0.02), Vector3((hx0 + hx1) * 0.5, 0.45, wz), m.maroon_tile, false)
+	services(s, Vector3(hx0 + 0.3, 0, hz0 - 0.7), Vector3(hx1 - 0.3, 0, hz0 - 0.7), 3.2, "p", 0.0)
+	lightbox(s, Vector3(-31.5, 1.7, hz0 - 0.17), 180.0, posters[2], 0.2)
+	lightbox(s, Vector3(-18.5, 1.7, hz0 - 0.17), 180.0, posters[5], 0.0)
+	paper(s, Vector3(-20.5, 1.5, hz0 - 0.17), 180.0, posters[6])
+	for lp in [[Vector3(-29.0, 3.15, hz0 - 0.16), Vector3.FORWARD], [Vector3(-33.84, 3.15, -20.0), Vector3.RIGHT], [Vector3(-16.16, 3.15, -18.0), Vector3.LEFT]]:
+		leak(s, lp[0], lp[1], rng.randf_range(2.2, 3.0), rng.randf_range(1.0, 1.6), true)
+	B.decal(s, "graffiti_06", Vector3(-33.84, 1.3, -17.2), Vector3(1.7, 0.3, 0.8), Vector3.RIGHT, Color(1, 1, 1, 0.85))
+	gum(s, hx0 + 0.4, hz1 + 0.4, hx1 - 0.4, hz0 - 0.4, 0.0, 80)
+	skirting_grime(s, Vector3(hx0 + 0.3, 0, hz0 - 0.16), Vector3(-26.6, 0, hz0 - 0.16), Vector3.FORWARD)
+	skirting_grime(s, Vector3(-23.4, 0, hz0 - 0.16), Vector3(hx1 - 0.3, 0, hz0 - 0.16), Vector3.FORWARD)
+	# A ticket window on the west wall with its blind down.
+	B.cbox(s, Vector3(0.1, 1.2, 1.6), Vector3(hx0 + 0.05, 1.6, -21.0), m.dark, 0.01, false)
+	B.prop(s, "rollershutter_window_03", Vector3(hx0 + 0.1, 1.0, -21.0), 90.0, 1.0, false, "graffiti")
+	B.cbox(s, Vector3(0.35, 0.06, 1.7), Vector3(hx0 + 0.18, 1.0, -21.0), m.green_metal, 0.012, false)
+	B.cbox(s, Vector3(0.03, 0.3, 1.4), Vector3(hx0 + 0.02, 2.35, -21.0), m.maroon, 0.008, false)
+	B.text(s, "TICKETS", Vector3(hx0 + 0.04, 2.35, -21.0), 0.1, 90.0, Color(0.95, 0.9, 0.75), Hud.font_bold)
 
 
 func _m_escalators(s: Node3D) -> void:
@@ -1337,19 +1830,76 @@ func _m_concourse(s: Node3D) -> void:
 	B.wall(s, Vector2(x1, z0), Vector2(x1, z1), y, 3.4, 0.3, m.mv_old_wall, [[44.0 - (-z0), 4.0, 0.0, 2.8]])
 	# The newsstand: shuttered, papers bundled behind it — her hiding place.
 	var k := M_KIOSK
-	B.box(s, Vector3(3.0, 2.5, 3.0), k + Vector3(0, 1.25, 0), m.green_metal, true)
-	B.box(s, Vector3(3.3, 0.12, 3.3), k + Vector3(0, 2.56, 0), m.dark, false)
-	B.box(s, Vector3(0.05, 1.6, 2.6), k + Vector3(-1.53, 1.1, 0), m.shutter, false)
-	B.box(s, Vector3(2.6, 1.6, 0.05), k + Vector3(0, 1.1, 1.53), m.shutter, false)
-	B.box(s, Vector3(3.0, 0.4, 0.04), k + Vector3(0, 2.3, 1.53), m.maroon, false)
+	# Body: green-painted steel on a plinth, a canopy with the sign, roller shutters on two faces.
+	B.cbox(s, Vector3(3.0, 2.5, 3.0), k + Vector3(0, 1.25, 0), m.green_metal, 0.03, true)
+	B.cbox(s, Vector3(3.08, 0.18, 3.08), k + Vector3(0, 0.09, 0), m.housing, 0.02, false)
+	B.cbox(s, Vector3(3.5, 0.14, 3.5), k + Vector3(0, 2.57, 0), m.dark, 0.03, false)
+	B.cbox(s, Vector3(3.3, 0.12, 3.3), k + Vector3(0, 2.68, 0), m.green_metal, 0.03, false)
+	for sx in [-0.62, 0.62]:
+		B.prop(s, "rollershutter_window_03", k + Vector3(sx * 1.4, 0.55, 1.5), 0.0, 1.0, false, "!graffiti" if sx < 0 else "graffiti")
+		B.prop(s, "rollershutter_window_03", k + Vector3(-1.5, 0.55, sx * 1.4), -90.0, 1.0, false, "!graffiti")
+	B.cbox(s, Vector3(3.0, 0.08, 0.3), k + Vector3(0, 0.95, 1.65), m.green_metal, 0.015, false)
+	B.cbox(s, Vector3(0.3, 0.08, 3.0), k + Vector3(-1.65, 0.95, 0), m.green_metal, 0.015, false)
+	B.cbox(s, Vector3(3.0, 0.4, 0.04), k + Vector3(0, 2.3, 1.53), m.maroon, 0.01, false)
 	B.text(s, "NEWS  ·  TOBACCO  ·  SWEETS", k + Vector3(0, 2.3, 1.56), 0.09, 0.0, Color(0.95, 0.9, 0.75), Hud.font_bold)
-	B.box(s, Vector3(0.04, 0.4, 3.0), k + Vector3(-1.53, 2.3, 0), m.maroon, false)
+	B.cbox(s, Vector3(0.04, 0.4, 3.0), k + Vector3(-1.53, 2.3, 0), m.maroon, 0.01, false)
 	B.text(s, "EVENING POST", k + Vector3(-1.56, 2.3, 0), 0.1, -90.0, Color(0.95, 0.9, 0.75), Hud.font_bold)
-	# The nook: newspaper bundles and crates around the back corner.
-	var paper_mat := B.color(Color(0.42, 0.4, 0.36), 0.95)
-	for bp in [Vector3(-1.6, 0.25, -2.0), Vector3(-1.6, 0.75, -2.0), Vector3(1.75, 0.25, -1.4), Vector3(1.75, 0.25, -2.0), Vector3(1.75, 0.75, -1.7)]:
-		var bb := B.box(s, Vector3(0.55, 0.48, 0.4), k + bp, paper_mat, true, "hard", rng.randf_range(-12, 12))
-		B.box(bb, Vector3(0.02, 0.5, 0.42), Vector3(0, 0, 0), m.dark, false)
+	# Folded magazine rack chained to the side, an A-board with yesterday's headline.
+	B.cbox(s, Vector3(0.12, 1.4, 1.0), k + Vector3(1.6, 0.7, 0.6), m.dark, 0.02, true)
+	for r in 4:
+		B.box(s, Vector3(0.14, 0.02, 0.95), k + Vector3(1.62, 0.3 + r * 0.32, 0.6), m.steel, false)
+	var head := B.render_once(self, Vector2i(240, 320), func(vp: SubViewport):
+		var root := Control.new()
+		root.size = Vector2(240, 320)
+		vp.add_child(root)
+		var bg := ColorRect.new()
+		bg.color = Color(0.95, 0.94, 0.9)
+		bg.size = root.size
+		root.add_child(bg)
+		var top := ColorRect.new()
+		top.color = Color(0.6, 0.05, 0.05)
+		top.size = Vector2(240, 56)
+		root.add_child(top)
+		var items := [["EVENING POST", 28, Color(1, 1, 1), 10.0], ["WOMAN\nFOLLOWED\nHOME FROM\nSTATION", 34, Color(0.05, 0.05, 0.05), 80.0], ["Police: 'no\nsign of entry'", 20, Color(0.2, 0.2, 0.2), 250.0]]
+		for it in items:
+			var l := Label.new()
+			l.text = it[0]
+			l.add_theme_font_override("font", Hud.font_bold)
+			l.add_theme_font_size_override("font_size", it[1])
+			l.add_theme_color_override("font_color", it[2])
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.size = Vector2(240, 160)
+			l.position = Vector2(0, it[3])
+			root.add_child(l))
+	var aboard := Node3D.new()
+	s.add_child(aboard)
+	aboard.position = k + Vector3(-0.4, 0, 2.25)
+	aboard.rotation.y = deg_to_rad(-12.0)
+	for side in [-1.0, 1.0]:
+		var leaf := Node3D.new()
+		aboard.add_child(leaf)
+		leaf.rotation.x = side * 0.17
+		B.cbox(leaf, Vector3(0.62, 0.95, 0.03), Vector3(0, 0.5, side * 0.08), m.dark, 0.01, false)
+		var face := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.52, 0.7)
+		face.mesh = q
+		var fm := StandardMaterial3D.new()
+		fm.albedo_texture = head
+		fm.roughness = 0.8
+		face.material_override = fm
+		leaf.add_child(face)
+		face.position = Vector3(0, 0.52, side * 0.097)
+		face.rotation.y = 0.0 if side > 0 else PI
+	B.blocker(aboard, Vector3(0.65, 1.0, 0.4), Vector3(0, 0.5, 0))
+	# The nook: newspaper bundles tied with plastic strap, and crates around the back corner.
+	var paper_mat := B.color(Color(0.62, 0.6, 0.55), 0.95)
+	var strap := B.color(Color(0.85, 0.7, 0.1), 0.5)
+	for bp in [Vector3(-1.6, 0.21, -2.0), Vector3(-1.6, 0.63, -2.0), Vector3(1.75, 0.21, -1.4), Vector3(1.75, 0.21, -2.0), Vector3(1.75, 0.63, -1.7)]:
+		var bb := B.cbox(s, Vector3(0.55, 0.42, 0.4), k + bp, paper_mat, 0.03, true, rng.randf_range(-12, 12))
+		for sx in [-0.15, 0.15]:
+			B.box(bb, Vector3(0.025, 0.43, 0.41), Vector3(sx, 0, 0), strap, false)
+		B.box(bb, Vector3(0.5, 0.005, 0.36), Vector3(0, 0.212, 0), B.color(Color(0.3, 0.3, 0.32), 0.9), false)
 	B.prop(s, "plastic_crate_01", k + Vector3(-0.9, 0, -2.35), 15.0, 1.0, true)
 	B.prop(s, "plastic_crate_01", k + Vector3(-0.9, 0.3, -2.35), 25.0, 1.0, false)
 	m_hide = Interactable.create(s, Vector3(1.2, 1.4, 0.9), M_HIDE + Vector3(0, 0.7, 0) - Vector3(0, y - M_TOP_Y, 0), "Hide behind the newsstand")
@@ -1393,6 +1943,58 @@ func _m_concourse(s: Node3D) -> void:
 	m_squeeze.enabled = false
 	var gap_block := B.blocker(s, Vector3(0.7, 2.8, 0.3), Vector3(gx + 1.15, y + 1.4, z1 - 0.1))
 	gap_block.name = "SqueezeBlock"
+	# Old station bones: cast-iron columns, pipes under the ceiling, rust, gum, rubbish, a puddle.
+	B.box(s, Vector3(0.02, 0.9, z0 - z1 - 0.4), Vector3(x0 + 0.01, y + 0.45, (z0 + z1) * 0.5), m.maroon_tile, false)
+	for seg in [[x0 + 0.2, M_GATE_EXIT_X - 1.6], [M_GATE_EXIT_X + 1.6, x1 - 0.2]]:
+		B.box(s, Vector3(seg[1] - seg[0], 0.9, 0.02), Vector3((seg[0] + seg[1]) * 0.5, y + 0.45, z1 + 0.16), m.maroon_tile, false)
+	for cp in [Vector3(-31.5, y, -41.0), Vector3(-31.5, y, -46.5)]:
+		_iron_column(s, cp, 3.4)
+	services(s, Vector3(x0 + 0.3, y, -38.6), Vector3(x1 - 0.3, y, -38.6), y + 3.35, "p", 0.0)
+	services(s, Vector3(x0 + 0.6, y, z0 - 0.6), Vector3(x0 + 0.6, y, z1 + 0.6), y + 3.35, "t", 0.0)
+	for lp in [[Vector3(-35.84, y + 3.3, -40.0), Vector3.RIGHT], [Vector3(-20.0, y + 3.3, z1 + 0.16), Vector3.BACK], [Vector3(-12.16, y + 3.3, -48.0), Vector3.LEFT], [Vector3(-31.0, y + 3.3, z0 - 0.16), Vector3.FORWARD]]:
+		leak(s, lp[0], lp[1], rng.randf_range(2.4, 3.2), rng.randf_range(1.0, 1.8), true)
+	skirting_grime(s, Vector3(x0 + 0.16, y, z0 - 0.3), Vector3(x0 + 0.16, y, z1 + 0.3), Vector3.RIGHT)
+	skirting_grime(s, Vector3(x0 + 0.3, y, z1 + 0.16), Vector3(M_GATE_EXIT_X - 1.6, y, z1 + 0.16), Vector3.BACK)
+	skirting_grime(s, Vector3(M_GATE_EXIT_X + 1.6, y, z1 + 0.16), Vector3(x1 - 0.3, y, z1 + 0.16), Vector3.BACK)
+	gum(s, x0 + 0.5, z1 + 0.5, x1 - 0.5, z0 - 0.5, y, 140)
+	B.decal(s, "graffiti_03", Vector3(-35.84, y + 1.2, -44.6), Vector3(1.6, 0.3, 0.8), Vector3.RIGHT, Color(1, 1, 1, 0.85))
+	B.decal(s, "graffiti_11", Vector3(-15.0, y + 1.1, z1 + 0.16), Vector3(1.9, 0.3, 0.9), Vector3.BACK, Color(1, 1, 1, 0.85))
+	B.prop(s, "trashbag", Vector3(-33.0, y, -49.3), 40.0, 1.0, true)
+	B.prop(s, "trashbag", Vector3(-32.4, y, -49.5), -20.0, 0.9, true)
+	B.prop(s, "cardboard_box_01", Vector3(-34.6, y, -49.2), 10.0, 1.0, true)
+	B.prop(s, "can_rusted", Vector3(-27.0, y, -45.0), 60.0, 1.0, false)
+	var puddle := B.box(s, Vector3(1.8, 0.004, 1.2), Vector3(-30.2, y + 0.002, -45.4), B.color(Color(0.05, 0.05, 0.05, 0.75), 0.03, 0.2), false, "hard", 20.0)
+	puddle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	(puddle.material_override as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	# Along the walls: two vending machines still humming in the dark, benches, a stack of
+	# boxes left by the cleaners. The machines are the brightest thing in the hall.
+	_vending(Vector3(-13.2, y, z0 - 0.58), 180.0, true)
+	_vending(Vector3(-14.25, y, z0 - 0.58), 180.0)
+	bench(s, Vector3(-17.0, y, z0 - 0.73), 180.0)
+	bench(s, Vector3(-21.0, y, z1 + 0.55), 0.0)
+	bin(s, Vector3(-19.0, y, z1 + 0.45), true)
+	B.prop(s, "cardboard_box_01", Vector3(-12.7, y, -48.9), -15.0, 1.0, true)
+	B.prop(s, "cardboard_box_01", Vector3(-12.75, y + 0.33, -48.85), 20.0, 0.85, false)
+	B.prop(s, "plastic_crate_01", Vector3(-13.5, y, -49.4), 5.0, 1.0, true)
+	B.decal(s, "graffiti_05", Vector3(-24.0, y + 1.3, z1 + 0.16), Vector3(1.4, 0.3, 0.7), Vector3.BACK, Color(1, 1, 1, 0.8))
+	# A fitting hanging by one chain over the hall: it swings a little when trains pass below.
+	var hang := Node3D.new()
+	hang.name = "HangingFitting"
+	s.add_child(hang)
+	hang.position = Vector3(-22.0, y + 3.35, -40.2)
+	hang.rotation.z = 0.5
+	B.box(hang, Vector3(0.01, 0.6, 0.01), Vector3(0, -0.3, 0), m.dark, false)
+	var hf := fixture(hang, Vector3(0.9, -0.62, 0), 1.8, 0.0, m.tube_dead)
+	hf.rotation.z = -0.5
+
+
+## An old cast-iron column: round shaft, flared base and capital, painted the line's green.
+func _iron_column(parent: Node3D, p: Vector3, h: float) -> void:
+	B.cylinder(parent, 0.16, h, p + Vector3(0, h * 0.5, 0), m.green_metal, true, 16)
+	B.cylinder(parent, 0.26, 0.3, p + Vector3(0, 0.15, 0), m.green_metal, false, 16)
+	B.cylinder(parent, 0.21, 0.08, p + Vector3(0, 0.34, 0), m.green_metal, false, 16)
+	B.cylinder(parent, 0.3, 0.12, p + Vector3(0, h - 0.06, 0), m.green_metal, false, 16)
+	B.cylinder(parent, 0.22, 0.2, p + Vector3(0, h - 0.22, 0), m.green_metal, false, 16)
 
 
 func _m_street(s: Node3D) -> void:

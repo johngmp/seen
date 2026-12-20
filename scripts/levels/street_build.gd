@@ -544,7 +544,7 @@ func _bus_shelter() -> void:
 		B.box(geo, Vector3(0.08, 2.45, 0.08), p + Vector3(x, 1.22, -0.7), m.dark_metal, false)
 		B.box(geo, Vector3(0.08, 2.45, 0.08), p + Vector3(x, 1.22, 0.7), m.dark_metal, false)
 	B.box(geo, Vector3(4.4, 2.0, 0.02), p + Vector3(0, 1.2, -0.72), m.glass, true)
-	B.prop(geo, "modular_street_seating", p + Vector3(-0.3, 0, -0.35), 0.0, 0.85, true)
+	B.bench(geo, p + Vector3(-0.3, 0, -0.35), 0.0, 0.85, true)
 	B.text(geo, "ARBOR ST / NORTHBOUND", Vector3(p.x - 1.0, 2.32, p.z + 0.82), 0.09, 0.0, Color(0.8, 0.8, 0.8), Hud.font_bold, 0.0, true)
 	# The advert panel at the west end, facing the way Nora comes.
 	var panel := B.box(geo, Vector3(0.22, 2.0, 1.3), p + Vector3(-2.45, 1.25, 0), m.frame, true)
