@@ -10,8 +10,9 @@ static var _scenes := {}
 # ---------------------------------------------------------------- materials
 
 ## A Poly Haven texture set as a material. `repeat` is texture repeats per metre.
-static func mat(slug: String, repeat := 0.5, tint := Color(1, 1, 1), rough_scale := 1.0, triplanar := true) -> ORMMaterial3D:
-	var key := "%s|%s|%s|%s|%s" % [slug, repeat, tint, rough_scale, triplanar]
+## `world` false projects the texture in each mesh's own space, for things that move (trains).
+static func mat(slug: String, repeat := 0.5, tint := Color(1, 1, 1), rough_scale := 1.0, triplanar := true, world := true) -> ORMMaterial3D:
+	var key := "%s|%s|%s|%s|%s|%s" % [slug, repeat, tint, rough_scale, triplanar, world]
 	if _mats.has(key):
 		return _mats[key]
 	var base := "res://assets/textures/%s/%s_" % [slug, slug]
@@ -26,7 +27,7 @@ static func mat(slug: String, repeat := 0.5, tint := Color(1, 1, 1), rough_scale
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	if triplanar:
 		m.uv1_triplanar = true
-		m.uv1_world_triplanar = true
+		m.uv1_world_triplanar = world
 		m.uv1_triplanar_sharpness = 4.0
 	m.uv1_scale = Vector3(repeat, repeat, repeat)
 	_mats[key] = m

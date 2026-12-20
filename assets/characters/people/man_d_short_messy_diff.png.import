@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://voah7ximags6"
-path="res://.godot/imported/man_d_short_messy_diff.png-64f10f1e7fc6291507ffba86416d2047.ctex"
+path.s3tc="res://.godot/imported/man_d_short_messy_diff.png-64f10f1e7fc6291507ffba86416d2047.s3tc.ctex"
+path.etc2="res://.godot/imported/man_d_short_messy_diff.png-64f10f1e7fc6291507ffba86416d2047.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a9dd55a789175f158e6cc05dd6b75432"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/people/man_d_short_messy_diff.png"
-dest_files=["res://.godot/imported/man_d_short_messy_diff.png-64f10f1e7fc6291507ffba86416d2047.ctex"]
+dest_files=["res://.godot/imported/man_d_short_messy_diff.png-64f10f1e7fc6291507ffba86416d2047.s3tc.ctex", "res://.godot/imported/man_d_short_messy_diff.png-64f10f1e7fc6291507ffba86416d2047.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

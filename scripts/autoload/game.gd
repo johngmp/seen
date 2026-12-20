@@ -155,6 +155,8 @@ func chapter_scene(ch: String) -> String:
 			return "res://scenes/office.tscn"
 		"street":
 			return "res://scenes/street.tscn"
+		"subway":
+			return "res://scenes/subway.tscn"
 	return "res://scenes/main.tscn"
 
 

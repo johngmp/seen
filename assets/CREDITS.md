@@ -125,3 +125,15 @@ Built with MakeHuman through the MPFB2 add-on for Blender (`tools/make_character
 - "Cardigan long open front", "Knitted sweater 01" by Mindfront, CC BY 4.0, from the shirts02 pack
 - "Male flat cap" by Elvaerwyn and "Knitted hat 01" by Mindfront, CC BY 4.0, from the hats03 pack
 - Colours of some clothes were changed (desaturated and tinted).
+- Model `modular_industrial_pipes_01`: Poly Haven, https://polyhaven.com/a/modular_industrial_pipes_01 (CC0)
+- Model `caged_hanging_light`: Poly Haven, https://polyhaven.com/a/caged_hanging_light (CC0)
+- Model `korean_fire_extinguisher_01`: Poly Haven, https://polyhaven.com/a/korean_fire_extinguisher_01 (CC0)
+- Texture `long_white_tiles`: Poly Haven, https://polyhaven.com/a/long_white_tiles (CC0)
+- Texture `terrazzo_tiles`: Poly Haven, https://polyhaven.com/a/terrazzo_tiles (CC0)
+- Texture `anti_skid_tiles`: Poly Haven, https://polyhaven.com/a/anti_skid_tiles (CC0)
+- Texture `dashed_anti_skid_tiles`: Poly Haven, https://polyhaven.com/a/dashed_anti_skid_tiles (CC0)
+- Texture `worn_tile_floor`: Poly Haven, https://polyhaven.com/a/worn_tile_floor (CC0)
+- Texture `rounded_square_tiled_wall`: Poly Haven, https://polyhaven.com/a/rounded_square_tiled_wall (CC0)
+- Texture `green_metal_rust`: Poly Haven, https://polyhaven.com/a/green_metal_rust (CC0)
+- Texture `rubber_tiles`: Poly Haven, https://polyhaven.com/a/rubber_tiles (CC0)
+- Texture `ribbed_concrete_wall`: Poly Haven, https://polyhaven.com/a/ribbed_concrete_wall (CC0)

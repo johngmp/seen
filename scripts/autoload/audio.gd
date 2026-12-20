@@ -11,6 +11,7 @@ const LOOPING := [
 	"drone_office", "drone_dread", "drone_high", "hum_aircon", "buzz_fluorescent", "hum_vending",
 	"elevator_motor", "muzak", "radio", "home_warm", "rain_loop", "rain_loop_2", "amb_loop_01",
 	"heartbeat_slow", "heartbeat_fast", "ringtone", "city_amb", "rain_roof", "chase_pulse", "car_loop", "bus_loop",
+	"train_ride", "tunnel_wind", "station_amb", "escalator_hum",
 ]
 
 const STEPS := {

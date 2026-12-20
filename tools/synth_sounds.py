@@ -518,10 +518,189 @@ def main():
     music_box_bed("home_warm", [c(48, 55, 64), c(53, 57, 64), c(45, 52, 60), c(43, 50, 59)], 6.0, 900, 0.002)
 
 
+
+# ---------- Chapter 3: the subway ----------
+def _clacks(tt, period, strength=1.0, jitter=0.02):
+    # Wheels over rail joints: a double knock per bogie, every `period` seconds.
+    x = np.zeros_like(tt)
+    k = 0.0
+    while k < tt[-1]:
+        for off in (0.0, 0.11):
+            c = k + off + rng.uniform(-jitter, jitter)
+            idx = (tt >= c) & (tt < c + 0.12)
+            ts = tt[idx] - c
+            x[idx] += np.sin(2 * np.pi * 90 * ts) * np.exp(-ts * 45) * strength
+            x[idx] += rng.standard_normal(idx.sum()) * np.exp(-ts * 70) * 0.5 * strength
+        k += period
+    return x
+
+
+def train_ride():
+    # Inside a moving carriage: deep rumble, motor whine, rail joints, a faint flange squeal.
+    sec = 12.0
+    tt = t(sec)
+    rumble = lowpass_fast(rng.standard_normal(len(tt)), 110) * 1.6
+    body = bandpass_fast(rng.standard_normal(len(tt)), 150, 900) * 0.25 * (1 + 0.15 * np.sin(2 * np.pi * tt / 3.0))
+    ph = 2 * np.pi * np.cumsum(340 + 6 * np.sin(2 * np.pi * tt / 5.0)) / SR
+    whine = (np.sin(ph) + 0.3 * np.sin(2 * ph)) * 0.025
+    squeal = np.sin(2 * np.pi * 2650 * tt) * 0.01 * np.clip(np.sin(2 * np.pi * tt / 6.0), 0, 1) ** 4
+    clack = lowpass_fast(_clacks(tt, 1.5, 0.7), 2500)
+    write("train_ride", loopable(rumble + body + whine + squeal + clack, 1.0))
+
+
+def train_arrive():
+    # A train pulls in: the roar grows out of the tunnel, brakes squeal, then a long air hiss.
+    sec = 13.0
+    tt = t(sec)
+    near = np.clip(tt / 6.0, 0, 1) ** 2 * np.exp(-np.clip(tt - 8.5, 0, None) * 1.2)
+    roar = (lowpass_fast(rng.standard_normal(len(tt)), 220) * 1.4 + bandpass_fast(rng.standard_normal(len(tt)), 300, 2500) * 0.35) * near
+    slow = np.clip(1.0 - (tt - 4.0) / 5.0, 0.15, 1.0)
+    clack = np.zeros_like(tt)
+    c = 0.5
+    while c < 9.0:
+        sp = float(np.interp(c, tt, slow))
+        idx = (tt >= c) & (tt < c + 0.1)
+        ts = tt[idx] - c
+        clack[idx] += np.sin(2 * np.pi * 85 * ts) * np.exp(-ts * 40) * float(np.interp(c, tt, near))
+        c += 0.55 / sp
+    sq_env = np.exp(-((tt - 7.2) / 1.3) ** 2)
+    squeal = (np.sin(2 * np.pi * (2400 - 150 * (tt - 6)) * tt) + 0.4 * np.sin(2 * np.pi * 3870 * tt)) * sq_env * 0.12
+    hiss = bandpass_fast(rng.standard_normal(len(tt)), 2500, 9000) * np.exp(-((tt - 10.3) / 0.8) ** 2) * 0.35
+    write("train_arrive", reverb(roar + clack * 0.8 + squeal + hiss, 2.5, 0.3)[: len(tt)])
+
+
+def train_depart():
+    # Doors shut, motors spin up, the train slides away into the tunnel.
+    sec = 11.0
+    tt = t(sec)
+    go = np.clip(tt / 4.0, 0, 1)
+    away = np.exp(-np.clip(tt - 4.0, 0, None) * 0.45)
+    f = 120 + 320 * go ** 1.5
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    whine = (np.sin(ph) + 0.4 * np.sin(2 * ph)) * 0.08 * away
+    roar = lowpass_fast(rng.standard_normal(len(tt)), 200) * (0.4 + go) * away
+    clack = np.zeros_like(tt)
+    c = 1.0
+    while c < sec - 0.2:
+        sp = 0.3 + 0.7 * float(np.interp(c, tt, go))
+        idx = (tt >= c) & (tt < c + 0.1)
+        ts = tt[idx] - c
+        clack[idx] += np.sin(2 * np.pi * 85 * ts) * np.exp(-ts * 40) * float(np.interp(c, tt, away))
+        c += 0.5 / sp
+    write("train_depart", reverb(roar + whine + clack * 0.7, 2.5, 0.3)[: len(tt)])
+
+
+def tunnel_wind():
+    # Air pushed ahead of a train, or just the draught of a deep station.
+    sec = 16.0
+    tt = t(sec)
+    x = lowpass_fast(rng.standard_normal(len(tt)), 400) * (0.6 + 0.4 * np.sin(2 * np.pi * tt / 8.0) ** 2)
+    x += bandpass_fast(rng.standard_normal(len(tt)), 500, 1600) * 0.05
+    write("tunnel_wind", loopable(x, 2.0))
+
+
+def station_amb():
+    # A deep, empty station: long reverberant room tone, the odd distant rumble.
+    sec = 30.0
+    tt = t(sec)
+    x = lowpass_fast(rng.standard_normal(len(tt)), 90) * 0.7
+    for c in rng.uniform(2, sec - 6, 3):
+        x += lowpass_fast(rng.standard_normal(len(tt)), 160) * np.exp(-((tt - c) / 2.2) ** 2) * 1.2
+    x += bandpass_fast(rng.standard_normal(len(tt)), 2000, 6000) * 0.01
+    write("station_amb", loopable(x, 2.0))
+
+
+def escalator_hum():
+    sec = 6.0
+    tt = t(sec)
+    x = np.sin(2 * np.pi * 100 * tt) * 0.15 + np.sin(2 * np.pi * 200 * tt) * 0.05
+    x += lowpass_fast(rng.standard_normal(len(tt)), 300) * 0.4
+    tick = np.zeros_like(tt)
+    for c in np.arange(0.2, sec, 0.75):
+        idx = (tt >= c) & (tt < c + 0.04)
+        tick[idx] = rng.standard_normal(idx.sum()) * np.exp(-(tt[idx] - c) * 120)
+    write("escalator_hum", loopable(x + bandpass_fast(tick, 1500, 6000) * 0.4, 0.5))
+
+
+def door_chime():
+    # Three falling notes before the doors close (an original pattern).
+    out = np.zeros(int(SR * 1.4))
+    for i, f in enumerate((hz(76), hz(72), hz(67))):
+        tt = t(0.9)
+        s = (np.sin(2 * np.pi * f * tt) + 0.25 * np.sin(2 * np.pi * f * 3 * tt)) * np.exp(-tt * 4.5)
+        st = int(i * 0.28 * SR)
+        out[st:st + len(s)] += s[: len(out) - st]
+    write("door_chime", reverb(out, 1.4, 0.25)[: len(out)])
+
+
+def door_slide():
+    # Pneumatic hiss, the doors run, a rubber thump.
+    tt = t(1.6)
+    hiss = bandpass_fast(rng.standard_normal(len(tt)), 1800, 8000) * np.exp(-tt * 3.5) * 0.5
+    run = lowpass_fast(rng.standard_normal(len(tt)), 500) * np.exp(-((tt - 0.5) / 0.3) ** 2)
+    thump_t = np.clip(tt - 0.95, 0, None)
+    thump = np.sin(2 * np.pi * 70 * thump_t) * np.exp(-thump_t * 25) * (tt > 0.95) * 1.5
+    write("door_slide", hiss + run + thump)
+
+
+def pa_crackle():
+    # The broken announcement system: a voice-shaped murmur drowned in crackle. Unreadable on purpose.
+    sec = 4.0
+    tt = t(sec)
+    syl = np.clip(np.sin(2 * np.pi * 3.3 * tt + 2 * np.sin(2 * np.pi * 0.7 * tt)), 0, 1)
+    f0 = 140 + 25 * np.sin(2 * np.pi * 0.9 * tt)
+    ph = 2 * np.pi * np.cumsum(f0) / SR
+    voice = sum(np.sin(k * ph) / k for k in range(1, 12))
+    voice = bandpass_fast(voice * syl, 400, 2500)
+    crack = (rng.random(len(tt)) < 0.004) * rng.standard_normal(len(tt)) * 6.0
+    hiss = bandpass_fast(rng.standard_normal(len(tt)), 1000, 5000) * 0.3
+    x = np.clip((voice * 0.8 + hiss + crack) * 2.5, -1, 1)
+    x *= env(len(tt), 0.05, 0.1, 3.7, 0.15, 1.0)
+    write("pa_crackle", bandpass_fast(x, 350, 3500))
+
+
+def flicker_pop():
+    # Car lights cutting out: an electrical snap and a dying buzz.
+    tt = t(0.9)
+    snap = rng.standard_normal(len(tt)) * np.exp(-tt * 60)
+    buzz = np.sign(np.sin(2 * np.pi * 100 * tt)) * 0.25 * np.exp(-tt * 4) * (rng.random(len(tt)) < 0.6)
+    write("flicker_pop", bandpass_fast(snap + buzz, 200, 7000))
+
+
+def turnstile():
+    tt = t(0.6)
+    beep = np.sin(2 * np.pi * 1760 * tt) * (tt < 0.12) * 0.5
+    ct = np.clip(tt - 0.18, 0, None)
+    clunk = (np.sin(2 * np.pi * 120 * ct) + rng.standard_normal(len(tt)) * 0.4) * np.exp(-ct * 30) * (tt > 0.18)
+    write("turnstile", beep + lowpass_fast(clunk, 3000))
+
+
+def turnstile_deny():
+    tt = t(0.5)
+    write("turnstile_deny", np.sign(np.sin(2 * np.pi * 330 * tt)) * 0.3 * (((tt < 0.15) | ((tt > 0.22) & (tt < 0.37)))))
+
+
+def subway():
+    train_ride()
+    train_arrive()
+    train_depart()
+    tunnel_wind()
+    station_amb()
+    escalator_hum()
+    door_chime()
+    door_slide()
+    pa_crackle()
+    flicker_pop()
+    turnstile()
+    turnstile_deny()
+
 if __name__ == "__main__":
     import sys
     if "street" in sys.argv[1:]:
         street()
+    elif "subway" in sys.argv[1:]:
+        subway()
     else:
         main()
         street()
+        subway()

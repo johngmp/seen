@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bq4lmy650drv6"
-path="res://.godot/imported/evan_eyebrow001.png-738e34fce79c1c501dead32f0b9b238a.ctex"
+path.s3tc="res://.godot/imported/evan_eyebrow001.png-738e34fce79c1c501dead32f0b9b238a.s3tc.ctex"
+path.etc2="res://.godot/imported/evan_eyebrow001.png-738e34fce79c1c501dead32f0b9b238a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a2a0ce522f64a72223daa227bb6b7ea2"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/people/evan_eyebrow001.png"
-dest_files=["res://.godot/imported/evan_eyebrow001.png-738e34fce79c1c501dead32f0b9b238a.ctex"]
+dest_files=["res://.godot/imported/evan_eyebrow001.png-738e34fce79c1c501dead32f0b9b238a.s3tc.ctex", "res://.godot/imported/evan_eyebrow001.png-738e34fce79c1c501dead32f0b9b238a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

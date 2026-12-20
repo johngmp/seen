@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cccgv3ses6x25"
-path="res://.godot/imported/clerk_Worn_out_sweater_normal.png-53d2dc96e9eb4e8ec3da1ee29cb55171.ctex"
+path.s3tc="res://.godot/imported/clerk_Worn_out_sweater_normal.png-53d2dc96e9eb4e8ec3da1ee29cb55171.s3tc.ctex"
+path.etc2="res://.godot/imported/clerk_Worn_out_sweater_normal.png-53d2dc96e9eb4e8ec3da1ee29cb55171.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "506d1efb5efcfb33b385d6bb2e9d30c9"
@@ -14,17 +16,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/people/clerk_Worn_out_sweater_normal.png"
-dest_files=["res://.godot/imported/clerk_Worn_out_sweater_normal.png-53d2dc96e9eb4e8ec3da1ee29cb55171.ctex"]
+dest_files=["res://.godot/imported/clerk_Worn_out_sweater_normal.png-53d2dc96e9eb4e8ec3da1ee29cb55171.s3tc.ctex", "res://.godot/imported/clerk_Worn_out_sweater_normal.png-53d2dc96e9eb4e8ec3da1ee29cb55171.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

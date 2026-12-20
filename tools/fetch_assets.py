@@ -21,7 +21,7 @@ OFFICE_MODELS = {
     "metal_office_desk": "1k", "classic_laptop": "1k", "modern_arm_chair_01": "1k",
     "office_notepads": "1k", "stationery_supplies": "1k", "vintage_stapler": "1k",
     "clipboard": "1k", "mounted_fluorescent_lights": "1k", "wall_clock": "1k",
-    "fire_alarm": "1k", "WetFloorSign_01": "1k", ,
+    "fire_alarm": "1k", "WetFloorSign_01": "1k",
     "projector_screen": "1k", "steel_frame_shelves_01": "1k", "security_camera_01": "1k",
     "cardboard_box_01": "1k", "hanging_picture_frame_01": "1k", "vintage_electric_kettle": "1k",
     "modern_ceiling_lamp_01": "1k", "industrial_pastic_container": "1k",
@@ -38,7 +38,7 @@ OFFICE_AMBIENTCG = []  # ambientCG downloads come from a host this environment d
 STREET_MODELS = {
     "street_lamp_02": "1k", "metal_trash_can": "1k", "fire_hydrant": "1k",
     "covered_car": "1k", "utility_box_01": "1k", "utility_box_02": "1k", "rollershutter_door": "1k",
-    "rollershutter_window_01": "1k", "rollershutter_window_02": "1k", ,
+    "rollershutter_window_01": "1k", "rollershutter_window_02": "1k",
     "concrete_road_barrier": "1k", "street_rat": "1k", "water_manhole_cover": "1k",
     "exterior_aircon_unit": "1k", "modular_fire_escape": "1k", "modular_metal_gutter": "1k",
     "security_light": "1k", "old_tyre": "1k", "modular_street_seating": "1k",
@@ -66,10 +66,21 @@ DETAIL_MODELS = {
     "wooden_ladder": "1k", "cement_bag": "1k",
 }
 
+# Chapter 3, "Last Train": station tiles and the carriage. Textures at 1k to keep the download small.
+SUBWAY_MODELS = {
+    "modular_industrial_pipes_01": "1k", "caged_hanging_light": "1k",
+    "korean_fire_extinguisher_01": "1k",
+}
+SUBWAY_TEXTURES = [
+    "long_white_tiles", "terrazzo_tiles", "anti_skid_tiles", "dashed_anti_skid_tiles", "worn_tile_floor",
+    "rounded_square_tiled_wall", "green_metal_rust", "rubber_tiles", "ribbed_concrete_wall",
+]
+
 LISTS = {
     "office": (OFFICE_MODELS, OFFICE_TEXTURES, OFFICE_HDRIS, OFFICE_AMBIENTCG),
     "street": (STREET_MODELS, STREET_TEXTURES, [], []),
     "detail": (DETAIL_MODELS, [], [], []),
+    "subway": (SUBWAY_MODELS, SUBWAY_TEXTURES, [], [], "1k"),
 }
 
 
@@ -143,11 +154,12 @@ def fetch_ambientcg(asset_id, res="2K"):
 
 def main(names):
     for name in names or LISTS:
-        models, textures, hdris, acg = LISTS[name]
+        models, textures, hdris, acg = LISTS[name][:4]
+        tex_res = LISTS[name][4] if len(LISTS[name]) > 4 else "2k"
         for slug, res in models.items():
             fetch_model(slug, res)
         for slug in textures:
-            fetch_texture(slug)
+            fetch_texture(slug, tex_res)
         for slug in hdris:
             fetch_hdri(slug)
         for a in acg:

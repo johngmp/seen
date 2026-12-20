@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cw2gmpohx4t5"
-path="res://.godot/imported/evan_Pants_wool.png-e5c410058d5244f9030e2c5965c83078.ctex"
+path.s3tc="res://.godot/imported/evan_Pants_wool.png-e5c410058d5244f9030e2c5965c83078.s3tc.ctex"
+path.etc2="res://.godot/imported/evan_Pants_wool.png-e5c410058d5244f9030e2c5965c83078.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "175e7aa14c7a9399d21c49d250adefb3"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/people/evan_Pants_wool.png"
-dest_files=["res://.godot/imported/evan_Pants_wool.png-e5c410058d5244f9030e2c5965c83078.ctex"]
+dest_files=["res://.godot/imported/evan_Pants_wool.png-e5c410058d5244f9030e2c5965c83078.s3tc.ctex", "res://.godot/imported/evan_Pants_wool.png-e5c410058d5244f9030e2c5965c83078.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

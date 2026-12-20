@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cihrr4sqgts6x"
-path="res://.godot/imported/man_c_eyebrow004.png-2ed76711500ffe4424ed09861e3c5447.ctex"
+path.s3tc="res://.godot/imported/man_c_eyebrow004.png-2ed76711500ffe4424ed09861e3c5447.s3tc.ctex"
+path.etc2="res://.godot/imported/man_c_eyebrow004.png-2ed76711500ffe4424ed09861e3c5447.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7f34916fc1f718c4f120659f4d90bb24"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/people/man_c_eyebrow004.png"
-dest_files=["res://.godot/imported/man_c_eyebrow004.png-2ed76711500ffe4424ed09861e3c5447.ctex"]
+dest_files=["res://.godot/imported/man_c_eyebrow004.png-2ed76711500ffe4424ed09861e3c5447.s3tc.ctex", "res://.godot/imported/man_c_eyebrow004.png-2ed76711500ffe4424ed09861e3c5447.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

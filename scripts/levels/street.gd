@@ -775,6 +775,7 @@ func _end_card() -> void:
 	Hud.set_gameplay_hud(false)
 	stalker.hide_now()
 	await Hud.title_card("End of Chapter 2", "Evidence collected: %d of %d" % [Game.evidence.size(), Game.EVIDENCE_TOTAL], 3.0)
-	await Hud.title_card("Chapter 3  ·  Last Train", "is in development. Thank you for playing.", 3.0)
-	Audio.stop_all_loops(1.5)
-	Game.go_to("res://scenes/main.tscn", 1.0)
+	# On to Chapter 3: save at its start so Continue picks up in the station.
+	Game.chapter = "subway"
+	Game.reach_checkpoint("c3_start")
+	Game.go_to(Game.chapter_scene("subway"), 1.0)

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://w6wj3w17inrn"
-path="res://.godot/imported/man_b_brown_eye.png.png-0f9ecea71fd05fa1d63627990dbb2cdb.ctex"
+path.s3tc="res://.godot/imported/man_b_brown_eye.png.png-0f9ecea71fd05fa1d63627990dbb2cdb.s3tc.ctex"
+path.etc2="res://.godot/imported/man_b_brown_eye.png.png-0f9ecea71fd05fa1d63627990dbb2cdb.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f0f811285edf85fb01daa74bdffad2f9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/people/man_b_brown_eye.png.png"
-dest_files=["res://.godot/imported/man_b_brown_eye.png.png-0f9ecea71fd05fa1d63627990dbb2cdb.ctex"]
+dest_files=["res://.godot/imported/man_b_brown_eye.png.png-0f9ecea71fd05fa1d63627990dbb2cdb.s3tc.ctex", "res://.godot/imported/man_b_brown_eye.png.png-0f9ecea71fd05fa1d63627990dbb2cdb.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
