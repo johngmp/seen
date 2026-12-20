@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bkpmyjib8530t"
 path.s3tc="res://.godot/imported/rusty_corrugated_iron_arm.jpg-71f7cb850af8ae42e1460a64a054fb1b.s3tc.ctex"
+path.etc2="res://.godot/imported/rusty_corrugated_iron_arm.jpg-71f7cb850af8ae42e1460a64a054fb1b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/rusty_corrugated_iron/rusty_corrugated_iron_arm.jpg"
-dest_files=["res://.godot/imported/rusty_corrugated_iron_arm.jpg-71f7cb850af8ae42e1460a64a054fb1b.s3tc.ctex"]
+dest_files=["res://.godot/imported/rusty_corrugated_iron_arm.jpg-71f7cb850af8ae42e1460a64a054fb1b.s3tc.ctex", "res://.godot/imported/rusty_corrugated_iron_arm.jpg-71f7cb850af8ae42e1460a64a054fb1b.etc2.ctex"]
 
 [params]
 

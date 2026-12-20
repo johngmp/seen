@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://db3u0nnw5x268"
 path.s3tc="res://.godot/imported/rough_concrete_normal.jpg-842631bbb83d21b9a47c5597d02f4aef.s3tc.ctex"
+path.etc2="res://.godot/imported/rough_concrete_normal.jpg-842631bbb83d21b9a47c5597d02f4aef.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/rough_concrete/rough_concrete_normal.jpg"
-dest_files=["res://.godot/imported/rough_concrete_normal.jpg-842631bbb83d21b9a47c5597d02f4aef.s3tc.ctex"]
+dest_files=["res://.godot/imported/rough_concrete_normal.jpg-842631bbb83d21b9a47c5597d02f4aef.s3tc.ctex", "res://.godot/imported/rough_concrete_normal.jpg-842631bbb83d21b9a47c5597d02f4aef.etc2.ctex"]
 
 [params]
 

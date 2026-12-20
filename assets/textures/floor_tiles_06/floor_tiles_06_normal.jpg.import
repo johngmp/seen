@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c4spgdd580ovo"
 path.s3tc="res://.godot/imported/floor_tiles_06_normal.jpg-c93f15ec37a8692a80e1aa31e21c6bc0.s3tc.ctex"
+path.etc2="res://.godot/imported/floor_tiles_06_normal.jpg-c93f15ec37a8692a80e1aa31e21c6bc0.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/floor_tiles_06/floor_tiles_06_normal.jpg"
-dest_files=["res://.godot/imported/floor_tiles_06_normal.jpg-c93f15ec37a8692a80e1aa31e21c6bc0.s3tc.ctex"]
+dest_files=["res://.godot/imported/floor_tiles_06_normal.jpg-c93f15ec37a8692a80e1aa31e21c6bc0.s3tc.ctex", "res://.godot/imported/floor_tiles_06_normal.jpg-c93f15ec37a8692a80e1aa31e21c6bc0.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4jb1h3gy5e6r"
 path.s3tc="res://.godot/imported/plywood_albedo.jpg-cada5ded44dacc835e5276af4215c027.s3tc.ctex"
+path.etc2="res://.godot/imported/plywood_albedo.jpg-cada5ded44dacc835e5276af4215c027.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/plywood/plywood_albedo.jpg"
-dest_files=["res://.godot/imported/plywood_albedo.jpg-cada5ded44dacc835e5276af4215c027.s3tc.ctex"]
+dest_files=["res://.godot/imported/plywood_albedo.jpg-cada5ded44dacc835e5276af4215c027.s3tc.ctex", "res://.godot/imported/plywood_albedo.jpg-cada5ded44dacc835e5276af4215c027.etc2.ctex"]
 
 [params]
 

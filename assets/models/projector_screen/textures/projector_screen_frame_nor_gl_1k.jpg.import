@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://eo3gia8v3g1a"
 path.s3tc="res://.godot/imported/projector_screen_frame_nor_gl_1k.jpg-895c3a53bf6c53a73d9f2fc972025ae7.s3tc.ctex"
+path.etc2="res://.godot/imported/projector_screen_frame_nor_gl_1k.jpg-895c3a53bf6c53a73d9f2fc972025ae7.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/projector_screen/textures/projector_screen_frame_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/projector_screen_frame_nor_gl_1k.jpg-895c3a53bf6c53a73d9f2fc972025ae7.s3tc.ctex"]
+dest_files=["res://.godot/imported/projector_screen_frame_nor_gl_1k.jpg-895c3a53bf6c53a73d9f2fc972025ae7.s3tc.ctex", "res://.godot/imported/projector_screen_frame_nor_gl_1k.jpg-895c3a53bf6c53a73d9f2fc972025ae7.etc2.ctex"]
 
 [params]
 

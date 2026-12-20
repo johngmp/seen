@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dwjyc5o4m6isf"
 path.s3tc="res://.godot/imported/metal_plate_albedo.jpg-47fc9830ae36e22eb89ca39869050f1f.s3tc.ctex"
+path.etc2="res://.godot/imported/metal_plate_albedo.jpg-47fc9830ae36e22eb89ca39869050f1f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/metal_plate/metal_plate_albedo.jpg"
-dest_files=["res://.godot/imported/metal_plate_albedo.jpg-47fc9830ae36e22eb89ca39869050f1f.s3tc.ctex"]
+dest_files=["res://.godot/imported/metal_plate_albedo.jpg-47fc9830ae36e22eb89ca39869050f1f.s3tc.ctex", "res://.godot/imported/metal_plate_albedo.jpg-47fc9830ae36e22eb89ca39869050f1f.etc2.ctex"]
 
 [params]
 

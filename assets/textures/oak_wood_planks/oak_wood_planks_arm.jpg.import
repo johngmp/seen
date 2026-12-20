@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cc18jklcrnq1v"
 path.s3tc="res://.godot/imported/oak_wood_planks_arm.jpg-1bd95b1c53aa49effa92ea26b0c2dad6.s3tc.ctex"
+path.etc2="res://.godot/imported/oak_wood_planks_arm.jpg-1bd95b1c53aa49effa92ea26b0c2dad6.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/oak_wood_planks/oak_wood_planks_arm.jpg"
-dest_files=["res://.godot/imported/oak_wood_planks_arm.jpg-1bd95b1c53aa49effa92ea26b0c2dad6.s3tc.ctex"]
+dest_files=["res://.godot/imported/oak_wood_planks_arm.jpg-1bd95b1c53aa49effa92ea26b0c2dad6.s3tc.ctex", "res://.godot/imported/oak_wood_planks_arm.jpg-1bd95b1c53aa49effa92ea26b0c2dad6.etc2.ctex"]
 
 [params]
 

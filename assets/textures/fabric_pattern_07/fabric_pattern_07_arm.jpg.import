@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cndo1hvr3aj6q"
 path.s3tc="res://.godot/imported/fabric_pattern_07_arm.jpg-8c3acb055054f0a287d0ef7c0ebad58d.s3tc.ctex"
+path.etc2="res://.godot/imported/fabric_pattern_07_arm.jpg-8c3acb055054f0a287d0ef7c0ebad58d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fabric_pattern_07/fabric_pattern_07_arm.jpg"
-dest_files=["res://.godot/imported/fabric_pattern_07_arm.jpg-8c3acb055054f0a287d0ef7c0ebad58d.s3tc.ctex"]
+dest_files=["res://.godot/imported/fabric_pattern_07_arm.jpg-8c3acb055054f0a287d0ef7c0ebad58d.s3tc.ctex", "res://.godot/imported/fabric_pattern_07_arm.jpg-8c3acb055054f0a287d0ef7c0ebad58d.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://3me7id7lcyn6"
 path.s3tc="res://.godot/imported/modular_factory_facade_brick_diff_1k.jpg-19539c8115cf18f68af002cbd0bd0b1d.s3tc.ctex"
+path.etc2="res://.godot/imported/modular_factory_facade_brick_diff_1k.jpg-19539c8115cf18f68af002cbd0bd0b1d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/modular_factory_facade/textures/modular_factory_facade_brick_diff_1k.jpg"
-dest_files=["res://.godot/imported/modular_factory_facade_brick_diff_1k.jpg-19539c8115cf18f68af002cbd0bd0b1d.s3tc.ctex"]
+dest_files=["res://.godot/imported/modular_factory_facade_brick_diff_1k.jpg-19539c8115cf18f68af002cbd0bd0b1d.s3tc.ctex", "res://.godot/imported/modular_factory_facade_brick_diff_1k.jpg-19539c8115cf18f68af002cbd0bd0b1d.etc2.ctex"]
 
 [params]
 

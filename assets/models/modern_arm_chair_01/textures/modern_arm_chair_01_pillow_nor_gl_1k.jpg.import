@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4ci8gpgvafd7"
 path.s3tc="res://.godot/imported/modern_arm_chair_01_pillow_nor_gl_1k.jpg-a089c7e8096c52e60b14360488a292ba.s3tc.ctex"
+path.etc2="res://.godot/imported/modern_arm_chair_01_pillow_nor_gl_1k.jpg-a089c7e8096c52e60b14360488a292ba.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/modern_arm_chair_01/textures/modern_arm_chair_01_pillow_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/modern_arm_chair_01_pillow_nor_gl_1k.jpg-a089c7e8096c52e60b14360488a292ba.s3tc.ctex"]
+dest_files=["res://.godot/imported/modern_arm_chair_01_pillow_nor_gl_1k.jpg-a089c7e8096c52e60b14360488a292ba.s3tc.ctex", "res://.godot/imported/modern_arm_chair_01_pillow_nor_gl_1k.jpg-a089c7e8096c52e60b14360488a292ba.etc2.ctex"]
 
 [params]
 

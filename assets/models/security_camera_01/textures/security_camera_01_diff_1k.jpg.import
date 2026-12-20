@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://uovi22hm7vbi"
 path.s3tc="res://.godot/imported/security_camera_01_diff_1k.jpg-8f3f9ab6473e157add8eb426e102cddb.s3tc.ctex"
+path.etc2="res://.godot/imported/security_camera_01_diff_1k.jpg-8f3f9ab6473e157add8eb426e102cddb.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/security_camera_01/textures/security_camera_01_diff_1k.jpg"
-dest_files=["res://.godot/imported/security_camera_01_diff_1k.jpg-8f3f9ab6473e157add8eb426e102cddb.s3tc.ctex"]
+dest_files=["res://.godot/imported/security_camera_01_diff_1k.jpg-8f3f9ab6473e157add8eb426e102cddb.s3tc.ctex", "res://.godot/imported/security_camera_01_diff_1k.jpg-8f3f9ab6473e157add8eb426e102cddb.etc2.ctex"]
 
 [params]
 

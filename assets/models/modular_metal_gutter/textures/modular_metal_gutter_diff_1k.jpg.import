@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b1g1fa4ed3egt"
 path.s3tc="res://.godot/imported/modular_metal_gutter_diff_1k.jpg-a95fc8be5a3ad8b2896beafe1de25011.s3tc.ctex"
+path.etc2="res://.godot/imported/modular_metal_gutter_diff_1k.jpg-a95fc8be5a3ad8b2896beafe1de25011.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/modular_metal_gutter/textures/modular_metal_gutter_diff_1k.jpg"
-dest_files=["res://.godot/imported/modular_metal_gutter_diff_1k.jpg-a95fc8be5a3ad8b2896beafe1de25011.s3tc.ctex"]
+dest_files=["res://.godot/imported/modular_metal_gutter_diff_1k.jpg-a95fc8be5a3ad8b2896beafe1de25011.s3tc.ctex", "res://.godot/imported/modular_metal_gutter_diff_1k.jpg-a95fc8be5a3ad8b2896beafe1de25011.etc2.ctex"]
 
 [params]
 

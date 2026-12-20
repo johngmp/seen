@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://66lfnuajn5aw"
 path.s3tc="res://.godot/imported/CashRegister_01_glass_diff_1k.jpg-5b28ddf4ff54d0d073beecf73fab0431.s3tc.ctex"
+path.etc2="res://.godot/imported/CashRegister_01_glass_diff_1k.jpg-5b28ddf4ff54d0d073beecf73fab0431.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/CashRegister_01/textures/CashRegister_01_glass_diff_1k.jpg"
-dest_files=["res://.godot/imported/CashRegister_01_glass_diff_1k.jpg-5b28ddf4ff54d0d073beecf73fab0431.s3tc.ctex"]
+dest_files=["res://.godot/imported/CashRegister_01_glass_diff_1k.jpg-5b28ddf4ff54d0d073beecf73fab0431.s3tc.ctex", "res://.godot/imported/CashRegister_01_glass_diff_1k.jpg-5b28ddf4ff54d0d073beecf73fab0431.etc2.ctex"]
 
 [params]
 

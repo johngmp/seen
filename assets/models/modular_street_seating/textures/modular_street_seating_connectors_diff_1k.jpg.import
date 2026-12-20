@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b1arhjmo23bwr"
 path.s3tc="res://.godot/imported/modular_street_seating_connectors_diff_1k.jpg-579099674de6d9395e68a087deead979.s3tc.ctex"
+path.etc2="res://.godot/imported/modular_street_seating_connectors_diff_1k.jpg-579099674de6d9395e68a087deead979.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/modular_street_seating/textures/modular_street_seating_connectors_diff_1k.jpg"
-dest_files=["res://.godot/imported/modular_street_seating_connectors_diff_1k.jpg-579099674de6d9395e68a087deead979.s3tc.ctex"]
+dest_files=["res://.godot/imported/modular_street_seating_connectors_diff_1k.jpg-579099674de6d9395e68a087deead979.s3tc.ctex", "res://.godot/imported/modular_street_seating_connectors_diff_1k.jpg-579099674de6d9395e68a087deead979.etc2.ctex"]
 
 [params]
 

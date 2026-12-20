@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://la5wbmhj5xno"
 path.s3tc="res://.godot/imported/CashRegister_01_arm_1k.jpg-daedb0217140eebdf9aa7590e8ff477a.s3tc.ctex"
+path.etc2="res://.godot/imported/CashRegister_01_arm_1k.jpg-daedb0217140eebdf9aa7590e8ff477a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/CashRegister_01/textures/CashRegister_01_arm_1k.jpg"
-dest_files=["res://.godot/imported/CashRegister_01_arm_1k.jpg-daedb0217140eebdf9aa7590e8ff477a.s3tc.ctex"]
+dest_files=["res://.godot/imported/CashRegister_01_arm_1k.jpg-daedb0217140eebdf9aa7590e8ff477a.s3tc.ctex", "res://.godot/imported/CashRegister_01_arm_1k.jpg-daedb0217140eebdf9aa7590e8ff477a.etc2.ctex"]
 
 [params]
 

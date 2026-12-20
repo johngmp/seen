@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://crjf5byne2d3"
 path.s3tc="res://.godot/imported/ceiling_interior_normal.jpg-8818571d64f1bd20e1ff428c2a1e0f4e.s3tc.ctex"
+path.etc2="res://.godot/imported/ceiling_interior_normal.jpg-8818571d64f1bd20e1ff428c2a1e0f4e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/ceiling_interior/ceiling_interior_normal.jpg"
-dest_files=["res://.godot/imported/ceiling_interior_normal.jpg-8818571d64f1bd20e1ff428c2a1e0f4e.s3tc.ctex"]
+dest_files=["res://.godot/imported/ceiling_interior_normal.jpg-8818571d64f1bd20e1ff428c2a1e0f4e.s3tc.ctex", "res://.godot/imported/ceiling_interior_normal.jpg-8818571d64f1bd20e1ff428c2a1e0f4e.etc2.ctex"]
 
 [params]
 

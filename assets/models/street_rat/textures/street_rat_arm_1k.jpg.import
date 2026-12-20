@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bntsjvfn4r83w"
 path.s3tc="res://.godot/imported/street_rat_arm_1k.jpg-b65117c686a6e4c6579dc3aa85989842.s3tc.ctex"
+path.etc2="res://.godot/imported/street_rat_arm_1k.jpg-b65117c686a6e4c6579dc3aa85989842.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/street_rat/textures/street_rat_arm_1k.jpg"
-dest_files=["res://.godot/imported/street_rat_arm_1k.jpg-b65117c686a6e4c6579dc3aa85989842.s3tc.ctex"]
+dest_files=["res://.godot/imported/street_rat_arm_1k.jpg-b65117c686a6e4c6579dc3aa85989842.s3tc.ctex", "res://.godot/imported/street_rat_arm_1k.jpg-b65117c686a6e4c6579dc3aa85989842.etc2.ctex"]
 
 [params]
 

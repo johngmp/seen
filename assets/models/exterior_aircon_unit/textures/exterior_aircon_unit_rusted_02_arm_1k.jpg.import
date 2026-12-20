@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://caf2shocg7sc8"
 path.s3tc="res://.godot/imported/exterior_aircon_unit_rusted_02_arm_1k.jpg-fb31b970e60ba596acd21730851f66ac.s3tc.ctex"
+path.etc2="res://.godot/imported/exterior_aircon_unit_rusted_02_arm_1k.jpg-fb31b970e60ba596acd21730851f66ac.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_02_arm_1k.jpg"
-dest_files=["res://.godot/imported/exterior_aircon_unit_rusted_02_arm_1k.jpg-fb31b970e60ba596acd21730851f66ac.s3tc.ctex"]
+dest_files=["res://.godot/imported/exterior_aircon_unit_rusted_02_arm_1k.jpg-fb31b970e60ba596acd21730851f66ac.s3tc.ctex", "res://.godot/imported/exterior_aircon_unit_rusted_02_arm_1k.jpg-fb31b970e60ba596acd21730851f66ac.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ffcdhdob40b2"
 path.s3tc="res://.godot/imported/concrete_pavers_arm.jpg-7e570f1b149a79ed599148946ca2a3e2.s3tc.ctex"
+path.etc2="res://.godot/imported/concrete_pavers_arm.jpg-7e570f1b149a79ed599148946ca2a3e2.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/concrete_pavers/concrete_pavers_arm.jpg"
-dest_files=["res://.godot/imported/concrete_pavers_arm.jpg-7e570f1b149a79ed599148946ca2a3e2.s3tc.ctex"]
+dest_files=["res://.godot/imported/concrete_pavers_arm.jpg-7e570f1b149a79ed599148946ca2a3e2.s3tc.ctex", "res://.godot/imported/concrete_pavers_arm.jpg-7e570f1b149a79ed599148946ca2a3e2.etc2.ctex"]
 
 [params]
 

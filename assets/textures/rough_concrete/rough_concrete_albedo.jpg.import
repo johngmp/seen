@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cbau7f4pyuwoq"
 path.s3tc="res://.godot/imported/rough_concrete_albedo.jpg-b660b8577649c73b8dbe8bbf9a13109c.s3tc.ctex"
+path.etc2="res://.godot/imported/rough_concrete_albedo.jpg-b660b8577649c73b8dbe8bbf9a13109c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/rough_concrete/rough_concrete_albedo.jpg"
-dest_files=["res://.godot/imported/rough_concrete_albedo.jpg-b660b8577649c73b8dbe8bbf9a13109c.s3tc.ctex"]
+dest_files=["res://.godot/imported/rough_concrete_albedo.jpg-b660b8577649c73b8dbe8bbf9a13109c.s3tc.ctex", "res://.godot/imported/rough_concrete_albedo.jpg-b660b8577649c73b8dbe8bbf9a13109c.etc2.ctex"]
 
 [params]
 

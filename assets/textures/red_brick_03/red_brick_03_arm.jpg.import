@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bev3436m8m3xd"
 path.s3tc="res://.godot/imported/red_brick_03_arm.jpg-285f22b7f13df7843c02359622eb1b3f.s3tc.ctex"
+path.etc2="res://.godot/imported/red_brick_03_arm.jpg-285f22b7f13df7843c02359622eb1b3f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/red_brick_03/red_brick_03_arm.jpg"
-dest_files=["res://.godot/imported/red_brick_03_arm.jpg-285f22b7f13df7843c02359622eb1b3f.s3tc.ctex"]
+dest_files=["res://.godot/imported/red_brick_03_arm.jpg-285f22b7f13df7843c02359622eb1b3f.s3tc.ctex", "res://.godot/imported/red_brick_03_arm.jpg-285f22b7f13df7843c02359622eb1b3f.etc2.ctex"]
 
 [params]
 

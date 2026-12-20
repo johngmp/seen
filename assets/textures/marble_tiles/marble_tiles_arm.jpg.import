@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ceitj6h0f1yp2"
 path.s3tc="res://.godot/imported/marble_tiles_arm.jpg-126982a3fe53db89bcc0e1c605afad57.s3tc.ctex"
+path.etc2="res://.godot/imported/marble_tiles_arm.jpg-126982a3fe53db89bcc0e1c605afad57.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/marble_tiles/marble_tiles_arm.jpg"
-dest_files=["res://.godot/imported/marble_tiles_arm.jpg-126982a3fe53db89bcc0e1c605afad57.s3tc.ctex"]
+dest_files=["res://.godot/imported/marble_tiles_arm.jpg-126982a3fe53db89bcc0e1c605afad57.s3tc.ctex", "res://.godot/imported/marble_tiles_arm.jpg-126982a3fe53db89bcc0e1c605afad57.etc2.ctex"]
 
 [params]
 

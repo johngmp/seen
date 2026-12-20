@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dr546pgfihnfv"
 path.s3tc="res://.godot/imported/modular_chainlink_fence_posts_nor_gl_1k.jpg-fddd324990bf5cc5b2c00bed47d08547.s3tc.ctex"
+path.etc2="res://.godot/imported/modular_chainlink_fence_posts_nor_gl_1k.jpg-fddd324990bf5cc5b2c00bed47d08547.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/modular_chainlink_fence/textures/modular_chainlink_fence_posts_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/modular_chainlink_fence_posts_nor_gl_1k.jpg-fddd324990bf5cc5b2c00bed47d08547.s3tc.ctex"]
+dest_files=["res://.godot/imported/modular_chainlink_fence_posts_nor_gl_1k.jpg-fddd324990bf5cc5b2c00bed47d08547.s3tc.ctex", "res://.godot/imported/modular_chainlink_fence_posts_nor_gl_1k.jpg-fddd324990bf5cc5b2c00bed47d08547.etc2.ctex"]
 
 [params]
 

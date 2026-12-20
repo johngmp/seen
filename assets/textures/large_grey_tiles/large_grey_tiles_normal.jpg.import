@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dx06w4hwu3umf"
 path.s3tc="res://.godot/imported/large_grey_tiles_normal.jpg-54f7f67d012cb11b967b2079092dc755.s3tc.ctex"
+path.etc2="res://.godot/imported/large_grey_tiles_normal.jpg-54f7f67d012cb11b967b2079092dc755.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/large_grey_tiles/large_grey_tiles_normal.jpg"
-dest_files=["res://.godot/imported/large_grey_tiles_normal.jpg-54f7f67d012cb11b967b2079092dc755.s3tc.ctex"]
+dest_files=["res://.godot/imported/large_grey_tiles_normal.jpg-54f7f67d012cb11b967b2079092dc755.s3tc.ctex", "res://.godot/imported/large_grey_tiles_normal.jpg-54f7f67d012cb11b967b2079092dc755.etc2.ctex"]
 
 [params]
 

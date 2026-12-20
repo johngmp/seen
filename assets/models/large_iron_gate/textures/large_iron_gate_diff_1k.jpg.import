@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dw6ai6iu2b5nw"
 path.s3tc="res://.godot/imported/large_iron_gate_diff_1k.jpg-dbcb826765a79fa5de5ca5dc57120baa.s3tc.ctex"
+path.etc2="res://.godot/imported/large_iron_gate_diff_1k.jpg-dbcb826765a79fa5de5ca5dc57120baa.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/large_iron_gate/textures/large_iron_gate_diff_1k.jpg"
-dest_files=["res://.godot/imported/large_iron_gate_diff_1k.jpg-dbcb826765a79fa5de5ca5dc57120baa.s3tc.ctex"]
+dest_files=["res://.godot/imported/large_iron_gate_diff_1k.jpg-dbcb826765a79fa5de5ca5dc57120baa.s3tc.ctex", "res://.godot/imported/large_iron_gate_diff_1k.jpg-dbcb826765a79fa5de5ca5dc57120baa.etc2.ctex"]
 
 [params]
 

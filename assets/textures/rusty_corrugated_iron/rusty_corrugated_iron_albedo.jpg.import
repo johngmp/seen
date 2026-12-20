@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bkdvhv51l2l0b"
 path.s3tc="res://.godot/imported/rusty_corrugated_iron_albedo.jpg-28c6c0075f7b3339048a9da6f83f434a.s3tc.ctex"
+path.etc2="res://.godot/imported/rusty_corrugated_iron_albedo.jpg-28c6c0075f7b3339048a9da6f83f434a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/rusty_corrugated_iron/rusty_corrugated_iron_albedo.jpg"
-dest_files=["res://.godot/imported/rusty_corrugated_iron_albedo.jpg-28c6c0075f7b3339048a9da6f83f434a.s3tc.ctex"]
+dest_files=["res://.godot/imported/rusty_corrugated_iron_albedo.jpg-28c6c0075f7b3339048a9da6f83f434a.s3tc.ctex", "res://.godot/imported/rusty_corrugated_iron_albedo.jpg-28c6c0075f7b3339048a9da6f83f434a.etc2.ctex"]
 
 [params]
 

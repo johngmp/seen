@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bgm3xnamxfehq"
 path.s3tc="res://.godot/imported/rollershutter_window_01_arm_1k.jpg-7bf2f87ca0251c1d23584bd18fac2984.s3tc.ctex"
+path.etc2="res://.godot/imported/rollershutter_window_01_arm_1k.jpg-7bf2f87ca0251c1d23584bd18fac2984.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/rollershutter_window_01/textures/rollershutter_window_01_arm_1k.jpg"
-dest_files=["res://.godot/imported/rollershutter_window_01_arm_1k.jpg-7bf2f87ca0251c1d23584bd18fac2984.s3tc.ctex"]
+dest_files=["res://.godot/imported/rollershutter_window_01_arm_1k.jpg-7bf2f87ca0251c1d23584bd18fac2984.s3tc.ctex", "res://.godot/imported/rollershutter_window_01_arm_1k.jpg-7bf2f87ca0251c1d23584bd18fac2984.etc2.ctex"]
 
 [params]
 

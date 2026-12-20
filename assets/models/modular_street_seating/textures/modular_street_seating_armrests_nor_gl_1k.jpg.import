@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctnhi7sa2thp0"
 path.s3tc="res://.godot/imported/modular_street_seating_armrests_nor_gl_1k.jpg-49127c8a33b5e413840b5a52c5ab2a3e.s3tc.ctex"
+path.etc2="res://.godot/imported/modular_street_seating_armrests_nor_gl_1k.jpg-49127c8a33b5e413840b5a52c5ab2a3e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/modular_street_seating/textures/modular_street_seating_armrests_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/modular_street_seating_armrests_nor_gl_1k.jpg-49127c8a33b5e413840b5a52c5ab2a3e.s3tc.ctex"]
+dest_files=["res://.godot/imported/modular_street_seating_armrests_nor_gl_1k.jpg-49127c8a33b5e413840b5a52c5ab2a3e.s3tc.ctex", "res://.godot/imported/modular_street_seating_armrests_nor_gl_1k.jpg-49127c8a33b5e413840b5a52c5ab2a3e.etc2.ctex"]
 
 [params]
 

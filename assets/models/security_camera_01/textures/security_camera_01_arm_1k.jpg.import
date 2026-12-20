@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bu11r4kw6yphh"
 path.s3tc="res://.godot/imported/security_camera_01_arm_1k.jpg-0430732432d2b19c76266c3002a18ff9.s3tc.ctex"
+path.etc2="res://.godot/imported/security_camera_01_arm_1k.jpg-0430732432d2b19c76266c3002a18ff9.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/security_camera_01/textures/security_camera_01_arm_1k.jpg"
-dest_files=["res://.godot/imported/security_camera_01_arm_1k.jpg-0430732432d2b19c76266c3002a18ff9.s3tc.ctex"]
+dest_files=["res://.godot/imported/security_camera_01_arm_1k.jpg-0430732432d2b19c76266c3002a18ff9.s3tc.ctex", "res://.godot/imported/security_camera_01_arm_1k.jpg-0430732432d2b19c76266c3002a18ff9.etc2.ctex"]
 
 [params]
 

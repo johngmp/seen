@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cs2rvl1wk6g6i"
 path.s3tc="res://.godot/imported/modular_fire_escape_01_nor_gl_1k.jpg-e73e8a2f36a6d868e721a7565adc0096.s3tc.ctex"
+path.etc2="res://.godot/imported/modular_fire_escape_01_nor_gl_1k.jpg-e73e8a2f36a6d868e721a7565adc0096.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/modular_fire_escape/textures/modular_fire_escape_01_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/modular_fire_escape_01_nor_gl_1k.jpg-e73e8a2f36a6d868e721a7565adc0096.s3tc.ctex"]
+dest_files=["res://.godot/imported/modular_fire_escape_01_nor_gl_1k.jpg-e73e8a2f36a6d868e721a7565adc0096.s3tc.ctex", "res://.godot/imported/modular_fire_escape_01_nor_gl_1k.jpg-e73e8a2f36a6d868e721a7565adc0096.etc2.ctex"]
 
 [params]
 

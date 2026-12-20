@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://comamnv70dusy"
 path.s3tc="res://.godot/imported/rough_concrete_arm.jpg-ecb04546d91b07110b2ab404e95e3db2.s3tc.ctex"
+path.etc2="res://.godot/imported/rough_concrete_arm.jpg-ecb04546d91b07110b2ab404e95e3db2.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/rough_concrete/rough_concrete_arm.jpg"
-dest_files=["res://.godot/imported/rough_concrete_arm.jpg-ecb04546d91b07110b2ab404e95e3db2.s3tc.ctex"]
+dest_files=["res://.godot/imported/rough_concrete_arm.jpg-ecb04546d91b07110b2ab404e95e3db2.s3tc.ctex", "res://.godot/imported/rough_concrete_arm.jpg-ecb04546d91b07110b2ab404e95e3db2.etc2.ctex"]
 
 [params]
 

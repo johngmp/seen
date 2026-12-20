@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjr7jgbyeuswe"
 path.s3tc="res://.godot/imported/fabric_leather_02_normal.jpg-f7d8d8bc5c0efc973ec519fae4423695.s3tc.ctex"
+path.etc2="res://.godot/imported/fabric_leather_02_normal.jpg-f7d8d8bc5c0efc973ec519fae4423695.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fabric_leather_02/fabric_leather_02_normal.jpg"
-dest_files=["res://.godot/imported/fabric_leather_02_normal.jpg-f7d8d8bc5c0efc973ec519fae4423695.s3tc.ctex"]
+dest_files=["res://.godot/imported/fabric_leather_02_normal.jpg-f7d8d8bc5c0efc973ec519fae4423695.s3tc.ctex", "res://.godot/imported/fabric_leather_02_normal.jpg-f7d8d8bc5c0efc973ec519fae4423695.etc2.ctex"]
 
 [params]
 

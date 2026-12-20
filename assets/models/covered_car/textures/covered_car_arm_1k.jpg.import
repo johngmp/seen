@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dm3o3ibas2wq2"
 path.s3tc="res://.godot/imported/covered_car_arm_1k.jpg-fe6fbac280fc0618c8b384324d72da8c.s3tc.ctex"
+path.etc2="res://.godot/imported/covered_car_arm_1k.jpg-fe6fbac280fc0618c8b384324d72da8c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/covered_car/textures/covered_car_arm_1k.jpg"
-dest_files=["res://.godot/imported/covered_car_arm_1k.jpg-fe6fbac280fc0618c8b384324d72da8c.s3tc.ctex"]
+dest_files=["res://.godot/imported/covered_car_arm_1k.jpg-fe6fbac280fc0618c8b384324d72da8c.s3tc.ctex", "res://.godot/imported/covered_car_arm_1k.jpg-fe6fbac280fc0618c8b384324d72da8c.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://3vj8pqk6jfqb"
 path.s3tc="res://.godot/imported/pavement_03_arm.jpg-bf18388e07a9abff00aca4600d7ee9c5.s3tc.ctex"
+path.etc2="res://.godot/imported/pavement_03_arm.jpg-bf18388e07a9abff00aca4600d7ee9c5.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/pavement_03/pavement_03_arm.jpg"
-dest_files=["res://.godot/imported/pavement_03_arm.jpg-bf18388e07a9abff00aca4600d7ee9c5.s3tc.ctex"]
+dest_files=["res://.godot/imported/pavement_03_arm.jpg-bf18388e07a9abff00aca4600d7ee9c5.s3tc.ctex", "res://.godot/imported/pavement_03_arm.jpg-bf18388e07a9abff00aca4600d7ee9c5.etc2.ctex"]
 
 [params]
 

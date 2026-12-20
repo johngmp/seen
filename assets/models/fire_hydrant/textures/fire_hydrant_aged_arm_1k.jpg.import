@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://coppu42fgcqdi"
 path.s3tc="res://.godot/imported/fire_hydrant_aged_arm_1k.jpg-d72683271415f5fe112fea42e81f200f.s3tc.ctex"
+path.etc2="res://.godot/imported/fire_hydrant_aged_arm_1k.jpg-d72683271415f5fe112fea42e81f200f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/fire_hydrant/textures/fire_hydrant_aged_arm_1k.jpg"
-dest_files=["res://.godot/imported/fire_hydrant_aged_arm_1k.jpg-d72683271415f5fe112fea42e81f200f.s3tc.ctex"]
+dest_files=["res://.godot/imported/fire_hydrant_aged_arm_1k.jpg-d72683271415f5fe112fea42e81f200f.s3tc.ctex", "res://.godot/imported/fire_hydrant_aged_arm_1k.jpg-d72683271415f5fe112fea42e81f200f.etc2.ctex"]
 
 [params]
 

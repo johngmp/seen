@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b1v3ck6uh5n0o"
 path.s3tc="res://.godot/imported/street_lamp_02_diff_1k.jpg-d6ea782273c0a72d662c27630fd208b4.s3tc.ctex"
+path.etc2="res://.godot/imported/street_lamp_02_diff_1k.jpg-d6ea782273c0a72d662c27630fd208b4.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/street_lamp_02/textures/street_lamp_02_diff_1k.jpg"
-dest_files=["res://.godot/imported/street_lamp_02_diff_1k.jpg-d6ea782273c0a72d662c27630fd208b4.s3tc.ctex"]
+dest_files=["res://.godot/imported/street_lamp_02_diff_1k.jpg-d6ea782273c0a72d662c27630fd208b4.s3tc.ctex", "res://.godot/imported/street_lamp_02_diff_1k.jpg-d6ea782273c0a72d662c27630fd208b4.etc2.ctex"]
 
 [params]
 

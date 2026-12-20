@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://4ovd53m58xei"
 path.s3tc="res://.godot/imported/pull_chain_light_socket_diff_1k.jpg-7fc9599f22ce6d1ec9232707a26b62be.s3tc.ctex"
+path.etc2="res://.godot/imported/pull_chain_light_socket_diff_1k.jpg-7fc9599f22ce6d1ec9232707a26b62be.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/pull_chain_light_socket/textures/pull_chain_light_socket_diff_1k.jpg"
-dest_files=["res://.godot/imported/pull_chain_light_socket_diff_1k.jpg-7fc9599f22ce6d1ec9232707a26b62be.s3tc.ctex"]
+dest_files=["res://.godot/imported/pull_chain_light_socket_diff_1k.jpg-7fc9599f22ce6d1ec9232707a26b62be.s3tc.ctex", "res://.godot/imported/pull_chain_light_socket_diff_1k.jpg-7fc9599f22ce6d1ec9232707a26b62be.etc2.ctex"]
 
 [params]
 

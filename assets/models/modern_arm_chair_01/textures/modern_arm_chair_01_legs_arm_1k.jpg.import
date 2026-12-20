@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cq8uabiul5pop"
 path.s3tc="res://.godot/imported/modern_arm_chair_01_legs_arm_1k.jpg-3fabd0540c48e4fec54fc6b426abe778.s3tc.ctex"
+path.etc2="res://.godot/imported/modern_arm_chair_01_legs_arm_1k.jpg-3fabd0540c48e4fec54fc6b426abe778.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/modern_arm_chair_01/textures/modern_arm_chair_01_legs_arm_1k.jpg"
-dest_files=["res://.godot/imported/modern_arm_chair_01_legs_arm_1k.jpg-3fabd0540c48e4fec54fc6b426abe778.s3tc.ctex"]
+dest_files=["res://.godot/imported/modern_arm_chair_01_legs_arm_1k.jpg-3fabd0540c48e4fec54fc6b426abe778.s3tc.ctex", "res://.godot/imported/modern_arm_chair_01_legs_arm_1k.jpg-3fabd0540c48e4fec54fc6b426abe778.etc2.ctex"]
 
 [params]
 

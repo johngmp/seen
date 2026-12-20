@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cadtvdf1k38dk"
 path.s3tc="res://.godot/imported/modular_factory_facade_doors_nor_gl_1k.jpg-30b69e97fb06e52422dca1d2ecbaa2aa.s3tc.ctex"
+path.etc2="res://.godot/imported/modular_factory_facade_doors_nor_gl_1k.jpg-30b69e97fb06e52422dca1d2ecbaa2aa.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/modular_factory_facade/textures/modular_factory_facade_doors_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/modular_factory_facade_doors_nor_gl_1k.jpg-30b69e97fb06e52422dca1d2ecbaa2aa.s3tc.ctex"]
+dest_files=["res://.godot/imported/modular_factory_facade_doors_nor_gl_1k.jpg-30b69e97fb06e52422dca1d2ecbaa2aa.s3tc.ctex", "res://.godot/imported/modular_factory_facade_doors_nor_gl_1k.jpg-30b69e97fb06e52422dca1d2ecbaa2aa.etc2.ctex"]
 
 [params]
 

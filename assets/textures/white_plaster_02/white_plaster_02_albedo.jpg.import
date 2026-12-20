@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1v3eobb3fscf"
 path.s3tc="res://.godot/imported/white_plaster_02_albedo.jpg-637709b3643c549095660da38cd7b935.s3tc.ctex"
+path.etc2="res://.godot/imported/white_plaster_02_albedo.jpg-637709b3643c549095660da38cd7b935.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/white_plaster_02/white_plaster_02_albedo.jpg"
-dest_files=["res://.godot/imported/white_plaster_02_albedo.jpg-637709b3643c549095660da38cd7b935.s3tc.ctex"]
+dest_files=["res://.godot/imported/white_plaster_02_albedo.jpg-637709b3643c549095660da38cd7b935.s3tc.ctex", "res://.godot/imported/white_plaster_02_albedo.jpg-637709b3643c549095660da38cd7b935.etc2.ctex"]
 
 [params]
 

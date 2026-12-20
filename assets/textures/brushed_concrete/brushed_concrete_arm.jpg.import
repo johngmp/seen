@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://baj75k62sbyux"
 path.s3tc="res://.godot/imported/brushed_concrete_arm.jpg-2dab637bdd171bfcbb3e4ebf14efc0e0.s3tc.ctex"
+path.etc2="res://.godot/imported/brushed_concrete_arm.jpg-2dab637bdd171bfcbb3e4ebf14efc0e0.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/brushed_concrete/brushed_concrete_arm.jpg"
-dest_files=["res://.godot/imported/brushed_concrete_arm.jpg-2dab637bdd171bfcbb3e4ebf14efc0e0.s3tc.ctex"]
+dest_files=["res://.godot/imported/brushed_concrete_arm.jpg-2dab637bdd171bfcbb3e4ebf14efc0e0.s3tc.ctex", "res://.godot/imported/brushed_concrete_arm.jpg-2dab637bdd171bfcbb3e4ebf14efc0e0.etc2.ctex"]
 
 [params]
 
