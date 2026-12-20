@@ -1215,52 +1215,9 @@ func _render_nora_photo() -> Texture2D:
 	cam.attributes = ca
 	vp.add_child(cam)
 	cam.look_at_from_position(NORA_CHAIR + Vector3(-0.75, 1.6, 2.1), NORA_CHAIR + Vector3(0.05, 0.9, -0.45), Vector3.UP)
-	var nora := MODEL_NORA.instantiate()
-	add_child(nora)
+	var nora := NoraDouble.build(self, "Sitting_Idle", "nora_desk", 0.5)
 	nora.position = NORA_CHAIR + Vector3(0, 0.02, 0.05)
 	nora.rotation.y = PI
-	var anim: AnimationPlayer = nora.find_child("AnimationPlayer", true, false)
-	anim.play("Sitting_Idle")
-	var sk: Skeleton3D = nora.find_child("Skeleton3D", true, false)
-	var hairm := B.color(Color(0.09, 0.06, 0.05), 0.7)
-	var ba := BoneAttachment3D.new()
-	ba.bone_name = "DEF-head"
-	sk.add_child(ba)
-	var bun := B.cylinder(ba, 0.06, 0.06, Vector3(0, 0.17, -0.09), hairm)
-	bun.rotation.x = 1.2
-	var hair := MeshInstance3D.new()
-	var hs := SphereMesh.new()
-	hs.radius = 0.125
-	hs.height = 0.25
-	hair.mesh = hs
-	hair.material_override = hairm
-	ba.add_child(hair)
-	hair.position = Vector3(0, 0.1, -0.02)
-	var fall := MeshInstance3D.new()
-	var fc := CapsuleMesh.new()
-	fc.radius = 0.09
-	fc.height = 0.34
-	fall.mesh = fc
-	fall.material_override = hairm
-	ba.add_child(fall)
-	fall.position = Vector3(0, -0.02, -0.07)
-	fall.scale = Vector3(1.3, 1.0, 0.6)
-	var torso_ba := BoneAttachment3D.new()
-	torso_ba.bone_name = "DEF-spine.002"
-	sk.add_child(torso_ba)
-	var torso := MeshInstance3D.new()
-	var tc := CapsuleMesh.new()
-	tc.radius = 0.17
-	tc.height = 0.6
-	torso.mesh = tc
-	torso.scale = Vector3(1.15, 1.0, 0.8)
-	torso_ba.add_child(torso)
-	var cardigan := B.color(Color(0.42, 0.36, 0.34), 0.9)
-	for mi in nora.find_children("*", "MeshInstance3D", true, false):
-		var mm := mi as MeshInstance3D
-		if mm.mesh and mm != hair:
-			for s in mm.mesh.get_surface_count():
-				mm.set_surface_override_material(s, cardigan)
 	_set_layer_rec(nora, 8)
 	(func():
 		for i in 4:
@@ -1277,7 +1234,6 @@ func _render_nora_photo() -> Texture2D:
 	return vp.get_texture()
 
 
-const MODEL_NORA := preload("res://assets/characters/UAL1_Standard.glb")
 var photo_ready := false
 var _photo_image: Image
 

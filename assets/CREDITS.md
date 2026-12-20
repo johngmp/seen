@@ -112,3 +112,16 @@ All assets below are CC0 (public domain).
 - Model `wooden_ladder`: Poly Haven, https://polyhaven.com/a/wooden_ladder (CC0)
 - Model `cement_bag`: Poly Haven, https://polyhaven.com/a/cement_bag (CC0)
 - Sounds: "Rain long thunder" (wuxiascrub), "Sirens and alarm noise" (aquinn), "Dog barking mono" (HaelDB), "High traffic road sounds" (IgnasD), "Ticking clock" (AntumDeluge), all CC0 on https://opengameart.org; trimmed and filtered for distance
+
+
+## People (Chapter 3 onward, and the stalker, Nora, the clerk and passers-by everywhere)
+
+Built with MakeHuman through the MPFB2 add-on for Blender (`tools/make_characters.py`), animated with the Quaternius Universal Animation Library (CC0), retargeted in Godot.
+
+- MakeHuman base mesh, skins, eyes, eyebrows, eyelashes, teeth, system hair and system clothes: `makehuman_system_assets` (CC0), https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+- Community asset packs (CC0): suits01, suits02, pants01, shirts01, shoes01, gloves01, hair01, by MRT, Donitz, cortu and other MakeHuman community members, https://static.makehumancommunity.org/assets/assetpacks.html
+- "Coat" (`punkduck_winter_coat`) by punkduck, CC BY 3.0, from the dress03 pack
+- "Hooded sweat jacket" (`elvs_hooded_sweat_jacket1`) by Elvaerwyn, CC BY, from the shirts02 pack
+- "Cardigan long open front", "Knitted sweater 01" by Mindfront, CC BY 4.0, from the shirts02 pack
+- "Male flat cap" by Elvaerwyn and "Knitted hat 01" by Mindfront, CC BY 4.0, from the hats03 pack
+- Colours of some clothes were changed (desaturated and tinted).

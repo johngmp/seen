@@ -1,16 +1,13 @@
 class_name Stalker
 extends CharacterBody3D
-## The man in the grey coat (DESIGN §4, §9). A Quaternius UAL mannequin dressed in a long
-## coat and hood, built from rigid pieces attached to bones. Moves on the navigation mesh,
-## hears and sees the player, and turns his head toward her.
+## The man in the grey coat (DESIGN §4, §9): Evan, a MakeHuman character in a long charcoal
+## coat with the hood up (see Person). Moves on the navigation mesh, hears and sees the
+## player, and turns his head toward her.
 
 signal reached
 signal caught_player
 signal lost_player
 
-const MODEL := preload("res://assets/characters/UAL1_Standard.glb")
-## Which way the head bone's local Z points: +1 forward, -1 backward.
-const FACE := 1.0
 
 enum Mode { ABSENT, IDLE, WALK, APPROACH, CHASE, SEARCH }
 
@@ -36,7 +33,7 @@ var _use_nav := true
 var _step_t := 0.0
 var _anim_name := ""
 var _last_seen := 0.0
-var _coat_mat: StandardMaterial3D
+var _hood_up := true
 
 
 func _ready() -> void:
@@ -52,31 +49,10 @@ func _ready() -> void:
 	cs.position.y = 0.925
 	add_child(cs)
 
-	model = MODEL.instantiate()
-	model.scale = Vector3.ONE * 1.04
-	add_child(model)
-	skeleton = model.find_child("Skeleton3D", true, false)
-	anim = model.find_child("AnimationPlayer", true, false)
-	for a in ["Idle", "Walk", "Walk_Formal", "Jog_Fwd", "Sprint", "Crouch_Idle", "Crouch_Fwd"]:
-		if anim.has_animation(a):
-			anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
-	_dress()
-	_set_layers(model, 2)
-
 	look_target = Node3D.new()
 	add_child(look_target)
 	look_target.top_level = true
-	look_mod = LookAtModifier3D.new()
-	look_mod.bone_name = "DEF-head"
-	look_mod.forward_axis = SkeletonModifier3D.BONE_AXIS_PLUS_Z if FACE > 0.0 else SkeletonModifier3D.BONE_AXIS_MINUS_Z
-	look_mod.primary_rotation_axis = Vector3.AXIS_Y
-	look_mod.use_angle_limitation = true
-	look_mod.primary_limit_angle = deg_to_rad(140)
-	look_mod.secondary_limit_angle = deg_to_rad(70)
-	look_mod.duration = 0.6
-	look_mod.influence = 0.0
-	skeleton.add_child(look_mod)
-	look_mod.target_node = look_mod.get_path_to(look_target)
+	_make_model("evan")
 
 	agent = NavigationAgent3D.new()
 	agent.path_desired_distance = 0.5
@@ -89,87 +65,39 @@ func _ready() -> void:
 	hide_now()
 
 
-## Coat, hood, face shadow, gloves. All rigid pieces on bones: cheap but reads well as a
-## silhouette, which is how he is shown for most of the game.
-func _dress() -> void:
-	_coat_mat = StandardMaterial3D.new()
-	_coat_mat.albedo_color = Color(0.11, 0.115, 0.13)
-	_coat_mat.roughness = 0.92
-	_coat_mat.rim_enabled = true
-	_coat_mat.rim = 0.35
-	_coat_mat.rim_tint = 0.3
-	var wool := load("res://assets/textures/fabric_pattern_07/fabric_pattern_07_normal.jpg")
-	if wool:
-		_coat_mat.normal_enabled = true
-		_coat_mat.normal_texture = wool
-		_coat_mat.normal_scale = 0.4
-		_coat_mat.uv1_scale = Vector3(6, 6, 6)
-	var body: MeshInstance3D = skeleton.find_child("Mannequin", true, false)
-	if body:
-		for i in body.mesh.get_surface_count():
-			body.set_surface_override_material(i, _coat_mat)
-	var black := StandardMaterial3D.new()
-	black.albedo_color = Color(0.01, 0.01, 0.012)
-	black.roughness = 1.0
-	var glove := StandardMaterial3D.new()
-	glove.albedo_color = Color(0.03, 0.03, 0.035)
-	glove.roughness = 0.5
+func _make_model(kind: String) -> void:
+	var influence := 0.0
+	if model:
+		influence = look_mod.influence
+		model.queue_free()
+	model = Person.make(kind)
+	add_child(model)
+	skeleton = Person.skeleton_of(model)
+	anim = Person.player_of(model)
+	_set_layers(model, 2)
+	look_mod = LookAtModifier3D.new()
+	look_mod.bone_name = "Head"
+	look_mod.forward_axis = SkeletonModifier3D.BONE_AXIS_PLUS_Z
+	look_mod.primary_rotation_axis = Vector3.AXIS_Y
+	look_mod.use_angle_limitation = true
+	look_mod.primary_limit_angle = deg_to_rad(140)
+	look_mod.secondary_limit_angle = deg_to_rad(70)
+	look_mod.duration = 0.6
+	look_mod.influence = influence
+	skeleton.add_child(look_mod)
+	look_mod.target_node = look_mod.get_path_to(look_target)
+	if _anim_name != "":
+		var a := _anim_name
+		_anim_name = ""
+		play(a, 0.0)
 
-	# Long coat skirt from the hips to mid-calf.
-	var skirt := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.2
-	cm.bottom_radius = 0.33
-	cm.height = 0.82
-	cm.radial_segments = 24
-	skirt.mesh = cm
-	skirt.material_override = _coat_mat
-	skirt.scale = Vector3(1.0, 1.0, 0.8)
-	_attach("DEF-hips", skirt, Vector3(0, -0.34, 0.0))
-	# Coat body over the chest and shoulders.
-	var torso := MeshInstance3D.new()
-	var tm := CapsuleMesh.new()
-	tm.radius = 0.21
-	tm.height = 0.68
-	torso.mesh = tm
-	torso.material_override = _coat_mat
-	torso.scale = Vector3(1.22, 1.0, 0.8)
-	_attach("DEF-spine.002", torso, Vector3(0, 0.06, 0))
-	# Hood: a tall shell over the head, with a black hollow where the face is.
-	var hood := MeshInstance3D.new()
-	var hm := CapsuleMesh.new()
-	hm.radius = 0.145
-	hm.height = 0.4
-	hood.mesh = hm
-	hood.material_override = _coat_mat
-	hood.scale = Vector3(1.0, 1.0, 1.08)
-	_attach("DEF-head", hood, Vector3(0, 0.09, -FACE * 0.03))
-	hood.rotation.x = -FACE * 0.25
-	var face := MeshInstance3D.new()
-	var fm := SphereMesh.new()
-	fm.radius = 0.1
-	fm.height = 0.2
-	face.mesh = fm
-	face.material_override = black
-	face.scale = Vector3(0.82, 1.1, 0.45)
-	_attach("DEF-head", face, Vector3(0, 0.07, FACE * 0.1))
-	for side in ["L", "R"]:
-		var g := MeshInstance3D.new()
-		var gm := SphereMesh.new()
-		gm.radius = 0.055
-		gm.height = 0.13
-		g.mesh = gm
-		g.material_override = glove
-		_attach("DEF-hand." + side, g, Vector3(0, 0.06, 0))
-		for part in [["DEF-forearm." + side, 0.075, 0.3], ["DEF-upper_arm." + side, 0.085, 0.3]]:
-			var sleeve := MeshInstance3D.new()
-			var sm := CylinderMesh.new()
-			sm.top_radius = part[1]
-			sm.bottom_radius = part[1] + 0.005
-			sm.height = part[2]
-			sleeve.mesh = sm
-			sleeve.material_override = _coat_mat
-			_attach(part[0], sleeve, Vector3(0, 0.13, 0))
+
+## The reveal (DESIGN §7.5): the hood falls back and it's Evan.
+func set_hood(up: bool) -> void:
+	if up == _hood_up:
+		return
+	_hood_up = up
+	_make_model("evan" if up else "evan_bare")
 
 
 func _attach(bone: String, node: Node3D, offset: Vector3) -> void:

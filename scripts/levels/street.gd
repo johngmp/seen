@@ -124,15 +124,15 @@ func _fallback_photo() -> Texture2D:
 
 func _people_and_traffic() -> void:
 	# The It Follows rule: other people out tonight, some in dark coats like his.
-	var woman := Npc.make(self, Vector3(70, 0, 16.2), Color(0.62, 0.48, 0.4), Color(0.12, 0.1, 0.12), "bun", true)
+	var woman := Npc.make(self, Vector3(70, 0, 16.2), "woman_a", true)
 	woman.walk([Vector3(70, 0, 16.2), Vector3(-28, 0, 16.2)], 1.15, false)
 	_peds.append(woman)
-	var coat_man := Npc.make(self, Vector3(40.5, 0, 15.2), Color(0.5, 0.38, 0.3), Color(0.14, 0.15, 0.17), "short")
+	var coat_man := Npc.make(self, Vector3(40.5, 0, 15.2), "man_a")
 	coat_man.face(Vector3(40.5, 0, 10))
 	coat_man.play("Idle")
 	coat_man.set_meta("waiting", true)
 	_peds.append(coat_man)
-	_umbrella = Npc.make(self, Vector3(-40, 0, 2.2), Color(0.55, 0.42, 0.35), Color(0.2, 0.18, 0.16), "short", true)
+	_umbrella = Npc.make(self, Vector3(-40, 0, 2.2), "man_c", true)
 	_umbrella.visible = false
 	for i in 3:
 		_car_pool.append(Vehicle.make(self, "car", [Color(0.18, 0.2, 0.24), Color(0.35, 0.05, 0.05), Color(0.6, 0.6, 0.62)][i]))

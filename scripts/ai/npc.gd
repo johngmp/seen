@@ -1,10 +1,8 @@
 class_name Npc
 extends Node3D
-## A background person (DESIGN §7.2: pedestrians, Mrs. Okafor). The same Quaternius mannequin as
-## the stalker, dressed with simple shapes: a coat or top, hair or a hood, and an optional umbrella.
+## A background person (DESIGN §7.2: pedestrians, Mrs. Okafor): one of the MakeHuman
+## characters (see Person), with an optional umbrella.
 ## Walks a loop of waypoints in straight lines, or stands and plays one animation.
-
-const MODEL := preload("res://assets/characters/UAL1_Standard.glb")
 
 var anim: AnimationPlayer
 var skeleton: Skeleton3D
@@ -17,47 +15,20 @@ var _i := 0
 var _anim_name := ""
 
 
-## skin, top: colours. hair: "bun", "short", "hood", "scarf" or "". umbrella: carry one.
-static func make(parent: Node, pos: Vector3, skin: Color, top: Color, hair := "short", umbrella := false, hair_col := Color(0.08, 0.06, 0.05)) -> Npc:
+## kind: a Person (tools/make_characters.py), e.g. "man_a", "clerk". umbrella: carry one.
+static func make(parent: Node, pos: Vector3, kind: String, umbrella := false) -> Npc:
 	var n := Npc.new()
 	parent.add_child(n)
 	n.global_position = pos
-	n._dress(skin, top, hair, umbrella, hair_col)
+	n._dress(kind, umbrella)
 	return n
 
 
-func _dress(skin: Color, top: Color, hair: String, umbrella: bool, hair_col: Color) -> void:
-	model = MODEL.instantiate()
+func _dress(kind: String, umbrella: bool) -> void:
+	model = Person.make(kind)
 	add_child(model)
-	skeleton = model.find_child("Skeleton3D", true, false)
-	anim = model.find_child("AnimationPlayer", true, false)
-	for a in ["Idle", "Walk", "Walk_Formal"]:
-		if anim.has_animation(a):
-			anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
-	var skin_m := B.color(skin, 0.75)
-	var top_m := B.color(top, 0.9)
-	for mi in model.find_children("*", "MeshInstance3D", true, false):
-		var mm := mi as MeshInstance3D
-		for s in mm.mesh.get_surface_count():
-			mm.set_surface_override_material(s, skin_m)
-	# Torso, hips and upper arms covered by the top (a coat to the knee).
-	_attach("DEF-spine.002", _capsule(0.19, 0.62, top_m), Vector3(0, 0.02, 0), Vector3(1.12, 1.0, 0.82))
-	_attach("DEF-hips", _cylinder(0.19, 0.27, 0.62, top_m), Vector3(0, -0.2, 0), Vector3(1, 1, 0.8))
-	for side in ["L", "R"]:
-		_attach("DEF-upper_arm.%s" % side, _capsule(0.06, 0.34, top_m), Vector3(0, 0.14, 0))
-		_attach("DEF-forearm.%s" % side, _capsule(0.052, 0.3, top_m), Vector3(0, 0.12, 0))
-	var hm := B.color(hair_col, 0.75)
-	match hair:
-		"bun":
-			_attach("DEF-head", _sphere(0.122, hm), Vector3(0, 0.1, -0.02))
-			_attach("DEF-head", _sphere(0.07, hm), Vector3(0, 0.15, -0.12))
-		"short":
-			_attach("DEF-head", _sphere(0.12, hm), Vector3(0, 0.11, -0.02), Vector3(1, 0.8, 1))
-		"hood":
-			_attach("DEF-head", _sphere(0.15, top_m), Vector3(0, 0.08, -0.03), Vector3(1, 1.1, 1.1))
-		"scarf":
-			_attach("DEF-head", _sphere(0.135, hm), Vector3(0, 0.09, -0.02), Vector3(1, 1.05, 1.05))
-			_attach("DEF-neck", _capsule(0.075, 0.18, hm), Vector3(0, 0.02, -0.01))
+	skeleton = Person.skeleton_of(model)
+	anim = Person.player_of(model)
 	if umbrella:
 		var u := Node3D.new()
 		add_child(u)
@@ -72,49 +43,6 @@ func _dress(skin: Color, top: Color, hair: String, umbrella: bool, hair_col: Col
 		u.add_child(canopy)
 		canopy.position.y = 2.05
 		B.cylinder(u, 0.008, 0.95, Vector3(0, 1.55, 0), B.color(Color(0.1, 0.1, 0.1), 0.4))
-
-
-func _attach(bone: String, mesh: MeshInstance3D, offset: Vector3, scl := Vector3.ONE) -> void:
-	if skeleton.find_bone(bone) < 0:
-		mesh.queue_free()
-		return
-	var ba := BoneAttachment3D.new()
-	ba.bone_name = bone
-	skeleton.add_child(ba)
-	ba.add_child(mesh)
-	mesh.position = offset
-	mesh.scale = scl
-
-
-func _capsule(r: float, h: float, m: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var c := CapsuleMesh.new()
-	c.radius = r
-	c.height = h
-	mi.mesh = c
-	mi.material_override = m
-	return mi
-
-
-func _cylinder(rt: float, rb: float, h: float, m: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var c := CylinderMesh.new()
-	c.top_radius = rt
-	c.bottom_radius = rb
-	c.height = h
-	mi.mesh = c
-	mi.material_override = m
-	return mi
-
-
-func _sphere(r: float, m: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var s := SphereMesh.new()
-	s.radius = r
-	s.height = r * 2.0
-	mi.mesh = s
-	mi.material_override = m
-	return mi
 
 
 func play(a: String, blend := 0.3) -> void:

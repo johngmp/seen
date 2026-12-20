@@ -36,6 +36,13 @@ func _ready():
 		"lot": func(): level.stalker.hide_now(); level.player.place(Vector3(162, 0, -37), -125, 0),
 		"halden": func(): level.player.place(Vector3(186.5, 0, -19.0), 180, 0),
 		"station": func(): S.call(Vector3(184.6, 0, 2.0), Vector3(178, -2, 2)); level.player.place(Vector3(178.5, -1.9, 2.0), -90, 8),
+		"stalker_lamp": func():
+			S.call(Vector3(43.5, 0, 7.8), Vector3(40, 0, 2)); level.player.place(Vector3(40, 0, 2.0), -148, 4)
+			await get_tree().create_timer(0.5).timeout
+			var st = level.stalker
+			var cam: Camera3D = get_viewport().get_camera_3d()
+			print("DBG vis=", st.is_visible_in_tree(), " pos=", st.global_position, " mode=", st.mode, " inview=", cam.is_position_in_frustum(st.global_position + Vector3(0, 1, 0)), " screen=", cam.unproject_position(st.global_position + Vector3(0, 1, 0)), " model=", st.model.global_position, " meshes=", st.model.find_children("*", "MeshInstance3D", true, false).size()),
+		"clerk": func(): level.player.place(level.COUNTER + Vector3(2.5, 0, 0.0), 90, -4),
 		"works": func(): level.stalker.hide_now(); level.player.place(Vector3(134, 0, 2.0), -90, 0),
 	}
 	for k in all:

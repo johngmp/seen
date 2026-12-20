@@ -677,7 +677,7 @@ func _store() -> void:
 	for r in 5:
 		for k in 8:
 			B.box(geo, Vector3(0.05, 0.1, 0.22), Vector3(x0 + 0.38, 0.78 + r * 0.28, COUNTER.z - 0.95 + k * 0.27), B.color(Color.from_hsv(rng.randf_range(0.0, 0.15), 0.4, 0.8), 0.5), false)
-	okafor = Npc.make(geo, COUNTER + Vector3(-0.35, 0, 0.0), Color(0.3, 0.2, 0.15), Color(0.55, 0.08, 0.1), "scarf", false, Color(0.75, 0.55, 0.2))
+	okafor = Npc.make(geo, COUNTER + Vector3(-0.35, 0, 0.0), "clerk")
 	okafor.face(Vector3(STORE_DOOR_X, 0, 0))
 	okafor.play("Idle_Talking")
 	# A radio behind the counter, playing jingles.
