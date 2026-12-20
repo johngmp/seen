@@ -269,6 +269,17 @@ func _build() -> void:
 	fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fade_layer.add_child(fade_rect)
 
+	# Title cards sit above the fade: they are shown over black.
+	var title_layer := CanvasLayer.new()
+	title_layer.layer = 110
+	add_child(title_layer)
+	var title_root := Control.new()
+	title_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	title_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_layer.add_child(title_root)
+	title_label.reparent(title_root, false)
+	subtitle_card.reparent(title_root, false)
+
 	var pm_layer := CanvasLayer.new()
 	pm_layer.layer = 50
 	add_child(pm_layer)
