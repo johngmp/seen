@@ -73,7 +73,7 @@ func _ready():
 			[func(): return wait_for(0.5), tp.call(R + Vector3(SubwayBuild.M_GATE_EXIT_X, SubwayBuild.M_STREET_Y + 0.1, SubwayBuild.M_EXIT_Z - 9.0), 180.0)],
 			[func(): return level._ended, func(): log_step("window lit")],
 			[cp.call("c3_end"), func(): log_step("c3_end")],
-			[func(): return get_tree().current_scene != level, func(): log_step("DONE back at menu"); get_tree().quit()],
+			[func(): return get_tree().current_scene != level, func(): log_step("DONE left the level (on to Chapter 4)"); get_tree().quit()],
 		]
 	else:
 		marl += [

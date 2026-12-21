@@ -954,6 +954,9 @@ func _end_card() -> void:
 	Hud.set_gameplay_hud(false)
 	stalker.hide_now()
 	await Hud.title_card("End of Chapter 3", "Evidence collected: %d of %d" % [Game.evidence.size(), Game.EVIDENCE_TOTAL], 3.0)
-	await Hud.title_card("Chapter 4  ·  Home", "is in development. Thank you for playing.", 3.0)
 	Audio.stop_all_loops(1.5)
-	Game.go_to("res://scenes/main.tscn", 1.0)
+	# On to Chapter 4: her building, across the road.
+	Game.chapter = "home"
+	Game.checkpoint = "c4_start"
+	Game.save_game()
+	Game.go_to(Game.chapter_scene("home"), 1.0)

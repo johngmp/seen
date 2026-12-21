@@ -86,12 +86,32 @@ SUBWAY2_AMBIENTCG = [
     "ChewingGum001", "ChewingGum002", "GraffitiSet001",
 ]
 
+# Chapter 4: Nora's flat at 31 Marlowe Court.
+HOME_MODELS = {
+    "sofa_02": "1k", "sofa_03": "1k", "mid_century_lounge_chair": "1k", "Ottoman_01": "1k",
+    "modern_coffee_table_01": "1k", "side_table_01": "1k", "side_table_tall_01": "1k",
+    "painted_wooden_nightstand": "1k", "ClassicNightstand_01": "1k", "alarm_clock_01": "1k",
+    "throw_pillows_01": "1k", "wooden_display_shelves_01": "1k", "decorative_book_set_01": "1k",
+    "book_encyclopedia_set_01": "1k", "ceramic_vase_01": "1k", "ceramic_vase_03": "1k",
+    "anthurium_botany_01": "1k", "calathea_orbifolia_01": "1k", "pachira_aquatica_01": "1k",
+    "tea_set_01": "1k", "wooden_cutting_board": "1k", "wooden_bowl_01": "1k", "food_apple_01": "1k",
+    "lemon": "1k", "standing_picture_frame_02": "1k", "hanging_picture_frame_03": "1k",
+    "wicker_basket_01": "1k", "rubber_duck_toy": "1k", "round_wooden_table_01": "1k",
+    "rubber_boots": "1k", "old_bed_frame": "1k", "Television_01": "1k", "electric_stove": "1k",
+}
+HOME_TEXTURES = [
+    "herringbone_parquet", "tiled_floor_001", "square_tiled_wall", "plastered_wall_04",
+    "kitchen_wood", "wood_table_001", "marble_01", "rough_linen", "cotton_jersey", "wool_boucle",
+    "terry_cloth", "quatrefoil_jacquard_fabric", "velour_velvet", "decrepit_wallpaper",
+]
+
 LISTS = {
     "office": (OFFICE_MODELS, OFFICE_TEXTURES, OFFICE_HDRIS, OFFICE_AMBIENTCG),
     "street": (STREET_MODELS, STREET_TEXTURES, [], []),
     "detail": (DETAIL_MODELS, [], [], []),
     "subway": (SUBWAY_MODELS, SUBWAY_TEXTURES, [], [], "1k"),
     "subway2": (SUBWAY2_MODELS, [], [], SUBWAY2_AMBIENTCG, "1k"),
+    "home": (HOME_MODELS, HOME_TEXTURES, [], [], "2k"),
 }
 
 

@@ -202,14 +202,22 @@ static func prop(parent: Node3D, slug: String, pos: Vector3, rot_y := 0.0, scale
 	if variant != "":
 		var keep_only := variant.begins_with("!")
 		var sub := variant.trim_prefix("!")
+		# A trailing "$" matches names that end with the text (picks one item from a showcase set)
+		# and re-centres on z too.
+		var suffix := sub.ends_with("$")
+		if suffix:
+			sub = sub.trim_suffix("$")
 		for c in n.get_children():
-			if (sub in String(c.name)) != keep_only:
+			var hit := String(c.name).ends_with(sub) if suffix else (sub in String(c.name))
+			if hit != keep_only:
 				n.remove_child(c)
 				c.free()
-		var cx := local_aabb(n).get_center().x
+		var ctr := local_aabb(n).get_center()
 		for c in n.get_children():
 			if c is Node3D:
-				c.position.x -= cx
+				c.position.x -= ctr.x
+				if suffix:
+					c.position.z -= ctr.z
 	if collide:
 		var aabb := local_aabb(n)
 		if aabb.size.length() > 0.01:

@@ -694,13 +694,141 @@ def subway():
     turnstile()
     turnstile_deny()
 
+
+# ---------- Chapter 4: home ----------
+def _ring(tt, start, freqs, decay, amp=1.0):
+    # A struck metal object: a few inharmonic partials from `start`.
+    k = np.clip(tt - start, 0, None)
+    on = tt >= start
+    return sum(np.sin(2 * np.pi * f * k) * np.exp(-k * decay * (1 + i * 0.4)) for i, f in enumerate(freqs)) * on * amp
+
+
+def fuse_thunk():
+    # The power dies: a heavy breaker clunk, then the fridge/mains hum sagging away to nothing.
+    tt = t(2.6)
+    ct = tt
+    clunk = (np.sin(2 * np.pi * 75 * ct) * 1.4 + lowpass_fast(rng.standard_normal(len(tt)), 2500) * 0.8) * np.exp(-ct * 28)
+    click = bandpass_fast(rng.standard_normal(len(tt)), 2000, 9000) * np.exp(-tt * 300) * 0.8
+    f = 50 * (1 - 0.55 * np.clip(tt / 2.2, 0, 1))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    hum = (np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.25 * np.sin(3 * ph)) * 0.35 * np.clip(1 - tt / 2.3, 0, 1) ** 1.5
+    write("fuse_thunk", reverb(clunk + click + hum, 0.6, 0.2)[: len(tt)])
+
+
+def kettle_tick():
+    # A kettle cooling: small dry metallic ticks, irregular.
+    tt = t(4.0)
+    x = np.zeros_like(tt)
+    for p in np.sort(rng.uniform(0.05, 3.6, 9)):
+        x += _ring(tt, p, [rng.uniform(3000, 4800), rng.uniform(6200, 7900)], 260, rng.uniform(0.3, 1.0))
+    write("kettle_tick", x)
+
+
+def shower_drip():
+    # Slow drips into a wet tub, with the bathroom's short reverb. Loops.
+    sec = 9.0
+    tt = t(sec)
+    x = np.zeros_like(tt)
+    for p in np.sort(rng.uniform(0.1, sec - 0.6, 14)):
+        k = np.clip(tt - p, 0, None)
+        f = rng.uniform(900, 1600) * (1 + 0.8 * np.exp(-k * 40))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        x += np.sin(ph) * np.exp(-k * 55) * (tt >= p) * rng.uniform(0.4, 1.0)
+    write("shower_drip", loopable(reverb(x, 0.9, 0.35)[: len(tt)], 0.3))
+
+
+def _babble(tt, f0, rate, seed_shift):
+    syl = np.clip(np.sin(2 * np.pi * rate * tt + 2.4 * np.sin(2 * np.pi * (0.5 + seed_shift) * tt)), 0, 1) ** 0.7
+    f = f0 * (1 + 0.18 * np.sin(2 * np.pi * (0.8 + seed_shift) * tt) + 0.06 * np.sin(2 * np.pi * 5.1 * tt))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    v = sum(np.sin(k * ph) / k for k in range(1, 14))
+    return bandpass_fast(v * syl, 250, 3000)
+
+
+def tv_murmur():
+    # A television heard through a flat door: two voices taking turns, a studio laugh, all muffled.
+    sec = 14.0
+    tt = t(sec)
+    turn = (np.sin(2 * np.pi * tt / 7.0) > 0).astype(float)
+    turn = lowpass_fast(turn, 3)
+    a = _babble(tt, 120, 3.1, 0.13) * turn
+    b = _babble(tt, 205, 3.7, 0.29) * (1 - turn)
+    laugh_env = np.exp(-((tt - 9.6) / 0.6) ** 2)
+    laugh = bandpass_fast(rng.standard_normal(len(tt)), 300, 2500) * laugh_env * (0.6 + 0.4 * np.sin(2 * np.pi * 7 * tt))
+    x = lowpass_fast(a + b + laugh * 0.8, 650) + lowpass_fast(rng.standard_normal(len(tt)), 200) * 0.05
+    write("tv_murmur", loopable(x, 0.6))
+
+
+def police_radio():
+    # Squelch, a clipped dispatcher voice you can't make out, squelch.
+    tt = t(2.6)
+    sq = bandpass_fast(rng.standard_normal(len(tt)), 1500, 6000)
+    squelch = sq * ((tt < 0.12) | ((tt > 2.35) & (tt < 2.5))) * 0.8
+    voice = _babble(tt, 150, 4.2, 0.41) * ((tt > 0.15) & (tt < 2.3))
+    hiss = bandpass_fast(rng.standard_normal(len(tt)), 800, 4000) * 0.15 * ((tt > 0.12) & (tt < 2.35))
+    x = np.clip((voice * 1.4 + hiss) * 3.0, -1, 1) + squelch
+    write("police_radio", bandpass_fast(x, 300, 3200))
+
+
+def door_chain():
+    # A door chain slid out of its track and dropped: a short scrape, then the links clinking.
+    tt = t(1.1)
+    scrape = bandpass_fast(rng.standard_normal(len(tt)), 2500, 7000) * np.exp(-((tt - 0.18) / 0.12) ** 2) * 0.6
+    x = scrape.copy()
+    for p in np.sort(rng.uniform(0.3, 0.75, 10)):
+        x += _ring(tt, p, [rng.uniform(2800, 5200)], 90, rng.uniform(0.3, 0.9))
+    write("door_chain", x)
+
+
+def deadbolt():
+    # A heavy deadbolt turned: a click of the thumb-turn, the bolt sliding, a solid clack.
+    tt = t(0.7)
+    click = bandpass_fast(rng.standard_normal(len(tt)), 2000, 8000) * np.exp(-tt * 200) * 0.6
+    slide = lowpass_fast(rng.standard_normal(len(tt)), 1800) * np.exp(-((tt - 0.2) / 0.07) ** 2) * 0.5
+    clack = _ring(tt, 0.32, [420, 1130, 2650], 45, 1.2) + lowpass_fast(rng.standard_normal(len(tt)), 3000) * np.exp(-np.clip(tt - 0.32, 0, None) * 80) * (tt > 0.32)
+    write("deadbolt", click + slide + clack)
+
+
+def sliding_door():
+    # A stiff balcony door dragged along a gritty track: stick-slip judder, then it frees and bumps.
+    tt = t(2.2)
+    judder = (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * (14 + 6 * np.sin(2 * np.pi * 0.9 * tt)) * tt)))
+    grit = lowpass_fast(rng.standard_normal(len(tt)), 1400) * judder
+    body = np.exp(-((tt - 0.9) / 0.6) ** 2)
+    thud_t = np.clip(tt - 1.75, 0, None)
+    thud = (np.sin(2 * np.pi * 85 * thud_t) * 1.3 + lowpass_fast(rng.standard_normal(len(tt)), 900) * 0.6) * np.exp(-thud_t * 18) * (tt > 1.75)
+    write("sliding_door", reverb(grit * body + thud, 0.4, 0.15)[: len(tt)])
+
+
+def fire_escape_step():
+    # A foot on an iron fire-escape grate: a dull clang that rings a little.
+    tt = t(0.8)
+    hit = lowpass_fast(rng.standard_normal(len(tt)), 2500) * np.exp(-tt * 60) * 0.8
+    ring = _ring(tt, 0.0, [187, 433, 811, 1370], 14, 0.6)
+    write("fire_escape_step", reverb(hit + ring, 0.8, 0.25)[: len(tt)])
+
+
+def home():
+    fuse_thunk()
+    kettle_tick()
+    shower_drip()
+    tv_murmur()
+    police_radio()
+    door_chain()
+    deadbolt()
+    sliding_door()
+    fire_escape_step()
+
 if __name__ == "__main__":
     import sys
     if "street" in sys.argv[1:]:
         street()
     elif "subway" in sys.argv[1:]:
         subway()
+    elif "home" in sys.argv[1:]:
+        home()
     else:
         main()
         street()
         subway()
+        home()

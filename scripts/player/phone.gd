@@ -535,6 +535,18 @@ func set_last_status(id: String, status: String) -> void:
 		open_thread(id)
 
 
+## Show a status line under the latest received message (Chapter 4 epilogue: "See you soon." → Seen).
+func set_received_status(id: String, status: String) -> void:
+	var msgs: Array = threads[id].messages
+	for i in range(msgs.size() - 1, -1, -1):
+		if not msgs[i].me:
+			msgs[i].status = status
+			msgs[i]["show_status"] = true
+			break
+	if id == current_thread:
+		open_thread(id)
+
+
 ## Offer a reply; the player sends it by pressing E / left click with the phone up.
 func offer_reply(id: String, text: String) -> void:
 	_pending_reply[id] = text
@@ -573,9 +585,9 @@ func _show_typing(on: bool) -> void:
 
 func _add_bubble(m: Dictionary) -> void:
 	_bubbles.add_child(_bubble_box(m.me, m.text, m.image))
-	if m.me and m.status != "":
+	if m.status != "" and (m.me or m.get("show_status", false)):
 		var s := _lbl(m.status, 26, Hud.font_regular, Color(1, 1, 1, 0.55))
-		s.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		s.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if m.me else HORIZONTAL_ALIGNMENT_LEFT
 		s.custom_minimum_size = Vector2(UI_SIZE.x - 40, 0)
 		_bubbles.add_child(s)
 
