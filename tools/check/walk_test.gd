@@ -554,6 +554,13 @@ func _use_at(i: Interactable, label: String, report := true, opts := {}) -> bool
 			o3["retry"] = retry + 1
 			return await _use_at(i, label, report, o3)
 		return false
+	if not used[0] and _alive() and is_instance_valid(i) and i.enabled and retry < 1 and level.get("_unlock_dropped") == true:
+		# Chapter 4: she drops her keys halfway through the first unlock (the scare pass). Hold again.
+		say("she dropped her keys: hold again")
+		await sec(1.5)
+		var o4 := opts.duplicate()
+		o4["retry"] = retry + 1
+		return await _use_at(i, label, report, o4)
 	if not used[0] and report:
 		fail("USE %s: pressed E but it did not fire" % label)
 	_used_ok[label] = used[0]
@@ -1055,7 +1062,7 @@ func _home() -> void:
 		await lower_phone()
 		await until(func(): return L.wave == 2, 60.0, "wave 2")
 		var corner := Vector3(10.2, F + 0.05, -7.2)
-		var centre := {"kettle": Vector3(2.6, F, -2.2), "mugs": Vector3(2.6, F, -2.2), "bath": Vector3(1.8, F, -6.6), "fridge": Vector3(2.6, F, -2.2), "smoke": Vector3(3.2, F, -1.6)}
+		var centre := {"kettle": Vector3(2.6, F, -2.2), "mugs": Vector3(2.6, F, -2.2), "bath": Vector3(1.8, F, -6.6), "fridge": Vector3(2.6, F, -2.2), "smoke": Vector3(3.2, F, -1.6), "toilet": Vector3(2.0, F, -5.8), "bed": Vector3(8.2, F, -2.4)}
 		while _alive() and L.wave == 2 and L._detail_i < L.DETAIL_ORDER.size():
 			var id: String = L.DETAIL_ORDER[L._detail_i]
 			if id == "laptop":

@@ -172,8 +172,7 @@ func _subway() -> void:
 	ok(sl != null and is_instance_valid(sl), "sleeper is on the train")
 	var sk := sl.skeleton
 	var hb := sk.find_bone("Head")
-	var att: Node3D = sk.find_children("*", "BoneAttachment3D", false, false)[0]
-	var up := att.global_basis.y.normalized()
+	var up := (sk.global_basis * sk.get_bone_global_pose(hb).basis).y.normalized()
 	var fw := (sk.global_basis * sk.get_bone_global_pose(hb).basis).z.normalized()
 	print("SCARE sleeper head up=%s fwd=%s mods=%s" % [up, fw, sk.get_children().map(func(c: Node) -> String: return c.get_class())])
 	ok(up.angle_to(Vector3.UP) > deg_to_rad(20.0), "sleeper's head lolls (%.0f deg)" % rad_to_deg(up.angle_to(Vector3.UP)))
