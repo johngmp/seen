@@ -819,16 +819,233 @@ def home():
     sliding_door()
     fire_escape_step()
 
+
+# ---------- Chapter 4: the scare pass ----------
+# A separate generator (its own seed) so adding these never changes the sounds above.
+_srng = np.random.default_rng(4404)
+
+
+def bare_steps():
+    # His bare feet on the oak floor: a soft heel thud, the pad, and a tacky peel as the sole lifts.
+    for i in range(6):
+        tt = t(0.5)
+        thud = np.sin(2 * np.pi * _srng.uniform(52, 70) * tt) * np.exp(-tt * 26)
+        pad = lowpass_fast(_srng.standard_normal(len(tt)), _srng.uniform(320, 480)) * np.exp(-tt * 34) * 0.9
+        p0 = _srng.uniform(0.09, 0.14)
+        k = np.clip(tt - p0, 0, None)
+        clicks = (_srng.random(len(tt)) < 0.035).astype(float) * _srng.uniform(0.4, 1.0, len(tt))
+        peel_env = np.clip(k / 0.025, 0, 1) * np.exp(-k * 38) * (tt >= p0)
+        peel = bandpass_fast(clicks + _srng.standard_normal(len(tt)) * 0.15, 1400, 5500) * peel_env * 0.55
+        wood = _ring(tt, 0.0, [_srng.uniform(210, 250), _srng.uniform(390, 430)], 30, 0.12)
+        x = thud * 0.8 + pad + peel + wood
+        write(f"bare_step_{i}", reverb(x, 0.4, 0.14)[: len(tt)])
+
+
+def breath_slow():
+    # Slow, calm breathing through the nose, right behind you: a long inhale, a held beat, out.
+    sec = 4.4
+    tt = t(sec)
+    n = _srng.standard_normal(len(tt))
+    inh = np.clip(np.sin(np.pi * np.clip(tt / 1.6, 0, 1)), 0, 1) ** 2 * (tt < 1.6)
+    exh_t = np.clip((tt - 2.0) / 2.0, 0, 1)
+    exh = np.clip(np.sin(np.pi * exh_t), 0, 1) ** 1.6 * ((tt > 2.0) & (tt < 4.0))
+    x = bandpass_fast(n, 600, 2600) * inh * 0.55 + bandpass_fast(n, 260, 1500) * exh * 0.9
+    x += lowpass_fast(n, 180) * exh * 0.25
+    write("breath_slow", x)
+
+
+def keys_drop():
+    # A bunch of keys hitting a carpeted corridor floor: a jangle, a small bounce, a dull pat.
+    tt = t(1.0)
+    x = np.zeros_like(tt)
+    for p in np.sort(_srng.uniform(0.0, 0.07, 9)):
+        x += _ring(tt, p, [_srng.uniform(2400, 4200), _srng.uniform(5200, 7600)], 70, _srng.uniform(0.3, 0.9))
+    for p in np.sort(_srng.uniform(0.15, 0.22, 4)):
+        x += _ring(tt, p, [_srng.uniform(2600, 4600)], 90, _srng.uniform(0.15, 0.4))
+    pat = lowpass_fast(_srng.standard_normal(len(tt)), 700) * np.exp(-tt * 40) * 1.2
+    write("keys_drop", reverb(x + pat, 0.6, 0.2)[: len(tt)])
+
+
+def door_knock():
+    # Three unhurried knocks on a solid front door, heard from inside the flat.
+    tt = t(1.6)
+    x = np.zeros_like(tt)
+    for p in [0.0, 0.34, 0.68]:
+        k = np.clip(tt - p, 0, None)
+        on = tt >= p
+        x += lowpass_fast(_srng.standard_normal(len(tt)), 1800) * np.exp(-k * 70) * on * 0.9
+        x += (np.sin(2 * np.pi * 118 * k) + 0.6 * np.sin(2 * np.pi * 236 * k + 0.4)) * np.exp(-k * 28) * on
+    write("door_knock", lowpass_fast(reverb(x, 0.5, 0.22)[: len(tt)], 2600))
+
+
+def peephole_slide():
+    # The little brass cover of a door viewer slid aside.
+    tt = t(0.32)
+    scrape = bandpass_fast(_srng.standard_normal(len(tt)), 3000, 8000) * np.exp(-((tt - 0.08) / 0.05) ** 2) * 0.5
+    write("peephole_slide", scrape + _ring(tt, 0.14, [4300, 7100], 120, 0.4))
+
+
+def bolt_slip():
+    # A deadbolt that wasn't turned far enough sliding back into the door: a scrape and a soft clack.
+    tt = t(0.45)
+    slide = lowpass_fast(_srng.standard_normal(len(tt)), 1600) * np.exp(-((tt - 0.06) / 0.04) ** 2) * 0.6
+    write("bolt_slip", slide + _ring(tt, 0.13, [560, 1420, 2900], 55, 0.9))
+
+
+def fridge_beep():
+    # A fridge left ajar complaining: two soft high beeps.
+    tt = t(0.6)
+    x = np.zeros_like(tt)
+    for p in [0.0, 0.2]:
+        k = np.clip(tt - p, 0, None)
+        e = np.clip(k / 0.004, 0, 1) * np.clip((0.09 - k) / 0.01, 0, 1) * (tt >= p)
+        x += np.sin(2 * np.pi * 2730 * k) * e
+    write("fridge_beep", x)
+
+
+def tv_on():
+    # A television switching itself on: a relay click, a low thump, a burst of static settling into hum.
+    tt = t(1.8)
+    click = bandpass_fast(_srng.standard_normal(len(tt)), 1800, 7000) * np.exp(-tt * 220) * 0.7
+    thump = np.sin(2 * np.pi * 58 * tt) * np.exp(-tt * 7) * 0.7
+    stat = bandpass_fast(_srng.standard_normal(len(tt)), 900, 7000) * np.clip((tt - 0.06) / 0.03, 0, 1) * np.exp(-np.clip(tt - 0.1, 0, None) * 4.5) * 0.45
+    hum = (np.sin(2 * np.pi * 100 * tt) + 0.4 * np.sin(2 * np.pi * 200 * tt)) * 0.06 * np.clip(tt / 0.3, 0, 1)
+    write("tv_on", click + thump + stat + hum)
+
+
+def tv_off():
+    # ...and off again: a click and a small pop as the picture collapses.
+    tt = t(0.6)
+    click = bandpass_fast(_srng.standard_normal(len(tt)), 1800, 7000) * np.exp(-tt * 220) * 0.7
+    pop = np.sin(2 * np.pi * 80 * tt) * np.exp(-tt * 20) * 0.6
+    stat = bandpass_fast(_srng.standard_normal(len(tt)), 1500, 8000) * np.exp(-tt * 30) * 0.3
+    write("tv_off", click + pop + stat)
+
+
+def scare_home():
+    bare_steps()
+    breath_slow()
+    keys_drop()
+    door_knock()
+    peephole_slide()
+    bolt_slip()
+    fridge_beep()
+    tv_on()
+    tv_off()
+
+
+# ---------- Scare pass (docs/SCARE-PASS.md) ----------
+# Its own random stream, so running this section never changes the sounds above.
+srng = np.random.default_rng(1309)
+
+
+def unknown_alert():
+    # His alert (item 2): the same soft two-note shape as msg_in, but lower, each note doubled
+    # a few hertz apart so it beats, the second note sagging flat as it rings. Slightly wrong.
+    sec = 1.6
+    tt = t(sec)
+    x = np.zeros_like(tt)
+    for start, f0, sag in ((0.0, 932.3, 0.0), (0.2, 1174.7 * 0.968, 0.018)):
+        k = np.clip(tt - start, 0, None)
+        on = (tt >= start).astype(float)
+        f = f0 * (1 - sag * np.clip(k / 0.9, 0, 1))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        attack = np.clip(k / 0.012, 0, 1)
+        tone = (np.sin(ph) + 0.8 * np.sin(ph * 1.0065) + 0.18 * np.sin(ph * 2.003)) * np.exp(-k * 4.2)
+        x += tone * attack * on
+    x = lowpass_fast(x, 4200)
+    write("unknown_alert", reverb(x, 1.4, 0.3)[: int(SR * 2.4)])
+
+
+def _breath_cycle(n_in, n_out, lo_in, hi_in, lo_out, hi_out, amp_in, amp_out, shake=0.0):
+    # One breath: an airy inhale and a lower, softer exhale (band-limited noise, shaped).
+    ni, no = int(n_in * SR), int(n_out * SR)
+    inh = bandpass_fast(srng.standard_normal(ni), lo_in, hi_in)
+    ei = np.sin(np.linspace(0, np.pi, ni)) ** 1.5
+    exh = bandpass_fast(srng.standard_normal(no), lo_out, hi_out)
+    eo = np.sin(np.linspace(0, np.pi, no)) ** 2.2 * np.exp(-np.linspace(0, 1.2, no))
+    if shake > 0:
+        # A ragged, catching inhale: the breath of someone trying not to make a sound.
+        tr = 1 + shake * np.sign(np.sin(2 * np.pi * srng.uniform(9, 13) * np.arange(ni) / SR))
+        ei = ei * lowpass_fast(tr, 30)
+    return np.concatenate([inh * ei * amp_in, exh * eo * amp_out])
+
+
+def _breath_loop(name, sec, rate, jitter, shake, gap):
+    x = np.zeros(int(SR * sec))
+    pos = 0.0
+    while pos < sec - 0.2:
+        cyc = 1.0 / rate * srng.uniform(1 - jitter, 1 + jitter)
+        n_in = cyc * 0.42
+        n_out = cyc * (0.58 - gap)
+        b = _breath_cycle(n_in, n_out, 900, 3600, 350, 1500, srng.uniform(0.8, 1.0), srng.uniform(0.45, 0.6), shake)
+        st = int(pos * SR)
+        x[st:st + len(b)] += b[: len(x) - st]
+        pos += cyc
+    write(name, loopable(x, 0.4))
+
+
+def breathing():
+    # Her breath with menace (item 6): uneasy (shallow, quick) and panic (fast, ragged).
+    _breath_loop("breath_uneasy", 12.0, 0.42, 0.12, 0.15, 0.08)
+    _breath_loop("breath_panic", 10.0, 0.95, 0.15, 0.35, 0.04)
+
+
+def gasp():
+    # A stumble (item 10): a sharp catch of breath, mouth open.
+    tt = t(0.7)
+    k = np.clip(tt, 0, None)
+    e = np.clip(k / 0.03, 0, 1) * np.exp(-np.clip(k - 0.03, 0, None) * 9)
+    air = bandpass_fast(srng.standard_normal(len(tt)), 700, 4200) * e
+    voice = np.sin(2 * np.pi * (330 + 90 * np.exp(-k * 12)) * k) * e * 0.15
+    write("gasp", air + voice)
+
+
+def stalker_run_steps():
+    # His running feet (item 10): heavier and longer than his walk, a slap with wet grit on top.
+    for i in range(6):
+        tt = t(0.6)
+        thud = np.sin(2 * np.pi * srng.uniform(48, 62) * tt) * np.exp(-tt * 13) * 1.3
+        knock = np.sin(2 * np.pi * srng.uniform(110, 140) * tt) * np.exp(-tt * 30) * 0.5
+        slap = bandpass_fast(srng.standard_normal(len(tt)), 500, 4500) * np.exp(-tt * 34) * 0.9
+        grit = bandpass_fast(srng.standard_normal(len(tt)), 2500, 9000) * np.exp(-((tt - 0.04) ** 2) / 0.0012) * 0.25
+        write(f"step_run_{i}", reverb(thud + knock + slap + grit, 0.9, 0.3)[: len(tt) + int(0.3 * SR)])
+
+
+def lamp_off():
+    # A tunnel lamp dying (item 7): a contactor clunk and the ballast hum sagging away.
+    tt = t(1.4)
+    clunk = (np.sin(2 * np.pi * 85 * tt) * 1.2 + lowpass_fast(srng.standard_normal(len(tt)), 2200) * 0.7) * np.exp(-tt * 32)
+    click = bandpass_fast(srng.standard_normal(len(tt)), 2500, 9000) * np.exp(-tt * 260) * 0.6
+    f = 100 * (1 - 0.35 * np.clip(tt / 1.2, 0, 1))
+    hum = (np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.4 * np.sin(4 * np.pi * np.cumsum(f) / SR)) * np.exp(-tt * 3.0) * 0.25
+    write("lamp_off", reverb(clunk + click + hum, 1.6, 0.35)[: int(SR * 2.4)])
+
+
+def scare():
+    unknown_alert()
+    breathing()
+    gasp()
+    stalker_run_steps()
+    lamp_off()
+
+
 if __name__ == "__main__":
     import sys
     if "street" in sys.argv[1:]:
         street()
     elif "subway" in sys.argv[1:]:
         subway()
+    elif "scare_home" in sys.argv[1:]:
+        scare_home()
     elif "home" in sys.argv[1:]:
         home()
+    elif "scare" in sys.argv[1:]:
+        scare()
     else:
         main()
         street()
         subway()
         home()
+        scare()
+        scare_home()

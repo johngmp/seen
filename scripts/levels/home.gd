@@ -11,6 +11,13 @@ const BED_MID := Vector3(8.0, F + 0.05, -3.0)
 const CLOSET_IN := Vector3(5.8, F + 0.05, -7.0)
 const ELEVATOR := Vector3(-1.0, 1.2, -9.9)
 const LAYER_FLARE := 16 # seen only by the phone camera (the player camera renders 1|2|4)
+const LAYER_COAT := 32 # her hall coat, only while one lightning flash must leave it black (_coat_fake)
+const PEEP_FROM := Vector3(4.4, F + 1.56, -8.62) # just outside 4B's front door, at the peephole
+const COAT_HEAD := Vector3(3.84, F + 1.65, -7.45) # the hood of her long coat on the hall hook
+const TV_CENTER := Vector3(6.25, F + 1.12, -2.3)
+const HALL_CREAK := Vector3(4.4, F + 0.05, -6.3)
+const FRIDGE_FRONT := Vector3(0.4, F + 1.5, -3.88)
+const ROOM_WORDS := {"bed": "bedroom", "living": "living room", "kitchen": "kitchen", "bath": "bathroom", "hall": "hall"}
 
 ## Which rooms each hidden camera sees: [smoke detector, alarm clock, USB charger].
 const CAM_ROOMS := [["living", "hall"], ["bed"], ["living"]]
@@ -57,8 +64,10 @@ var _stairs_done := false
 var _corridor_done := false
 var _inside := false
 
-# Wave 2: the wrong details, in order.
-const DETAIL_ORDER := ["kettle", "mugs", "bath", "fridge", "smoke", "laptop"]
+# Wave 2: the wrong details, in order. Some change in pairs to keep the wave about five minutes:
+# "bath" is the shower, the mirror and a second toothbrush; "bed" is the slept-in bed and her
+# dressing gown folded on the chair.
+const DETAIL_ORDER := ["kettle", "mugs", "bath", "fridge", "toilet", "bed", "smoke", "laptop"]
 var _detail_i := 0
 var _detail_changed := {}
 var _gaze_t := 0.0
@@ -102,6 +111,40 @@ var _pre_hide_pos := Vector3.ZERO
 var _music_db := 0.0
 var _silence_tw: Tween
 var _breath_used := false
+
+# The scare pass (docs/SCARE-PASS.md).
+var _peep_use: Interactable
+var _peep_layer: CanvasLayer
+var _peep_mat: ShaderMaterial
+var _peeping := false
+var _peeked := false
+var _knock_state := ""      # "", "knocked" (the next look is covered), "seen", "missed"
+var _knock_t := -1.0
+var _phantom_t := -1.0
+var _phantom_done := false
+var _look_pt := 0           # which of a detail's points she was looking at when she noticed it
+var _unlock_dropped := false
+var _neighbour_coming := false
+var _bolt_prog: Array[float] = [0.0, 0.0]
+var _bolt_held: Array[bool] = [false, false]
+var _stalk_d := INF         # his distance at the last lightning flash that showed him
+var _stalk_t := -100.0
+var _last_flash_t := -100.0
+var _coat_state := ""       # "", "fake" (a flash showed a man), "real" (the next showed the coat), "gone"
+var _coat_t := 0.0
+var _coat_gone_seen := false
+var _tv_done := false
+var _quiet_t := 0.0         # seconds since anything happened (for the unscripted moments)
+var _quiet_need := 60.0
+var _moments := {}
+var _walk_t := 0.0
+var _fridge_use: Interactable
+var _fridge_open_t := -1.0
+var _fridge_beep_t := 0.0
+var _step_acc := 0.0
+var _step_i := 0
+var _breath_cd := 0.0
+var _finding := false
 
 
 # ================================================================ start
@@ -209,6 +252,13 @@ func _extras() -> void:
 	_hidden_cam_spot.active = false
 	_folder_spot = EvidenceSpot.create(self, "nora_folder", laptop_screen.global_position, 1.8)
 	_folder_spot.active = false
+	# The peephole, on the inside of 4B's door, and the fridge when it has been left ajar.
+	_peep_use = Interactable.create(door_4b.body, Vector3(0.12, 0.12, 0.06), Vector3(0.45, 1.56, 0.075), "Look through the peephole")
+	_peep_use.enabled = false
+	_fridge_use = Interactable.create(self, Vector3(0.75, 0.7, 0.4), Vector3(0.4, F + 1.5, -3.72), "Close the fridge")
+	_fridge_use.enabled = false
+	player.cam.cull_mask |= LAYER_COAT
+	phone.phone_cam.cull_mask |= LAYER_COAT
 
 
 func _flare_texture() -> Texture2D:
@@ -234,6 +284,9 @@ func _wire() -> void:
 			Audio.play_at("keys_01", door_4b.global_position + Vector3(0, 1.0, 0), -6.0)
 			Audio.play_at("door_unlock", door_4b.global_position + Vector3(0, 1.0, 0), -8.0))
 	door_4b.opened.connect(_on_front_door_opened)
+	door_4b.interact.hold_progress.connect(_on_unlock_hold)
+	_peep_use.used.connect(func(_p): _peephole())
+	_fridge_use.used.connect(func(_p): _close_fridge())
 	keys_use.used.connect(func(_p):
 		keys_use.enabled = false
 		if keys_in_bowl:
@@ -308,6 +361,10 @@ func _restore(cp: String) -> void:
 	stalker.set_hood(true)
 	Audio.stop_all_loops(0.3)
 	Game.flags.erase("ending")
+	_peep_use.enabled = cp in ["c4_home", "c4_wrong", "c4_hunt"]
+	door_4b.interact.hold_time = 0.0
+	if cp in ["c4_wrong", "c4_hunt"]:
+		_knock_state = "missed"
 	match cp:
 		"c4_start":
 			_clock(23, 31)
@@ -414,13 +471,30 @@ func _chain(on: bool) -> void:
 
 ## Every wrong detail in its changed state (checkpoint restores after wave 2).
 func _all_details_shown() -> void:
-	mugs.visible = true
-	mirror_fog.visible = true
-	shower_wet.visible = true
-	set_fridge_photo(true)
 	for k in DETAIL_ORDER:
+		_show_detail(k)
 		_detail_changed[k] = true
 	_detail_i = DETAIL_ORDER.size()
+
+
+## A wrong detail in its changed state (no sound).
+func _show_detail(id: String) -> void:
+	match id:
+		"mugs":
+			mugs.visible = true
+		"bath":
+			mirror_fog.visible = true
+			shower_wet.visible = true
+			toothbrush2.visible = true
+		"fridge":
+			set_fridge_photo(true)
+		"toilet":
+			set_toilet_seat(true)
+		"bed":
+			bed_made.visible = false
+			bed_slept.visible = true
+			gown_hook.visible = false
+			gown_chair.visible = true
 
 
 func _blackout_state() -> void:
@@ -438,6 +512,7 @@ func _blackout_state() -> void:
 		c.visible = true
 	for u in lamp_uses:
 		u.enabled = false
+	_shut_fridge_now()
 	keys_use.enabled = false
 	coat_use.enabled = false
 	laptop_use.enabled = false
@@ -484,6 +559,9 @@ func _wave1_outside() -> void:
 			door_4b.locked = false
 			door_4b.interact.enabled = true
 			door_4b.interact.prompt = "Unlock your door"
+			door_4b.interact.hold_time = 2.6 # her hands aren't steady
+		if _corridor_done and not _neighbour_coming and p.distance_to(APT_ENTRY) < 3.5:
+			_neighbour_up()
 		if door_4b.is_open and room_of(p) == "hall":
 			_inside = true
 	if not is_inside_tree():
@@ -501,6 +579,74 @@ func _neighbour_below() -> void:
 		await wait(0.55)
 	await wait(0.6)
 	whisper("Just a neighbour.", 2.0)
+
+
+## The same footsteps again, closer: coming up the stairs below her while she fights the lock.
+func _neighbour_up() -> void:
+	_neighbour_coming = true
+	await wait(0.8)
+	Hud.caption("footsteps on the stairs below, coming up", 3.0)
+	for i in 12:
+		if not is_inside_tree() or _inside:
+			return
+		var flight := int(i / 6.0)
+		var x := -8.0 + flight * 2.0 + (i % 2) * 0.5
+		var z := -11.0 - (i % 6) * 0.35 if flight == 0 else -12.75 + (i % 6) * 0.35
+		Audio.step("hard", Vector3(x, 4.6 + i * 0.25, z), lerpf(-15.0, -6.0, i / 11.0))
+		await wait(0.62)
+
+
+## Her keys slip out of her hand: they hit the floor, she ducks for them, and starts again.
+func _on_unlock_hold(f: float) -> void:
+	if wave == 1 and not _inside and not _unlock_dropped and f >= 0.55:
+		_drop_keys()
+
+
+func _drop_keys() -> void:
+	_unlock_dropped = true
+	door_4b.interact.enabled = false
+	var fwd := -player.global_basis.z
+	fwd.y = 0.0
+	var at := player.global_position + fwd.normalized() * 0.35 + Vector3(0, 0.05, 0)
+	Audio.play_at("keys_drop", at, -2.0, 0.03, 14.0)
+	Hud.caption("keys hit the floor", 2.0)
+	_log("she drops her keys")
+	_dip_camera()
+	await wait(0.7)
+	whisper("Come on. Come on...", 1.8)
+	await wait(0.8)
+	Audio.play_at("keys_01", at + Vector3(0, 0.9, 0), -8.0)
+	if is_inside_tree() and not _inside and not door_4b.is_open:
+		door_4b.interact.enabled = true
+
+
+## A short duck of the head (picking something up). Smaller with camera shake off.
+func _dip_camera() -> void:
+	var down := 0.3 if Game.settings.camera_shake else 0.12
+	var p0 := player.pitch
+	player.eye_override = 1.05 if Game.settings.camera_shake else 1.35
+	var tw := create_tween()
+	tw.tween_property(player, "pitch", p0 - down, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.35)
+	tw.tween_callback(func(): player.eye_override = -1.0)
+	tw.tween_property(player, "pitch", p0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## Inside, chained: the footsteps reach her floor and go into 4C. Mr. Lindqvist, home late too.
+func _neighbour_arrives() -> void:
+	await wait(3.0)
+	for i in 9:
+		if not is_inside_tree() or wave != 1:
+			return
+		Audio.step("carpet", Vector3(-4.2 + i * 0.95, F + 0.05, -9.35), -9.0)
+		await wait(0.58)
+	var d4c := door_4c.global_position + Vector3(0.45, 1.1, 0.25)
+	Audio.play_at("keys_03", d4c, -10.0)
+	await wait(1.1)
+	Audio.play_at("door_close_02", d4c, -8.0, 0.05, 30.0)
+	Hud.caption("a door closes across the corridor", 2.5)
+	await wait(1.4)
+	whisper("Mr. Lindqvist. Just Mr. Lindqvist.", 2.6)
 
 
 ## Inside 4B: door shut, both locks, the chain. Warm light and, for the first time, warm music.
@@ -525,12 +671,16 @@ func _lock_up() -> void:
 	if door_4b.is_open:
 		door_4b.set_open_instant(false)
 	door_4b.interact.prompt = "Open"
+	door_4b.interact.hold_time = 0.0
 	door_4b.interact.enabled = true
 	Audio.stop_loop("tv4c", 0.6)
 	_inside_ambience()
 	await wait(0.8)
 	player.frozen = false
 	gameplay = true
+	_peep_use.enabled = true
+	if _neighbour_coming:
+		_neighbour_arrives()
 
 
 func _wave1_inside() -> void:
@@ -749,9 +899,13 @@ func _detail_pos(id: String) -> Array:
 		"mugs":
 			return [mugs.global_position]
 		"bath":
-			return [mirror_fog.global_position, shower_wet.global_position + Vector3(0, 0.6, 0)]
+			return [mirror_fog.global_position, shower_wet.global_position + Vector3(0, 0.6, 0), Vector3(3.12, F + 1.0, -8.24)]
 		"fridge":
 			return [fridge_photo.global_position]
+		"toilet":
+			return [Vector3(0.36, F + 0.56, -6.0)]
+		"bed":
+			return [Vector3(9.8, F + 0.73, -3.98), gown_chair.global_position + Vector3(0, 0.08, 0)]
 		"smoke":
 			var lens: Vector3 = CAM_LENS[0]
 			return [lens]
@@ -776,6 +930,7 @@ func _wave2() -> void:
 		if _overlay_open:
 			continue
 		_wave2_tick(get_physics_process_delta_time())
+		_tick_moments(get_physics_process_delta_time())
 		if _laptop_done and not wardrobe_use.enabled:
 			await _the_meow()
 			if not is_inside_tree():
@@ -784,6 +939,15 @@ func _wave2() -> void:
 
 
 func _wave2_tick(delta: float) -> void:
+	# The knock at the door, and his alert with no message: each once, between the details.
+	if _knock_t > 0.0 and not _peeping:
+		_knock_t -= delta
+		if _knock_t <= 0.0:
+			_knock()
+	if _phantom_t > 0.0 and not _peeping and not _phantom_done:
+		_phantom_t -= delta
+		if _phantom_t <= 0.0:
+			_phantom_alert()
 	if _detail_i >= DETAIL_ORDER.size():
 		return
 	var id: String = DETAIL_ORDER[_detail_i]
@@ -806,8 +970,12 @@ func _wave2_tick(delta: float) -> void:
 	var dmax := 4.6 if id == "smoke" else 2.8
 	var amax := 22.0 if id == "smoke" else 30.0
 	var looking := false
-	for p in _detail_pos(id):
+	var pts := _detail_pos(id)
+	for k in pts.size():
+		var p: Vector3 = pts[k]
 		if player.global_position.distance_to(p) <= dmax + 1.0 and _cam_sees(p, amax, dmax + 1.6):
+			if not looking:
+				_look_pt = k
 			looking = true
 	_gaze_t = _gaze_t + delta if looking else 0.0
 	if id == "laptop":
@@ -838,6 +1006,10 @@ func _detail_hint(id: String) -> String:
 			return "The bathroom. Water dripping."
 		"fridge":
 			return "The photo on the fridge."
+		"toilet":
+			return "The bathroom again. The toilet."
+		"bed":
+			return "Your bed. And the chair by the desk."
 		"smoke":
 			return "A red light on the living room ceiling."
 	return ""
@@ -846,16 +1018,12 @@ func _detail_hint(id: String) -> String:
 func _change_detail(id: String) -> void:
 	_detail_changed[id] = true
 	_log("detail changed: " + id)
+	_show_detail(id)
 	match id:
 		"mugs":
-			mugs.visible = true
 			Audio.play_at("glass_01", mugs.global_position, -22.0, 0.05, 8.0)
 		"bath":
-			mirror_fog.visible = true
-			shower_wet.visible = true
 			Audio.loop_at("drip", "shower_drip", shower_wet.global_position + Vector3(0, 1.0, 0), -14.0, 7.0)
-		"fridge":
-			set_fridge_photo(true)
 		"smoke":
 			_hidden_cam_spot.active = true
 			_flares[0].visible = true
@@ -865,6 +1033,7 @@ func _change_detail(id: String) -> void:
 
 func _notice(id: String) -> void:
 	_log("noticed: " + id)
+	_event()
 	_gaze_t = 0.0
 	_detail_t = 0.0
 	_hinted = false
@@ -884,10 +1053,27 @@ func _notice(id: String) -> void:
 			whisper("Someone's had a shower. Here.", 2.8)
 			await wait(3.0)
 			whisper("There's a heart drawn on the mirror.", 2.8)
+			await wait(3.0)
+			whisper("Two toothbrushes. One of them isn't mine.", 3.0)
+			if not _phantom_done:
+				_phantom_t = randf_range(14.0, 22.0)
 		"fridge":
 			whisper("Jess...", 1.8)
 			await wait(2.0)
 			whisper("Someone scratched her face out.", 2.8)
+			if _knock_state == "":
+				_knock_t = 9.0
+		"toilet":
+			whisper("The seat's up.", 2.0)
+			await wait(2.2)
+			whisper("I never leave it up. Never.", 2.6)
+		"bed":
+			var bed := [["Someone's been lying in my bed.", 2.8], ["On my side. There's a dent in my pillow.", 3.0]]
+			var gown := [["My dressing gown. Folded, on the chair.", 3.0], ["It was on the hook.", 2.2]]
+			var lines: Array = gown + bed if _look_pt == 1 else bed + gown
+			for l in lines:
+				whisper(str(l[0]), float(l[1]))
+				await wait(float(l[1]) + 0.2)
 		"smoke":
 			whisper("That light's never been there.", 2.6)
 			await wait(2.8)
@@ -1062,6 +1248,8 @@ func _the_meow() -> void:
 # ================================================================ the closet, the blackout
 
 func _closet_and_blackout() -> void:
+	if _knock_state == "knocked":
+		_knock_state = "missed"
 	if not _wardrobe_opened:
 		wardrobe_use.enabled = true
 		var wpos := wardrobe_use.global_position
@@ -1177,6 +1365,7 @@ func _hunt() -> void:
 	Audio.loop("hb_fast", "heartbeat_fast", -60.0, 0.0, "SFX")
 	Audio.loop("near_breath", "breathing_heavy", -60.0, 0.0, "SFX")
 	_music_db = AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music"))
+	stalker.footsteps = false # bare feet: _tick_bare_steps plays his steps from here on
 	await _presence()
 	if not is_inside_tree() or ended:
 		return
@@ -1202,8 +1391,8 @@ func _presence() -> void:
 	hall_closet_door.open(70.0, 1.6)
 	await wait(1.6)
 	var steps := [Vector3(5.6, F, -6.6), Vector3(5.0, F, -6.2), Vector3(4.6, F, -5.6), Vector3(4.6, F, -5.0)]
-	for s in steps:
-		Audio.step("heavy", s, -12.0)
+	for j in steps.size():
+		Audio.play_at("bare_step_%d" % (j % 6), steps[j], -3.0, 0.05, 20.0)
 		await wait(0.85)
 		if not is_inside_tree() or hunt_state != "intro":
 			return
@@ -1211,7 +1400,6 @@ func _presence() -> void:
 	_silence(3.0)
 	await wait(2.0)
 	# A silhouette crosses the bedroom doorway in a lightning flash, then is gone.
-	stalker.footsteps = true
 	stalker.show_at(Vector3(5.3, F, -5.3), Vector3(5.3, F, -2.0), "Walk_Formal")
 	stalker.walk_to(Vector3(5.1, F, -1.6), 1.0, false)
 	var t := 0.0
@@ -1308,6 +1496,8 @@ func _cam_sees(p: Vector3, max_angle := 40.0, max_d := 30.0) -> bool:
 func _frame() -> void:
 	if is_inside_tree() and rain and rain.emitting:
 		rain_follow()
+	if is_inside_tree() and is_instance_valid(stalker):
+		_tick_bare_steps(get_process_delta_time())
 
 
 func _tick() -> void:
@@ -1323,6 +1513,13 @@ func _tick() -> void:
 	_tick_atmos(delta)
 	_tick_flashlight(delta)
 	_tick_call(delta)
+	_tick_bolts(delta)
+	_tick_coat(delta)
+	_tick_tv()
+	_tick_moments(delta)
+	_tick_his_breath(delta)
+	if not _phantom_done and hunt_time > 35.0 and _quiet_t > 10.0 and not ringing and hunt_state in ["patrol", "pause", "go", "linger"]:
+		_phantom_alert()
 	if stalker.stunned > 0.0 or hunt_state in ["intro", "script", "off"]:
 		return
 	var sees := _he_sees()
@@ -1397,6 +1594,7 @@ func _on_noise(pos: Vector3, radius: float) -> void:
 func _pursue() -> void:
 	if hunt_state != "pursue":
 		_log("he sees her")
+		_event()
 		Audio.stinger(-10.0)
 		player.adrenaline = true
 	hunt_state = "pursue"
@@ -1452,6 +1650,7 @@ func _start_check(spot_id: String, saw: bool) -> void:
 	_check_spot = spot_id
 	_check_saw = saw
 	hunt_state = "check"
+	_event()
 	var spot: Dictionary = hide_spots[spot_id]
 	_log("he checks the %s (%s)" % [spot_id, "saw her" if saw else "passing"])
 	_walk(spot["look"], 1.9 if saw else _walk_speed())
@@ -1553,10 +1752,18 @@ func _maybe_linger_or_patrol() -> void:
 
 
 func _found_hidden() -> void:
-	if ended:
+	if ended or _finding:
 		return
 	hunt_state = "script"
+	_finding = true
 	_log("found her: " + hidden_in)
+	stalker.stop()
+	# One second of nothing at all, then he has her.
+	_dead_silence(1.0)
+	await wait(1.0)
+	_finding = false
+	if not is_inside_tree() or ended:
+		return
 	_reset_collision()
 	stalker.play("Idle")
 	Audio.stinger(0.0)
@@ -1765,6 +1972,7 @@ func _start_ring() -> void:
 	_ring_noise_t = 0.0
 	_ring_t = randf_range(60.0, 85.0)
 	_log("the phone rings (%d left)" % _rings_left)
+	_event()
 	Audio.loop("ring", "ringtone", -1.0, 0.02, "Phone")
 	Audio.play("phone_vibrate", -2.0, 0.0, "Phone")
 	Hud.notify("Unknown", "Incoming call")
@@ -1785,7 +1993,7 @@ func _tick_atmos(delta: float) -> void:
 	_thunder_t -= delta
 	if _thunder_t <= 0.0:
 		_thunder_t = randf_range(24.0, 42.0)
-		_lightning(randf_range(0.5, 0.9))
+		_storm_flash(randf_range(0.5, 0.9))
 	_hb_t -= delta
 	if _hb_t > 0.0:
 		return
@@ -1816,10 +2024,11 @@ func _lightning(strength: float) -> void:
 		tw.tween_property(l, "light_energy", base, 0.35)
 	for ll in lightning_lights:
 		var ltw := create_tween()
-		ltw.tween_property(ll, "light_energy", lightning_energy * k, 0.04)
-		ltw.tween_property(ll, "light_energy", lightning_energy * k * 0.15, 0.08)
+		var e := lightning_energy * k * float(ll.get_meta("flash_scale", 1.0))
+		ltw.tween_property(ll, "light_energy", e, 0.04)
+		ltw.tween_property(ll, "light_energy", e * 0.15, 0.08)
 		if not calm:
-			ltw.tween_property(ll, "light_energy", lightning_energy * k * 0.8, 0.04)
+			ltw.tween_property(ll, "light_energy", e * 0.8, 0.04)
 		ltw.tween_property(ll, "light_energy", 0.0, 0.4)
 	Hud.flash(Color(0.75, 0.82, 1.0), 0.35, 0.25 * k)
 	await wait(randf_range(0.5, 1.6))
@@ -1870,6 +2079,7 @@ func _tick_lines(delta: float) -> void:
 	_lines_said[line] = true
 	_line_t = randf_range(30.0, 60.0)
 	Hud.subtitle(line, 3.0, _evan())
+	_event()
 
 
 ## The reflection: once, in the bathroom mirror, lightning shows him right behind her.
@@ -1884,6 +2094,7 @@ func _tick_mirror() -> void:
 	if stalker.visible and stalker.global_position.distance_to(player.global_position) < 4.0:
 		return
 	_mirror_done = true
+	_event()
 	_mirror_scare()
 
 
@@ -1931,6 +2142,8 @@ func _on_caught() -> void:
 	hunt_state = "script"
 	stalker.stop()
 	_stop_ringing_if_any()
+	_event()
+	_stalk_d = INF
 	if _catches >= 2:
 		_log("caught twice: restart from checkpoint")
 		hunting = false
@@ -2018,7 +2231,8 @@ func _unlock(i: int) -> void:
 	if _locks_open[i]:
 		return
 	_locks_open[i] = true
-	lock_uses[i].enabled = false
+	# Deferred: player.gd reads its target's prompt again right after a hold completes.
+	lock_uses[i].set_deferred("enabled", false)
 	Audio.play_at("deadbolt", door_4b.global_position + Vector3(0.45, 1.2 + 0.25 * i, 0.1), -2.0)
 	# He hears it.
 	_on_noise(door_4b.global_position, 40.0)
@@ -2124,6 +2338,7 @@ func _finish(e: String) -> void:
 	Audio.set_loop_volume("hb_fast", -60.0, 1.0)
 	Audio.set_loop_volume("near_breath", -60.0, 1.0)
 	gameplay = false
+	_peep_use.enabled = false
 	if hidden_in != "":
 		_leave_hide()
 	player.frozen = true
@@ -2328,6 +2543,647 @@ func _credits() -> void:
 	await Hud.title_card("Full credits are in the main menu", "", 2.0)
 	await Hud.title_card("If someone is watching you, you're not overreacting.", "The Support page in the main menu lists stalking helplines.", 6.0)
 	Audio.stop_loop("credits", 2.0)
+
+
+# ================================================================ the scare pass (docs/SCARE-PASS.md)
+
+## Something happened: the unscripted moments wait for 40-90 s of nothing.
+func _event() -> void:
+	_quiet_t = 0.0
+	_quiet_need = randf_range(40.0, 90.0)
+
+
+func _flat_dist(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func _later_whisper(text: String, duration: float, delay: float) -> void:
+	await wait(delay)
+	if is_inside_tree() and not ended:
+		whisper(text, duration)
+
+
+func _has_sound(sound: String) -> bool:
+	for pat: String in [Audio.SYNTH, Audio.SFX_OGG, Audio.SFX_WAV]:
+		if ResourceLoader.exists(pat % sound):
+			return true
+	return false
+
+
+# ---------------------------------------------------------------- the peephole (item 3)
+
+## The peephole: a fisheye look at the corridor from just outside 4B, for about three seconds or
+## until she looks away or presses E. Empty; black once, after the knock; dark in the hunt.
+func _peephole() -> void:
+	if _peeping or _overlay_open or not gameplay or ended:
+		return
+	_peeping = true
+	_peep_use.enabled = false
+	var kind := "empty"
+	if wave >= 3:
+		kind = "dark"
+	elif _knock_state == "knocked":
+		kind = "covered"
+	_log("peephole: " + kind)
+	Audio.play_at("peephole_slide", _peep_use.global_position, -12.0, 0.05, 6.0)
+	player.move_locked = true
+	# The door's own prompt sits behind the peephole: E closes the view, it doesn't try the door.
+	var door_was := door_4b.interact.enabled
+	door_4b.interact.enabled = false
+	await _peep_show(kind)
+	if not is_inside_tree():
+		return
+	var yaw0 := player.yaw
+	var pitch0 := player.pitch
+	var t := 0.0
+	var dur := 4.7 if kind == "covered" else 3.0
+	var pulled := false
+	while is_inside_tree() and t < dur:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if kind == "covered" and _peep_mat:
+			if t < 1.5:
+				# Something soft pressed to the glass outside, shifting very slightly.
+				_peep_mat.set_shader_parameter("offset", Vector2(sin(t * 2.3), cos(t * 1.7)) * 0.03)
+			elif not pulled:
+				pulled = true
+				_peep_pull_away()
+		var turned := absf(wrapf(player.yaw - yaw0, -PI, PI)) + absf(player.pitch - pitch0)
+		var moving := Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.3
+		var max_turn := deg_to_rad(22.0 if kind == "covered" and not pulled else 9.0)
+		if t > 0.35 and (Input.is_action_just_pressed("interact") or turned > max_turn or moving):
+			break
+		if ended or player._struggling or not gameplay:
+			break
+	_peep_close()
+	if not player.hidden:
+		player.move_locked = false
+	_peeping = false
+	if kind == "covered":
+		_knock_state = "seen"
+		if pulled:
+			_later_whisper("Someone was right there. Right up against the door.", 3.2, 1.0)
+		else:
+			_later_whisper("Something's over it. Something's covering it.", 2.8, 0.6)
+	elif not _peeked:
+		_later_whisper("The corridor lights are out too." if kind == "dark" else "Nobody. Of course there's nobody.", 2.6, 0.5)
+	_peeked = true
+	await wait(0.35)
+	if not is_inside_tree():
+		return
+	if not ended:
+		door_4b.interact.enabled = door_was
+	if not ended and gameplay:
+		_peep_use.enabled = true
+
+
+## The only jump scare the pass adds: whatever was over the lens pulls away, and the corridor is empty.
+func _peep_pull_away() -> void:
+	_log("peephole: it pulls away")
+	_event()
+	var mat := _peep_mat
+	var tw := create_tween()
+	tw.tween_method(func(v: Vector2): mat.set_shader_parameter("offset", v), Vector2(0.03, 0.0), Vector2(2.8, -0.5), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	Audio.stinger(-3.0)
+	player.shake(0.6)
+	Hud.fear = maxf(Hud.fear, 0.9)
+
+
+## Render the corridor from outside the door and put it up full screen through the lens shader.
+func _peep_show(kind: String) -> void:
+	_peep_close()
+	var tex: Texture2D = await _snapshot(PEEP_FROM, PEEP_FROM + Vector3(0.0, -0.15, -1.5), Vector2i(640, 640), 118.0, 1.2 if kind == "dark" else 2.1)
+	if not is_inside_tree():
+		return
+	if tex == null: # no renderer (headless)
+		var img := Image.create(8, 8, false, Image.FORMAT_RGB8)
+		img.fill(Color(0.01, 0.01, 0.012) if kind == "dark" else Color(0.1, 0.09, 0.08))
+		tex = ImageTexture.create_from_image(img)
+	_peep_layer = CanvasLayer.new()
+	_peep_layer.layer = 40
+	add_child(_peep_layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_peep_layer.add_child(dim)
+	var tr := TextureRect.new()
+	tr.texture = tex
+	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_peep_mat = B.shader_mat("res://shaders/peephole.gdshader", {"cover": 1.0 if kind == "covered" else 0.0, "brightness": float(Game.settings.get("brightness", 1.0))})
+	tr.material = _peep_mat
+	_peep_layer.add_child(tr)
+
+
+func _peep_close() -> void:
+	if is_instance_valid(_peep_layer):
+		_peep_layer.queue_free()
+	_peep_layer = null
+	_peep_mat = null
+
+
+## Wave 2: three knocks at her door, and nobody answers. The next look through the peephole is black.
+func _knock() -> void:
+	_knock_state = "knocked"
+	_log("a knock at the door")
+	_event()
+	Audio.play_at("door_knock", door_4b.global_position + Vector3(0.45, 1.3, -0.25), -2.0, 0.0, 30.0)
+	Hud.caption("three knocks at the front door", 2.5)
+	for line in [["...Hello?", 1.6, 2.6], ["Who's there?", 1.8, 3.4]]:
+		await wait(float(line[2]))
+		if not is_inside_tree() or _knock_state != "knocked":
+			return
+		whisper(str(line[0]), float(line[1]))
+	await wait(3.0)
+	if not is_inside_tree() or _knock_state != "knocked":
+		return
+	Hud.caption("no answer", 2.0)
+	if not _peeked:
+		Hud.hint("The front door has a peephole.", 4.0)
+	await wait(90.0)
+	if is_inside_tree() and _knock_state == "knocked":
+		_knock_state = "missed" # he doesn't wait forever
+
+
+# ---------------------------------------------------------------- his alert, no message (item 2)
+
+func _phantom_alert() -> void:
+	_phantom_done = true
+	_event()
+	var snd := "unknown_alert" if _has_sound("unknown_alert") else "msg_in"
+	_log("his message alert, and no message (%s)" % snd)
+	Audio.play(snd, -6.0, 0.0, "Phone")
+	await wait(2.4)
+	if is_inside_tree() and not ended:
+		whisper("...Nothing. There's no new message.", 2.8)
+
+
+# ---------------------------------------------------------------- lightning: closer every time (item 1)
+
+## A lightning flash in the hunt. A flash that shows him always shows him closer than the last one
+## did, and he holds still for it; between flashes he moves. If he would be seen farther away
+## (or no closer spot on his way to her is in her view), the storm waits a few seconds.
+func _storm_flash(strength: float) -> void:
+	_last_flash_t = hunt_time
+	if _coat_state == "fake" and _coat_in_view():
+		_coat_real()
+	if hunt_time - _stalk_t > 45.0:
+		_stalk_d = INF # a new run of flashes
+	var seen := stalker.visible and hunt_state != "intro" and stalker.is_seen_by(player.cam, 16.0)
+	if seen:
+		var d := _flat_dist(stalker.global_position, player.global_position)
+		if d > _stalk_d - 0.4:
+			var spot := Vector3.INF
+			if not player.hidden and hunt_state not in ["check", "listen", "script"]:
+				spot = _stalk_spot(_stalk_d - randf_range(0.9, 1.6))
+			if spot == Vector3.INF:
+				_thunder_t = randf_range(2.0, 4.0)
+				return
+			stalker.global_position = spot
+			stalker.velocity = Vector3.ZERO
+			d = _flat_dist(spot, player.global_position)
+		_stalk_d = d
+		_stalk_t = hunt_time
+		_hold_for_flash(d)
+	_lightning(strength)
+
+
+## He stands still through the flash, facing her; afterwards he comes on towards where she was.
+func _hold_for_flash(d: float) -> void:
+	var prev := hunt_state
+	_log("lightning shows him, %.1f m away" % d)
+	if prev in ["check", "listen", "script", "intro"]:
+		return
+	hunt_state = "script"
+	stalker.stop()
+	stalker.face(player.global_position)
+	stalker.look_at_player = true
+	await wait(1.1)
+	if not is_inside_tree() or ended or hunt_state != "script":
+		return
+	if d < 4.5:
+		_stalk_d = INF # this close, the run of flashes is over
+	if prev == "pursue":
+		hunt_state = "pursue"
+		_ai_repath = 0.0
+		return
+	stalker.look_at_player = false
+	hunt_state = "go"
+	_walk(player.global_position, _walk_speed())
+	if _stalk_d < INF:
+		_thunder_t = minf(_thunder_t, randf_range(8.0, 13.0))
+
+
+## A floor point on his way to her, about `target_d` from her (never nearer than 3 m), where she
+## would see him. Vector3.INF if there isn't one.
+func _stalk_spot(target_d: float) -> Vector3:
+	var near := 3.5 if Game.settings.chase_assist else 3.0
+	if target_d < near:
+		return Vector3.INF
+	var me := player.global_position
+	var path := NavigationServer3D.map_get_path(stalker.agent.get_navigation_map(), stalker.global_position, me, true)
+	for i in range(1, path.size()):
+		var a := path[i - 1]
+		var b := path[i]
+		var n := maxi(1, int(a.distance_to(b) / 0.25))
+		for k in n + 1:
+			var q := a.lerp(b, float(k) / n)
+			var qd := _flat_dist(q, me)
+			if qd > target_d:
+				continue
+			if qd < near:
+				return Vector3.INF
+			if _seen_at(q):
+				return Vector3(q.x, F, q.z)
+	return Vector3.INF
+
+
+## Would the player camera see a man standing at `q`? (Stalker.is_seen_by, for a point.)
+func _seen_at(q: Vector3) -> bool:
+	var c := player.cam
+	var chest := Vector3(q.x, F + 1.2, q.z)
+	if c.is_position_behind(chest):
+		return false
+	var sp := c.unproject_position(chest)
+	var vs := c.get_viewport().get_visible_rect().size
+	if sp.x < 0.0 or sp.y < 0.0 or sp.x > vs.x or sp.y > vs.y:
+		return false
+	var space := get_world_3d().direct_space_state
+	for hh: float in [1.2, 1.6]:
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(c.global_position, Vector3(q.x, F + hh, q.z), 1)).is_empty():
+			return true
+	return false
+
+
+# ---------------------------------------------------------------- the coat in the hall (item 5)
+
+func _coat_in_view(max_d := 7.5) -> bool:
+	return hall_coat.visible and _cam_sees(COAT_HEAD, 34.0, max_d) and player.cam.global_position.distance_to(COAT_HEAD) > 1.4
+
+
+func _tick_coat(delta: float) -> void:
+	match _coat_state:
+		"":
+			var calm := hunt_state in ["patrol", "pause", "go"] and not player.hidden and not phone.flashlight_on
+			var him := stalker.visible and (stalker.global_position.distance_to(COAT_HEAD) < 4.0 or stalker.is_seen_by(player.cam, 20.0))
+			if hunt_time < 25.0 or hunt_time - _last_flash_t < 6.0 or not calm or him or not _coat_in_view():
+				_coat_t = 0.0
+				return
+			_coat_t += delta
+			if _coat_t > 0.5:
+				_coat_fake()
+		"fake":
+			if player.cam.global_position.distance_to(COAT_HEAD) < 1.5 and _cam_sees(COAT_HEAD, 40.0, 1.6):
+				_coat_real() # close enough to touch it
+		"real":
+			if not _cam_sees(COAT_HEAD, 75.0, 30.0) and player.global_position.distance_to(COAT_HEAD) > 3.0:
+				hall_coat.visible = false
+				_coat_state = "gone"
+				_log("the coat is gone from its hook")
+		"gone":
+			if not _coat_gone_seen and player.global_position.distance_to(COAT_HEAD) < 3.2 and _cam_sees(COAT_HEAD, 30.0, 3.4):
+				_coat_gone_seen = true
+				_event()
+				whisper("My coat. Where's my coat?", 2.6)
+
+
+## The first flash once she looks up the hall: her coat stays black while everything round it
+## lights up, so for an instant a hooded man is standing by the door. No sting: just him, there.
+func _coat_fake() -> void:
+	_coat_state = "fake"
+	_log("lightning: a man in the hall (her coat)")
+	_event()
+	_last_flash_t = hunt_time
+	_coat_silhouette(true)
+	_lightning(0.9)
+	Hud.fear = maxf(Hud.fear, 0.75)
+	await wait(0.9)
+	_coat_silhouette(false)
+	if is_inside_tree() and not ended:
+		_thunder_t = minf(_thunder_t, randf_range(5.0, 8.0))
+
+
+## The next flash she sees it in (or walking right up to it): it's her coat.
+func _coat_real() -> void:
+	_coat_state = "real"
+	_log("it's only her coat")
+	_event()
+	_later_whisper("It's my coat. It's only my coat.", 2.6, 0.8)
+
+
+## Her coat out of the lightning's reach (on its own render layer, which the storm's lights skip),
+## or back to normal.
+func _coat_silhouette(on: bool) -> void:
+	for c in hall_coat.find_children("*", "VisualInstance3D", true, false):
+		(c as VisualInstance3D).layers = LAYER_COAT if on else 1
+	var lights: Array[Light3D] = []
+	lights.append_array(window_lights)
+	lights.append_array(lightning_lights)
+	for l in lights:
+		if on:
+			l.light_cull_mask &= ~LAYER_COAT
+		else:
+			l.light_cull_mask |= LAYER_COAT
+
+
+# ---------------------------------------------------------------- the TV comes on (item 9)
+
+func _tick_tv() -> void:
+	if _tv_done or hunt_time < 45.0 or _quiet_t < 10.0 or player.hidden or hunt_state not in ["patrol", "pause", "go"]:
+		return
+	if stalker.visible and _flat_dist(stalker.global_position, player.global_position) < 5.0:
+		return
+	var i := _tv_camera(room_of(player.global_position))
+	if i < 0:
+		return
+	_tv_done = true
+	_tv_event(i)
+
+
+## Which of his cameras shows the room she's in. In the living room it's the one behind her as she
+## faces the TV, so the picture has her back in it and the TV beyond her. -1 if none can.
+func _tv_camera(room: String) -> int:
+	if room == "hall":
+		return -1 if covered[0] else 0
+	if room != "living":
+		return -1
+	var me := player.global_position
+	var best := -1
+	var best_score := -2.0
+	for i: int in [0, 2]:
+		if covered[i]:
+			continue
+		var lens: Vector3 = CAM_LENS[i]
+		var a := Vector3(me.x - lens.x, 0.0, me.z - lens.z).normalized()
+		var b := Vector3(TV_CENTER.x - me.x, 0.0, TV_CENTER.z - me.z).normalized()
+		if a.dot(b) > best_score:
+			best_score = a.dot(b)
+			best = i
+	return best
+
+
+## The TV switches itself on to a still from his camera of the room she's in, now. Then off.
+func _tv_event(i: int) -> void:
+	var in_living := room_of(player.global_position) == "living"
+	_log("the TV turns itself on (camera %d)" % i)
+	_event()
+	await _tv_show(i)
+	if not is_inside_tree():
+		return
+	await wait(1.4)
+	if is_inside_tree() and not ended:
+		whisper("That's me. That's me, right now." if in_living else "That's the hall. That's me.", 2.6)
+	await wait(2.6)
+	if not is_inside_tree():
+		return
+	_tv_off()
+	if hunting and not ended:
+		_investigate(player.global_position, _walk_speed())
+
+
+func _tv_show(i: int) -> void:
+	var me := player.global_position
+	var lens: Vector3 = CAM_LENS[i]
+	var at := me + Vector3(0, 0.9, 0)
+	if room_of(me) == "living":
+		at = me.lerp(TV_CENTER, 0.45) + Vector3(0, 0.35, 0)
+	var still := await NoraDouble.photo(self, lens, at, me, player.yaw + PI, Vector2i(400, 225), 76.0, 16.0)
+	if not is_inside_tree():
+		return
+	var mat := B.shader_mat("res://shaders/cctv.gdshader", {"feed": _ir(still, i), "static_amount": 1.0, "brightness": 1.25, "seed": 4.0})
+	tv_screen.material_override = mat
+	tv_screen.visible = true
+	tv_glow.visible = true
+	tv_glow.light_energy = 0.0
+	Audio.play_at("tv_on", TV_CENTER, -3.0, 0.0, 22.0)
+	var tw := create_tween()
+	tw.tween_method(func(v: float): mat.set_shader_parameter("static_amount", v), 1.0, 0.04, 0.6)
+	tw.parallel().tween_property(tv_glow, "light_energy", 0.9, 0.3)
+
+
+func _tv_off() -> void:
+	if not tv_screen.visible:
+		return
+	Audio.play_at("tv_off", TV_CENTER, -6.0, 0.0, 22.0)
+	tv_screen.visible = false
+	tv_glow.visible = false
+
+
+# ---------------------------------------------------------------- small unscripted moments (item 7)
+
+## Waves 2-3: after 40-90 s with nothing happening, one small thing, each at most once.
+func _tick_moments(delta: float) -> void:
+	_tick_fridge(delta)
+	var spd := Vector2(player.velocity.x, player.velocity.z).length()
+	var stopped := false
+	if spd > 0.7:
+		_walk_t += delta
+	elif spd < 0.15:
+		stopped = _walk_t > 1.2
+		_walk_t = 0.0
+	if wave < 2 or wave > 3 or ended or _overlay_open or _peeping or player.frozen or not gameplay:
+		return
+	_quiet_t += delta
+	if _quiet_t < _quiet_need:
+		return
+	var opts := ["lamp", "fridge", "creak"]
+	opts.shuffle()
+	for k: String in opts:
+		if not _moments.has(k) and _try_moment(k, stopped):
+			_moments[k] = true
+			_log("moment: " + k)
+			_event()
+			return
+
+
+func _try_moment(k: String, stopped: bool) -> bool:
+	var me := player.global_position
+	var room := room_of(me)
+	match k:
+		"lamp":
+			# A lamp clicks on in another room (the bedroom's first). If they're all on, the bedroom
+			# lamp clicks off, and on again.
+			if wave != 2 or not power_on:
+				return false
+			for i: int in [1, 0, 2]:
+				var lp := lamp_uses[i].global_position
+				var lroom := room_of(lp)
+				if lroom == room or _cam_sees(lp, 70.0, 30.0):
+					continue
+				if not lamp_on[i]:
+					set_lamp(i, true)
+					Audio.play_at("switch_01", lp, -3.0, 0.02, 20.0)
+					Hud.caption("a click, in the %s" % ROOM_WORDS.get(lroom, "next room"), 2.4)
+					_later_whisper("I didn't turn that on.", 2.4, 2.6)
+					return true
+				if i == 1:
+					_lamp_off_on(i)
+					return true
+			return false
+		"fridge":
+			# The fridge door ajar, its light falling across the kitchen floor.
+			if wave != 2 or not power_on or _fridge_open_t >= 0.0 or me.distance_to(FRIDGE_FRONT) < 3.5 or _cam_sees(FRIDGE_FRONT, 65.0, 30.0):
+				return false
+			set_fridge_ajar(true, 1.6)
+			_fridge_use.enabled = true
+			_fridge_open_t = 0.0
+			_fridge_beep_t = 25.0
+			return true
+		"creak":
+			# A floorboard in the hall, just after she stops walking.
+			if not stopped:
+				return false
+			var cp := HALL_CREAK
+			if room == "hall":
+				var back := player.global_basis.z
+				back.y = 0.0
+				cp = me + back.normalized() * 1.4
+				cp.x = clampf(cp.x, 3.8, 5.0)
+				cp.z = clampf(cp.z, -8.1, -4.8)
+			var dd := _flat_dist(me, cp)
+			if dd < 0.9 or dd > 7.0 or (stalker.visible and stalker.global_position.distance_to(cp) < 5.0):
+				return false
+			Audio.play_at("wood_squeak_01", cp + Vector3(0, 0.1, 0), -8.0, 0.1, 14.0)
+			Hud.caption("a floorboard creaks in the hall", 2.2)
+			return true
+	return false
+
+
+## The lamp in another room goes off, and a moment later on again.
+func _lamp_off_on(i: int) -> void:
+	var lp := lamp_uses[i].global_position
+	set_lamp(i, false)
+	Audio.play_at("switch_01", lp, -3.0, 0.02, 20.0)
+	Hud.caption("a click, in the %s" % ROOM_WORDS.get(room_of(lp), "next room"), 2.2)
+	await wait(1.7)
+	if not is_inside_tree() or not power_on or wave != 2:
+		return
+	set_lamp(i, true)
+	Audio.play_at("switch_01", lp, -4.0, 0.02, 20.0)
+	Hud.caption("click", 1.4)
+	_later_whisper("Someone's in there.", 2.4, 1.6)
+
+
+func _tick_fridge(delta: float) -> void:
+	if _fridge_open_t < 0.0:
+		return
+	var first := _fridge_beep_t > 20.0
+	_fridge_open_t += delta
+	_fridge_beep_t -= delta
+	if _fridge_beep_t <= 0.0:
+		_fridge_beep_t = 4.0
+		Audio.play_at("fridge_beep", FRIDGE_FRONT, -14.0, 0.0, 14.0)
+		if first:
+			Hud.caption("the fridge beeps: its door is open", 2.2)
+
+
+func _close_fridge() -> void:
+	_fridge_use.enabled = false
+	_fridge_open_t = -1.0
+	set_fridge_ajar(false, 0.5)
+	Audio.play_at("door_close_01", FRIDGE_FRONT, -14.0, 0.05, 10.0)
+	whisper("I closed that. I know I closed that.", 2.6)
+
+
+func _shut_fridge_now() -> void:
+	_fridge_use.enabled = false
+	_fridge_open_t = -1.0
+	fridge_door.rotation.y = 0.0
+	fridge_inner.visible = false
+	fridge_light.visible = false
+
+
+# ---------------------------------------------------------------- his sounds, close (item 8)
+
+## Within 2 m and out of her sight (behind her, or outside her hiding place): slow breathing.
+func _tick_his_breath(delta: float) -> void:
+	_breath_cd -= delta
+	if _breath_cd > 0.0 or not stalker.visible or hunt_state == "intro":
+		return
+	if _flat_dist(stalker.global_position, player.global_position) > 2.0:
+		return
+	if not player.hidden and stalker.is_seen_by(player.cam, 3.0):
+		return
+	_breath_cd = randf_range(5.5, 7.5)
+	Audio.play_at("breath_slow", stalker.global_position + Vector3(0, 1.62, 0), -5.0, 0.03, 9.0)
+
+
+## His bare feet on her floor: soft and sticky, nothing like her shoes.
+func _tick_bare_steps(delta: float) -> void:
+	if wave < 3 or not stalker.visible or stalker.footsteps:
+		_step_acc = 0.0
+		return
+	var hs := Vector2(stalker.velocity.x, stalker.velocity.z).length()
+	if hs < 0.3 or room_of(stalker.global_position) == "out":
+		_step_acc = 0.0
+		return
+	_step_acc += delta * hs
+	if _step_acc >= 0.72:
+		_step_acc = 0.0
+		_step_i = (_step_i + 1 + randi() % 5) % 6
+		Audio.play_at("bare_step_%d" % _step_i, stalker.global_position + Vector3(0, 0.05, 0), -7.0 if hs < 2.0 else -2.0, 0.06, 16.0)
+
+
+## Total silence for `t` seconds: music, ambience, effects and the phone. Restored by a tween on
+## the Audio autoload, so a scene change can't leave the game mute.
+func _dead_silence(t: float) -> void:
+	if _silence_tw:
+		_silence_tw.kill()
+	var buses := ["Music", "Ambience", "SFX", "Phone"]
+	var was := {}
+	for b: String in buses:
+		var bi := AudioServer.get_bus_index(b)
+		was[b] = AudioServer.get_bus_volume_db(bi)
+		AudioServer.set_bus_volume_db(bi, -80.0)
+	was["Music"] = _music_db
+	var tw := Audio.create_tween()
+	tw.tween_interval(t)
+	tw.tween_callback(func():
+		for b: String in buses:
+			AudioServer.set_bus_volume_db(AudioServer.get_bus_index(b), float(was[b])))
+
+
+# ---------------------------------------------------------------- the deadbolts in the hunt (item 6)
+
+## Each deadbolt is a hold that slips back when she lets go, and takes longer while he's within 6 m.
+func _tick_bolts(delta: float) -> void:
+	var near := stalker.visible and _flat_dist(stalker.global_position, player.global_position) < 6.0
+	for i in lock_uses.size():
+		var u := lock_uses[i]
+		if _locks_open[i] or not u.enabled:
+			_bolt_prog[i] = 0.0
+			_bolt_held[i] = false
+			continue
+		u.hold_time = 3.4 if near else 2.0
+		var held := player._target == u and Input.is_action_pressed("interact")
+		if held:
+			# Pick up from wherever the bolt has slid back to.
+			if player._hold < _bolt_prog[i]:
+				player._hold = _bolt_prog[i]
+			_bolt_prog[i] = maxf(_bolt_prog[i], player._hold)
+		else:
+			if _bolt_held[i] and _bolt_prog[i] > 0.12:
+				Audio.play_at("bolt_slip", u.global_position, -8.0, 0.05, 12.0)
+			_bolt_prog[i] = maxf(0.0, _bolt_prog[i] - delta * 0.45)
+		_bolt_held[i] = held
+
+
+# ---------------------------------------------------------------- dev gallery helpers
+
+## The peephole view of `kind` ("empty", "covered", "dark") held on screen; `pull` from 0 (pressed to
+## the glass) to 1 (gone) for the covered one. _peep_close() takes it down.
+func debug_peephole(kind: String, pull := 0.0) -> void:
+	await _peep_show(kind)
+	if _peep_mat and kind == "covered":
+		_peep_mat.set_shader_parameter("offset", Vector2(2.8, -0.5) * pull)
+
+
+## The TV on, showing camera `i`'s still of wherever the player is.
+func debug_tv(i: int) -> void:
+	await _tv_show(i)
 
 
 # ================================================================ test hooks

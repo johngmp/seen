@@ -41,6 +41,8 @@ func _ready():
 		"ride_seat": func(): ride.call(); S.call(R + Vector3(-0.5, 0, 0), R + level.SEAT); level.player.eye_override = 1.2; level.player.place(R + level.SEAT, -90, -2),
 		"ride_close": func(): ride.call(); S.call(R + Vector3(-7.35, 0, 0), R + level.SEAT); level.player.place(R + level.SEAT, -90, 0),
 		"ride_window": func(): ride.call(); level.stalker.hide_now(); level.player.place(R + level.SEAT, -10, 0),
+		"sleeper_far": func(): ride.call(); level.stalker.hide_now(); level.player.eye_override = 1.2; level.player.place(R + level.SEAT, 75, -4),
+		"sleeper_close": func(): ride.call(); level.stalker.hide_now(); level.player.eye_override = -1.0; level.player.place(R + Vector3(Train.car_x(2) - 5.4, 0, 0.1), 105, -22),
 		"stop": func():
 			level.set_stop_name("Cardew Rd"); level.stop_station.position.x = 0.0; level.stop_station.visible = true; level.place_tunnel(); level.ride_train.open_doors(-1.0, false); level.player.eye_override = -1.0; level.player.place(R + Vector3(-11.5, 0, 0.4), 30, -2),
 		"m_platform": func(): at_marlowe.call(); level.player.place(R + Vector3(-10, 0, -4.2), 95, 0),

@@ -33,6 +33,13 @@ var _umbrella: Npc
 var _peds: Array = []
 var _car_pool: Array = []
 var _bus: Vehicle
+# The false alarm at the bus stop (SCARE-PASS item 5): a stranger, back turned, who looks round.
+var _stop_man: Npc
+var _stop_look: LookAtModifier3D
+var _stop_target: Node3D
+var _stop_body: StaticBody3D
+var _stop_yaw0 := 0.0
+var _stop_turned := false
 
 
 func _start() -> void:
@@ -53,6 +60,7 @@ func _start() -> void:
 			_fire = n
 	player.stepped.connect(_on_player_step)
 	stalker.caught_player.connect(_on_caught)
+	_moments()
 	var cp := Game.checkpoint
 	if Game.flags.get("dev_no_story", false): # screenshot tool: build the street, run no beats
 		_restore("c2_choice")
@@ -134,9 +142,123 @@ func _people_and_traffic() -> void:
 	_peds.append(coat_man)
 	_umbrella = Npc.make(self, Vector3(-40, 0, 2.2), "man_c", true)
 	_umbrella.visible = false
+	_bus_stop_man()
 	for i in 3:
 		_car_pool.append(Vehicle.make(self, "car", [Color(0.18, 0.2, 0.24), Color(0.35, 0.05, 0.05), Color(0.6, 0.6, 0.62)][i]))
 	_bus = Vehicle.make(self, "bus")
+
+
+## A man in a dark coat at the bus stop, with his back to her, looking up the road for the bus.
+## When she comes within about 6 m he looks round at her, and watches her go. It isn't him:
+## no hood, grey in his hair, a different face. He never takes a step.
+func _bus_stop_man() -> void:
+	_stop_man = Npc.make(self, Vector3(SHELTER.x + 4.6, 0, SHELTER.z + 0.1), "man_d")
+	_stop_man.name = "BusStopMan"
+	_stop_yaw0 = deg_to_rad(80.0) # facing east, up the road, away from her
+	_stop_man.rotation.y = _stop_yaw0
+	_stop_man.play("Idle")
+	for mi in _stop_man.model.find_children("*", "MeshInstance3D", true, false):
+		var n := String(mi.name).to_lower()
+		if n == "human_x" or n.contains("high-poly") or n.contains("teeth") or n.contains("eye") or n.contains("short"):
+			continue
+		for i in (mi as MeshInstance3D).mesh.get_surface_count():
+			var mat := (mi as MeshInstance3D).get_surface_override_material(i) as StandardMaterial3D
+			if mat:
+				mat.albedo_color = Color(0.3, 0.3, 0.32)
+				mat.roughness = 0.95
+	_stop_target = Node3D.new()
+	_stop_man.add_child(_stop_target)
+	_stop_target.top_level = true
+	_stop_look = LookAtModifier3D.new()
+	_stop_look.bone_name = "Head"
+	_stop_look.forward_axis = SkeletonModifier3D.BONE_AXIS_PLUS_Z
+	_stop_look.primary_rotation_axis = Vector3.AXIS_Y
+	_stop_look.use_angle_limitation = true
+	_stop_look.primary_limit_angle = deg_to_rad(150)
+	_stop_look.secondary_limit_angle = deg_to_rad(60)
+	_stop_look.duration = 0.5
+	_stop_look.influence = 0.0
+	_stop_man.skeleton.add_child(_stop_look)
+	_stop_look.target_node = _stop_look.get_path_to(_stop_target)
+	# He's solid: she walks round him, not through him.
+	_stop_body = StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var cap := CylinderShape3D.new()
+	cap.radius = 0.28
+	cap.height = 1.8
+	cs.shape = cap
+	cs.position.y = 0.9
+	_stop_body.add_child(cs)
+	_stop_man.add_child(_stop_body)
+	_peds.append(_stop_man)
+
+
+func _bus_stop_watch(delta: float) -> void:
+	if not is_instance_valid(_stop_man):
+		return
+	if not _stop_man.visible:
+		_stop_body.collision_layer = 0 # gone (a later checkpoint): nothing to bump into
+		return
+	var p := player.global_position
+	var d := Vector2(p.x - _stop_man.global_position.x, p.z - _stop_man.global_position.z).length()
+	if not _stop_turned and d < 6.0:
+		_stop_turned = true
+	var watching := _stop_turned and d < 28.0
+	if watching:
+		_stop_target.global_position = player.cam.global_position
+		# The head goes first; the shoulders follow, slowly, as she passes.
+		var to := p - _stop_man.global_position
+		var want := atan2(to.x, to.z)
+		if _stop_look.influence > 0.8:
+			_stop_man.rotation.y = rotate_toward(_stop_man.rotation.y, want, delta * deg_to_rad(28.0))
+	else:
+		_stop_man.rotation.y = rotate_toward(_stop_man.rotation.y, _stop_yaw0, delta * deg_to_rad(15.0))
+	_stop_look.influence = move_toward(_stop_look.influence, 1.0 if watching else 0.0, delta * (1.4 if watching else 0.4))
+
+
+# ---------------------------------------------------------------- between beats (item 7)
+
+func _moments() -> void:
+	director.add_moment("car_light", _car_light_fits, _car_light)
+
+
+func _car_light_fits() -> bool:
+	return not _near_parked_car().is_empty()
+
+
+## A parked car's dome light comes on as she passes it, goes off, and blinks once more.
+## Nobody gets out. Nobody is in it.
+func _car_light() -> void:
+	var car := _near_parked_car()
+	if car.is_empty():
+		return
+	var pos: Vector3 = (car.node as Node3D).global_position + Vector3(0, 1.2, 0)
+	await wait(0.3)
+	Audio.play_at("switch_02", pos, -14.0, 0.1, 25.0)
+	set_car_light(car, true)
+	await wait(randf_range(1.8, 2.6))
+	Audio.play_at("switch_02", pos, -18.0, 0.1, 25.0)
+	set_car_light(car, false)
+	await wait(1.1)
+	set_car_light(car, true)
+	await wait(0.35)
+	set_car_light(car, false)
+
+
+func _near_parked_car() -> Dictionary:
+	if Vector2(player.velocity.x, player.velocity.z).length() < 0.8:
+		return {}
+	var px := player.global_position.x
+	if px > SHELTER.x - 12.0 and px < SHELTER.x + 9.0:
+		return {} # the shelter's advert and the man at the stop: one thing at a time
+	if _in_store or _chasing:
+		return {}
+	for car in parked_cars:
+		var c: Vector3 = (car.node as Node3D).global_position
+		var p := player.global_position
+		if not car.on and absf(p.x - c.x) < 6.0 and absf(p.z - c.z) < 14.0:
+			return car
+	return {}
 
 
 func _wire() -> void:
@@ -244,6 +366,7 @@ func _process(delta: float) -> void:
 		(b as MeshInstance3D).visible = on
 	if _fire:
 		_fire.light_energy = 2.0 + sin(_blink_t * 13.0) * 0.3 + sin(_blink_t * 31.0) * 0.25
+	_bus_stop_watch(delta)
 	# The man waiting at the south kerb walks off when she gets close: just a man.
 	for ped in _peds:
 		if ped.has_meta("waiting") and p.x > 27.0:
@@ -319,6 +442,7 @@ func _wave1() -> void:
 	Hud.fade_in(2.0)
 	player.frozen = false
 	gameplay = true
+	director.between_beats = true
 	await wait(3.0)
 	phone.receive("jess", "home yet?? 🙃", null, 1.2)
 	await wait(1.8)
@@ -452,6 +576,7 @@ func _ad_glitch() -> void:
 func _wave2() -> void:
 	_set_objectives(1)
 	_echo_on = false
+	director.between_beats = true
 	# Which way? The alley mouth, or on past it.
 	while route == "":
 		var p := player.global_position
@@ -468,6 +593,7 @@ func _wave2() -> void:
 
 
 func _alley_route() -> void:
+	director.between_beats = false
 	director.menace += 2.0
 	_cars_on = false
 	Audio.set_loop_volume("city", -22.0, 2.0)
@@ -527,6 +653,7 @@ func _store_route() -> void:
 			await wait(3.0)
 		await get_tree().physics_frame
 	_set_objectives(2)
+	director.between_beats = false
 	director.safe_room = true
 	Audio.play_at("shop_bell", Vector3(STORE_DOOR_X, 2.3, -0.2), -6.0)
 	Audio.set_intensity(0.0)
@@ -603,6 +730,7 @@ func _add_fake_jess(live: bool) -> void:
 
 func _wave3() -> void:
 	_set_objectives(3)
+	director.between_beats = false
 	_cars_on = false
 	# Out the back door into the loading bay. Quiet: only the rain on the roof.
 	if route != "alley":
@@ -648,6 +776,7 @@ func _start_chase() -> void:
 	Audio.loop("chase", "chase_pulse", -6.0, 0.2, "Music")
 	Audio.set_intensity(1.0)
 	stalker.chase(player, 6.5)
+	stalker.begin_chase_moments()
 
 
 func _chase_step() -> void:
@@ -749,6 +878,7 @@ func _on_caught() -> void:
 func _reach_station() -> void:
 	# He stops at the top of the steps and does not follow. He just watches her go.
 	_chasing = false
+	stalker.end_chase_moments()
 	stalker.walk_to(Vector3(STEPS_TOP_X + 1.6, 0, (STEPS_Z0 + STEPS_Z1) * 0.5), 1.5, false)
 	stalker.look_at_player = true
 	Audio.stop_loop("chase", 3.0)

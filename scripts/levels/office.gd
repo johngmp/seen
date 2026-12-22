@@ -14,6 +14,7 @@ var _stairs_footsteps := false
 var _printing_done := false
 var _ev_timer := 0.0
 var _ev_hinted := {}
+var _chair_turned := false
 
 
 func _start() -> void:
@@ -25,6 +26,8 @@ func _start() -> void:
 	_threads()
 	_sightings()
 	_wire_interactables()
+	director.add_moment("chair", _chair_fits, _turn_chair)
+	director.add_moment("motion_light", _motion_light_fits, _motion_light)
 	var cp := Game.checkpoint
 	_restore(cp)
 	if cp == "c1_end":
@@ -207,6 +210,73 @@ func _history_prologue() -> void:
 	phone.add_history("unknown", true, "who is this?", null, "Seen 11:42 PM")
 
 
+# ---------------------------------------------------------------- between beats (item 7)
+
+## The aisle west of her desk, toward the stairs and the lifts.
+const CORRIDOR := Vector3(8.0, 0.0, 8.5)
+
+
+## Her chair, while she is far from it and can't see it, turns to face the corridor.
+func _chair_fits() -> bool:
+	if player.global_position.y < -1.0 or player.global_position.distance_to(NORA_CHAIR) < 12.0:
+		return false
+	var look := NORA_CHAIR + Vector3(0, 0.8, 0)
+	if player.cam.is_position_in_frustum(look):
+		return false
+	var to := CORRIDOR - nora_chair.position
+	var want := atan2(-to.x, -to.z)
+	return absf(angle_difference(nora_chair.rotation.y, want)) > deg_to_rad(50.0)
+
+
+func _turn_chair() -> void:
+	var to := CORRIDOR - nora_chair.position
+	nora_chair.rotation.y = atan2(-to.x, -to.z)
+	_chair_turned = true
+	# When she comes back and sees it, the seat settles, as if someone had just got up.
+	while is_inside_tree() and _chair_turned:
+		var d := player.global_position.distance_to(nora_chair.global_position)
+		if d < 4.0 and player.cam.is_position_in_frustum(nora_chair.global_position + Vector3(0, 0.6, 0)):
+			Audio.play_at("wood_squeak_01", nora_chair.global_position, -22.0, 0.1, 8.0)
+			_chair_turned = false
+		await get_tree().physics_frame
+
+
+## A motion-sensor zone at the far end of the floor switches on. Nobody is there.
+func _motion_light_fits() -> bool:
+	return _far_dark_zone() != null
+
+
+func _far_dark_zone() -> LightZone:
+	if player.global_position.y < -1.0:
+		return null
+	var best: LightZone = null
+	var best_ang := 999.0
+	var cam := player.cam
+	for z in zones.values():
+		var zone: LightZone = z
+		if zone.is_on or zone.locked:
+			continue
+		var c := zone.global_position
+		if Vector2(c.x - player.global_position.x, c.z - player.global_position.z).length() < 16.0:
+			continue
+		var ang := rad_to_deg((-cam.global_basis.z).angle_to((c - cam.global_position).normalized()))
+		if ang < best_ang:
+			best_ang = ang
+			best = zone
+	return best if best_ang < 70.0 else null
+
+
+func _motion_light() -> void:
+	var zone := _far_dark_zone()
+	if zone == null:
+		return
+	if zone.lights.size() > 0:
+		Audio.play_at("tick_relay", zone.lights[0].global_position, -4.0, 0.05, 40.0)
+	await wait(0.25)
+	zone.force(true, false)
+	await wait(2.0)
+
+
 func _clock(h: int, mi: int) -> void:
 	Game.clock_minutes = h * 60.0 + mi
 	Game.clock_changed.emit(Game.clock_text())
@@ -349,11 +419,14 @@ func _wave1_and_2() -> void:
 	await wait(1.5)
 	whisper("Printer's in the copier room. Other end of the floor.", 3.5)
 	Hud.hint("Lights here are on motion sensors. Keep moving and they stay on.", 7.0)
+	director.between_beats = true
 
 	# Copier room: out of paper; paper in the supply closet next door.
 	interact.printer.enabled = true
 	interact.printer.prompt = "Check the printer"
 	await interact.printer.used
+	director.between_beats = false
+	await director.finish_moment()
 	Audio.play_at("tick_relay", Vector3(39.3, 1.0, 13.5), -6.0)
 	Hud.subtitle("PAPER OUT · TRAY 1", 2.5)
 	await wait(0.6)
@@ -506,11 +579,14 @@ func _send_meme() -> void:
 
 func _wave3() -> void:
 	director.set_mode(Director.Mode.GLIMPSE)
+	director.between_beats = true
 	await wait(2.0)
 	whisper("Okay. I'm getting the guard. He's on thirteen.", 3.0)
 	_set_objectives(2)
 	# The elevator's "out of service", so: the fire stairs.
 	await until_near(Vector3(3.0, 0, 4.0), 3.5)
+	director.between_beats = false
+	await director.finish_moment()
 	director.set_mode(Director.Mode.ABSENT)
 	# Halfway down, one flight up, a door clicks shut.
 	await _until_below(-1.2)
@@ -647,7 +723,10 @@ func _wave4() -> void:
 	director.set_mode(Director.Mode.GLIMPSE)
 	var c14: Dictionary = cars["14"]
 	interact.call.prompt = "Call elevator"
+	director.between_beats = true
 	await interact.call.used
+	director.between_beats = false
+	await director.finish_moment()
 	director.set_mode(Director.Mode.ABSENT)
 	Audio.play_at("switch_01", Vector3(0.15, 1.15, CAR14.z + 0.85), -10.0)
 	await wait(2.5)

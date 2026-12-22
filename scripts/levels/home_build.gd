@@ -65,7 +65,7 @@ var window_lights: Array[Light3D] = []
 
 # ---------------------------------------------------------------- extras (documented in the report)
 
-var lightning_lights: Array[Light3D] = [] # cold, shadowed, outside 4B's windows; energy 0 until home.gd flashes them
+var lightning_lights: Array[Light3D] = [] # cold, shadowed, outside 4B's windows (and one bounce in the hall, meta "flash_scale"); energy 0 until home.gd flashes them
 var lightning_energy := 9.0 # a good peak energy for those flashes
 var bath_mirror: Mirror
 var corridor_lights: Array[Light3D] = []
@@ -76,6 +76,19 @@ var tv_4c: OmniLight3D # Mr. Lindqvist's television, flickering blue at the back
 var mail_note: Node3D # the folded note poking out of 4B's mailbox
 var keys_in_bowl: Node3D # hidden until the keys go in the bowl
 var coat_hung: Node3D # Nora's raincoat on the hook, hidden until hung up
+# Scare pass (docs/SCARE-PASS.md): props home.gd swaps, moves or reveals.
+var toothbrush2: Node3D # a second toothbrush, not hers, in her cup (hidden)
+var toilet_seat: Node3D # pivot of the toilet seat ring (rotation.z 0 = down); see set_toilet_seat
+var bed_made: Node3D # the duvet and her pillow as she left them
+var bed_slept: Node3D # the duvet turned back on one side, a body's dent in the sheet and pillow (hidden)
+var gown_hook: Node3D # her dressing gown on its hook by the bedroom door
+var gown_chair: Node3D # the same gown, folded on the desk chair (hidden)
+var hall_coat: Node3D # her long hooded coat on the hook nearest the front door
+var fridge_door: Node3D # pivot of the fridge's upper door (rotation.y 0 = shut, negative opens)
+var fridge_light: SpotLight3D # the fridge light spilling out when it's ajar (hidden)
+var fridge_inner: MeshInstance3D # the lit inside of the fridge, seen through the gap (hidden)
+var tv_screen: MeshInstance3D # a quad over the TV's glass; home.gd gives it a picture (hidden)
+var tv_glow: OmniLight3D # the screen's light on the living room (hidden)
 var street_lamps: Array[SpotLight3D] = []
 var escape_path: Array[Vector3] = [] # balcony -> fire escape -> pavement, feet positions
 var lamp_on: Array[bool] = [false, false, false]
@@ -162,6 +175,23 @@ func set_lamp(i: int, on: bool) -> void:
 	lamps[i].visible = on and power_on
 	var shade := _lamp_shades[i]
 	shade.emission_energy_multiplier = float(_base_energy.get(shade, 1.0)) if (on and power_on) else 0.0
+
+
+## The toilet seat ring: down on the bowl, or up against the lid.
+func set_toilet_seat(up: bool) -> void:
+	toilet_seat.rotation.z = (PI * 0.5 - 0.06) if up else 0.0
+
+
+## The fridge's upper door ajar (its light spilling out over the kitchen floor) or shut.
+func set_fridge_ajar(ajar: bool, time := 0.8) -> void:
+	fridge_inner.visible = ajar or fridge_inner.visible
+	fridge_light.visible = ajar or fridge_light.visible
+	var tw := create_tween()
+	tw.tween_property(fridge_door, "rotation:y", deg_to_rad(-26.0) if ajar else 0.0, maxf(time, 0.01)).set_trans(Tween.TRANS_SINE)
+	if not ajar:
+		tw.tween_callback(func():
+			fridge_inner.visible = false
+			fridge_light.visible = false)
 
 
 func set_fridge_photo(defaced: bool) -> void:
@@ -1268,6 +1298,36 @@ func _coat(parent: Node3D, top: Vector3, width: float, length: float, mat: Mater
 	return r
 
 
+## A soft shadowed hollow pressed into bedding: a flat quad with a radial falloff, `size` across
+## (x by z), lying at `pos`, turned `yaw` radians.
+func _hollow(pos: Vector3, size: Vector2, depth: float, yaw: float) -> MeshInstance3D:
+	var g := Gradient.new()
+	g.set_color(0, Color(0.1, 0.095, 0.09, depth))
+	g.set_color(1, Color(0.1, 0.095, 0.09, 0.0))
+	g.add_point(0.6, Color(0.1, 0.095, 0.09, depth * 0.6))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(0.5, 1.0)
+	gt.width = 64
+	gt.height = 64
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = gt
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = 1.0
+	mat.render_priority = 1
+	var q := PlaneMesh.new()
+	q.size = size
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = pos
+	mi.rotation = Vector3(0.0, yaw, 0.0)
+	return mi
+
+
 ## A smooth tapered cylinder (radial segments 20) for cloth shapes; casts shadows.
 func _soft_cyl(parent: Node3D, r_top: float, r_bottom: float, h: float, pos: Vector3, mat: Material) -> MeshInstance3D:
 	var cm := CylinderMesh.new()
@@ -1356,7 +1416,16 @@ func _hall() -> void:
 	for hz in [-7.45, -7.15, -6.85]:
 		_rod(geo, Vector3(3.68, F + 1.74, hz), Vector3(3.76, F + 1.78, hz), 0.008, m.brass)
 		_sphere(geo, 0.013, Vector3(3.765, F + 1.785, hz), m.brass)
-	_coat(geo, Vector3(3.78, F + 1.78, -7.45), 0.42, 0.98, B.mat("wool_boucle", 2.0, Color(0.2, 0.22, 0.26)), 90.0)
+	# Her long hooded winter coat on the hook by the door. Its hood hangs from the hook like a
+	# head; in the hunt's dark, lit from behind by lightning, it is the shape of a man (home.gd).
+	hall_coat = Node3D.new()
+	geo.add_child(hall_coat)
+	var parka := B.mat("wool_boucle", 2.0, Color(0.12, 0.13, 0.15))
+	_coat(hall_coat, Vector3(3.8, F + 1.58, -7.45), 0.48, 1.26, parka, 90.0, 0.26)
+	var hood := _sphere(hall_coat, 0.13, Vector3(3.84, F + 1.65, -7.45), _cloth(parka), Vector3(0.95, 1.2, 0.92))
+	hood.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_sphere(hall_coat, 0.1, Vector3(3.935, F + 1.63, -7.45), m.black, Vector3(0.3, 1.05, 0.78))
+	_rod(hall_coat, Vector3(3.76, F + 1.78, -7.45), Vector3(3.8, F + 1.8, -7.45), 0.008, _cloth(parka))
 	_coat(geo, Vector3(3.78, F + 1.78, -6.85), 0.4, 0.88, B.mat("rough_linen", 2.0, Color(0.62, 0.5, 0.36)), 90.0)
 	coat_hung = Node3D.new()
 	geo.add_child(coat_hung)
@@ -1466,6 +1535,15 @@ func _chain_link(parent: Node3D, pos: Vector3) -> MeshInstance3D:
 	return mi
 
 
+## A toothbrush standing in a cup: a handle from a (in the cup) to b, and a white bristle head.
+func _toothbrush(parent: Node3D, a: Vector3, b: Vector3, mat: Material) -> void:
+	_rod(parent, a, b, 0.0055, mat, 8)
+	var d := (b - a).normalized()
+	var head := B.box(parent, Vector3(0.011, 0.026, 0.012), b - d * 0.014 + Vector3(0.0, 0.0, 0.007), B.color(Color(0.95, 0.96, 0.97), 0.7), false)
+	head.basis = B.y_along(d)
+	head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 # ---------------------------------------------------------------- bathroom
 
 func _bathroom() -> void:
@@ -1526,8 +1604,12 @@ func _bathroom() -> void:
 	_rod(geo, Vector3(2.8, F + 0.86, -8.33), Vector3(2.8, F + 1.1, -8.33), 0.014, m.chrome)
 	_rod(geo, Vector3(2.8, F + 1.1, -8.33), Vector3(2.8, F + 1.08, -8.18), 0.012, m.chrome)
 	B.cylinder(geo, 0.03, 0.1, Vector3(3.1, F + 0.905, -8.25), B.color(Color(0.85, 0.85, 0.8), 0.2))
-	for tbi in 2:
-		_rod(geo, Vector3(3.09 + tbi * 0.02, F + 0.9, -8.25), Vector3(3.08 + tbi * 0.04, F + 1.08, -8.24 + tbi * 0.02), 0.005, B.color([Color(0.2, 0.5, 0.8), Color(0.85, 0.35, 0.4)][tbi], 0.4))
+	# Her toothbrush in the cup. In wave 2 a second one is standing beside it.
+	_toothbrush(geo, Vector3(3.095, F + 0.9, -8.25), Vector3(3.065, F + 1.08, -8.26), B.color(Color(0.85, 0.35, 0.4), 0.4))
+	toothbrush2 = Node3D.new()
+	geo.add_child(toothbrush2)
+	_toothbrush(toothbrush2, Vector3(3.11, F + 0.9, -8.245), Vector3(3.14, F + 1.085, -8.225), B.color(Color(0.08, 0.13, 0.26), 0.4))
+	toothbrush2.visible = false
 	B.cylinder(geo, 0.025, 0.16, Vector3(2.5, F + 0.94, -8.28), B.color(Color(0.95, 0.75, 0.6), 0.3))
 	# The mirror over the basin: a real reflection (it renders only when she is near and facing it).
 	B.cbox(geo, Vector3(0.68, 0.88, 0.03), Vector3(2.8, F + 1.55, -8.355), m.chrome, 0.012, false)
@@ -1560,9 +1642,26 @@ func _bathroom() -> void:
 	B.cylinder(geo, 0.015, 0.012, Vector3(0.12, F + 0.865, -6.0), m.chrome)
 	B.cbox(geo, Vector3(0.3, 0.38, 0.26), Vector3(0.36, F + 0.19, -6.0), m.ceramic, 0.08, false)
 	_sphere(geo, 0.2, Vector3(0.43, F + 0.34, -6.0), m.ceramic, Vector3(1.25, 0.45, 0.95))
-	B.cbox(geo, Vector3(0.44, 0.025, 0.37), Vector3(0.45, F + 0.415, -6.0), m.white_plastic, 0.1, false)
 	var lid := B.cbox(geo, Vector3(0.025, 0.4, 0.36), Vector3(0.25, F + 0.6, -6.0), m.white_plastic, 0.012, false)
 	lid.rotation.z = -0.12
+	# The bowl's opening, and the seat: a ring hinged at the back that home.gd can leave up.
+	var water := B.cylinder(geo, 0.11, 0.004, Vector3(0.46, F + 0.433, -6.0), B.color(Color(0.32, 0.37, 0.4), 0.05, 0.2))
+	water.scale = Vector3(1.3, 1.0, 1.0)
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	toilet_seat = Node3D.new()
+	geo.add_child(toilet_seat)
+	toilet_seat.position = Vector3(0.3, F + 0.447, -6.0)
+	var seat := MeshInstance3D.new()
+	var st := TorusMesh.new()
+	st.inner_radius = 0.112
+	st.outer_radius = 0.165
+	st.rings = 24
+	st.ring_segments = 8
+	seat.mesh = st
+	seat.material_override = m.white_plastic
+	toilet_seat.add_child(seat)
+	seat.position = Vector3(0.168, 0.0, 0.0)
+	seat.scale = Vector3(1.22, 0.42, 1.0)
 	B.blocker(geo, Vector3(0.62, 0.45, 0.44), Vector3(0.33, F + 0.225, -6.0))
 	B.cylinder(geo, 0.055, 0.1, Vector3(0.09, F + 0.7, -5.55), m.paper).basis = B.y_along(Vector3(0, 0, 1))
 	_rod(geo, Vector3(0.02, F + 0.7, -5.6), Vector3(0.09, F + 0.7, -5.6), 0.008, m.chrome)
@@ -1677,18 +1776,27 @@ func _fog_texture() -> ImageTexture:
 func _kitchen() -> void:
 	var front := B.color(Color(0.3, 0.36, 0.33), 0.45)
 	var handle: Material = m.brass
-	# The fridge in the corner by the bathroom wall, front facing +Z.
-	B.cbox(geo, Vector3(0.7, 1.85, 0.62), Vector3(0.37, F + 0.925, -4.21), m.fridge, 0.03, true)
-	B.box(geo, Vector3(0.68, 0.006, 0.01), Vector3(0.37, F + 1.2, -3.896), m.dark, false)
-	for hy in [[F + 1.32, F + 1.7], [F + 0.72, F + 1.1]]:
-		_rod(geo, Vector3(0.66, hy[0], -3.86), Vector3(0.66, hy[1], -3.86), 0.012, m.steel)
-		for ey in hy:
-			_rod(geo, Vector3(0.66, ey, -3.9), Vector3(0.66, ey, -3.86), 0.008, m.steel)
+	# The fridge in the corner by the bathroom wall, front facing +Z: the cabinet, a freezer door
+	# and the fridge door above it, hinged on the west side so it can be left ajar (home.gd).
+	B.cbox(geo, Vector3(0.7, 1.85, 0.57), Vector3(0.37, F + 0.925, -4.235), m.fridge, 0.03, true)
+	B.cbox(geo, Vector3(0.7, 1.19, 0.05), Vector3(0.37, F + 0.597, -3.925), m.fridge, 0.012, false)
+	B.box(geo, Vector3(0.68, 0.006, 0.01), Vector3(0.37, F + 1.2, -3.93), m.dark, false)
+	_rod(geo, Vector3(0.66, F + 0.72, -3.86), Vector3(0.66, F + 1.1, -3.86), 0.012, m.steel)
+	for ey in [F + 0.72, F + 1.1]:
+		_rod(geo, Vector3(0.66, ey, -3.9), Vector3(0.66, ey, -3.86), 0.008, m.steel)
+	fridge_door = Node3D.new()
+	geo.add_child(fridge_door)
+	var hinge := Vector3(0.025, F + 1.2, -3.9)
+	fridge_door.position = hinge
+	B.cbox(fridge_door, Vector3(0.7, 0.648, 0.05), Vector3(0.345, 0.328, -0.025), m.fridge, 0.012, false)
+	_rod(fridge_door, Vector3(0.635, 0.12, 0.04), Vector3(0.635, 0.5, 0.04), 0.012, m.steel)
+	for ey2 in [0.12, 0.5]:
+		_rod(fridge_door, Vector3(0.635, ey2, 0.0), Vector3(0.635, ey2, 0.04), 0.008, m.steel)
 	for mg in [[0.15, 1.62, Color(0.9, 0.2, 0.15)], [0.25, 1.55, Color(0.2, 0.5, 0.85)], [0.55, 1.5, Color(0.95, 0.8, 0.2)], [0.2, 1.3, Color(0.3, 0.7, 0.35)]]:
-		B.cbox(geo, Vector3(0.035, 0.035, 0.012), Vector3(mg[0], F + mg[1], -3.892), B.color(mg[2], 0.4), 0.008, false)
-	var memo := B.box(geo, Vector3(0.1, 0.14, 0.002), Vector3(0.18, F + 1.45, -3.894), m.paper, false)
+		B.cbox(fridge_door, Vector3(0.035, 0.035, 0.012), Vector3(mg[0], F + mg[1], -3.892) - hinge, B.color(mg[2], 0.4), 0.008, false)
+	var memo := B.box(fridge_door, Vector3(0.1, 0.14, 0.002), Vector3(0.18, F + 1.45, -3.894) - hinge, m.paper, false)
 	memo.rotation.z = 0.08
-	B.text(geo, "milk\noat bars\ncat food!!", Vector3(0.18, F + 1.47, -3.892), 0.016, 0.0, Color(0.15, 0.15, 0.3), Hud.font_hand)
+	B.text(fridge_door, "milk\noat bars\ncat food!!", Vector3(0.18, F + 1.47, -3.892) - hinge, 0.016, 0.0, Color(0.15, 0.15, 0.3), Hud.font_hand)
 	_photo_ok = _photo_material(false)
 	_photo_defaced = _photo_material(true)
 	fridge_photo = MeshInstance3D.new()
@@ -1697,10 +1805,30 @@ func _kitchen() -> void:
 	fridge_photo.mesh = pq
 	fridge_photo.material_override = _photo_ok
 	fridge_photo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	geo.add_child(fridge_photo)
-	fridge_photo.position = Vector3(0.42, F + 1.4, -3.894)
+	fridge_door.add_child(fridge_photo)
+	fridge_photo.position = Vector3(0.42, F + 1.4, -3.894) - hinge
 	fridge_photo.rotation.z = -0.05
-	B.cbox(geo, Vector3(0.03, 0.03, 0.012), Vector3(0.42, F + 1.47, -3.891), B.color(Color(0.95, 0.4, 0.6), 0.4), 0.01, false)
+	B.cbox(fridge_door, Vector3(0.03, 0.03, 0.012), Vector3(0.42, F + 1.47, -3.891) - hinge, B.color(Color(0.95, 0.4, 0.6), 0.4), 0.01, false)
+	# Inside, seen only through the gap: a lit back wall with shelves, and the light falling out.
+	fridge_inner = B.box(geo, Vector3(0.62, 0.6, 0.004), Vector3(0.37, F + 1.52, -3.953), B.emissive(Color(0.9, 0.95, 1.0), 1.4), false)
+	fridge_inner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for shy in [F + 1.38, F + 1.6]:
+		B.box(fridge_inner, Vector3(0.6, 0.012, 0.003), Vector3(0.0, shy - (F + 1.52), 0.003), B.color(Color(0.55, 0.6, 0.65), 0.2), false)
+	B.box(fridge_inner, Vector3(0.07, 0.17, 0.003), Vector3(0.18, -0.13, 0.004), B.color(Color(0.92, 0.92, 0.9), 0.5), false)
+	B.box(fridge_inner, Vector3(0.1, 0.07, 0.003), Vector3(0.04, -0.18, 0.004), B.color(Color(0.75, 0.35, 0.2), 0.5), false)
+	fridge_inner.visible = false
+	fridge_light = SpotLight3D.new()
+	fridge_light.light_color = Color(0.85, 0.92, 1.0)
+	fridge_light.light_energy = 2.4
+	fridge_light.spot_range = 3.6
+	fridge_light.spot_angle = 38.0
+	fridge_light.spot_angle_attenuation = 1.4
+	fridge_light.shadow_enabled = true
+	fridge_light.light_volumetric_fog_energy = 0.4
+	geo.add_child(fridge_light)
+	fridge_light.position = Vector3(0.62, F + 1.5, -3.86)
+	fridge_light.look_at(Vector3(1.3, F, -2.6), Vector3.UP)
+	fridge_light.visible = false
 	# West run: base units with the stove between them, marble top, wall cabinets and a hood.
 	for run in [[-3.2, -2.27], [-1.73, -1.0]]:
 		var z0: float = run[0]
@@ -1924,6 +2052,19 @@ func _living() -> void:
 		B.box(geo, Vector3(0.005, 0.4, 0.76), Vector3(5.917, F + 0.27, dzz), B.color(Color(0.18, 0.13, 0.1), 0.6), false)
 	B.cbox(geo, Vector3(0.05, 0.62, 1.1), Vector3(6.29, F + 1.12, -2.3), m.black, 0.008, false)
 	B.box(geo, Vector3(0.004, 0.58, 1.06), Vector3(6.263, F + 1.12, -2.3), m.screen_off, false)
+	# The picture, when home.gd turns the set on by itself in the hunt.
+	tv_screen = MeshInstance3D.new()
+	var tq := QuadMesh.new()
+	tq.size = Vector2(1.04, 0.56)
+	tv_screen.mesh = tq
+	tv_screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	geo.add_child(tv_screen)
+	tv_screen.position = Vector3(6.258, F + 1.12, -2.3)
+	tv_screen.rotation.y = -PI * 0.5
+	tv_screen.visible = false
+	tv_glow = B.omni(geo, Vector3(5.85, F + 1.1, -2.3), Color(0.62, 0.8, 0.72), 0.9, 4.8)
+	tv_glow.light_volumetric_fog_energy = 0.3
+	tv_glow.visible = false
 	var led_m := B.emissive(Color(1.0, 0.05, 0.03), 4.0)
 	var led := _sphere(geo, 0.005, Vector3(6.26, F + 0.82, -1.82), led_m)
 	led.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1995,18 +2136,44 @@ func _bedroom() -> void:
 		B.box(geo, Vector3(0.07, 0.02, 1.52), Vector3(9.05 + slat * 0.26, F + 0.4, -4.4), frame_m, false)
 	B.box(geo, Vector3(2.0, 0.005, 1.52), Vector3(9.94, F + 0.385, -4.4), m.dark, false)
 	B.cbox(geo, Vector3(2.0, 0.22, 1.52), Vector3(9.94, F + 0.61, -4.4), m.linen, 0.05, false)
-	var duv := B.cbox(geo, Vector3(1.5, 0.09, 1.66), Vector3(9.68, F + 0.75, -4.4), _cloth(m.duvet), 0.045, false)
-	duv.rotation.z = 0.01
-	for sd in [-1.0, 1.0]:
-		var drape := B.cbox(geo, Vector3(1.5, 0.16, 0.04), Vector3(9.68, F + 0.66, -4.4 + sd * 0.82), _cloth(m.duvet), 0.02, false)
-		drape.rotation.x = sd * 0.08
-	var fold := B.cbox(geo, Vector3(0.36, 0.11, 1.66), Vector3(10.38, F + 0.77, -4.4), _cloth(m.linen), 0.05, false)
-	fold.rotation.z = -0.04
-	for pz in [-4.82, -3.98]:
-		var pil := B.cbox(geo, Vector3(0.34, 0.13, 0.62), Vector3(10.7, F + 0.8, pz), _cloth(m.linen), 0.06, false)
-		pil.rotation.z = 0.35
+	# The far (north) half of the bedding never changes. bed_made is the rest as she left it;
+	# bed_slept (wave 2) has the duvet turned back off the near half and someone's shape in it.
+	var drape_n := B.cbox(geo, Vector3(1.5, 0.16, 0.04), Vector3(9.68, F + 0.66, -5.22), _cloth(m.duvet), 0.02, false)
+	drape_n.rotation.x = -0.08
+	var pil_n := B.cbox(geo, Vector3(0.34, 0.13, 0.62), Vector3(10.7, F + 0.8, -4.82), _cloth(m.linen), 0.06, false)
+	pil_n.rotation.z = 0.35
 	B.cbox(geo, Vector3(0.3, 0.1, 0.42), Vector3(10.5, F + 0.82, -4.4), _cloth(m.velvet), 0.05, false).rotation.z = 0.3
-	B.cbox(geo, Vector3(0.45, 0.04, 1.66), Vector3(9.15, F + 0.81, -4.4), _cloth(m.throw), 0.018, false)
+	bed_made = Node3D.new()
+	geo.add_child(bed_made)
+	var duv := B.cbox(bed_made, Vector3(1.5, 0.09, 1.66), Vector3(9.68, F + 0.75, -4.4), _cloth(m.duvet), 0.045, false)
+	duv.rotation.z = 0.01
+	var drape := B.cbox(bed_made, Vector3(1.5, 0.16, 0.04), Vector3(9.68, F + 0.66, -3.58), _cloth(m.duvet), 0.02, false)
+	drape.rotation.x = 0.08
+	var fold := B.cbox(bed_made, Vector3(0.36, 0.11, 1.66), Vector3(10.38, F + 0.77, -4.4), _cloth(m.linen), 0.05, false)
+	fold.rotation.z = -0.04
+	var pil := B.cbox(bed_made, Vector3(0.34, 0.13, 0.62), Vector3(10.7, F + 0.8, -3.98), _cloth(m.linen), 0.06, false)
+	pil.rotation.z = 0.35
+	B.cbox(bed_made, Vector3(0.45, 0.04, 1.66), Vector3(9.15, F + 0.81, -4.4), _cloth(m.throw), 0.018, false)
+	bed_slept = Node3D.new()
+	geo.add_child(bed_slept)
+	var half := B.cbox(bed_slept, Vector3(1.5, 0.09, 0.86), Vector3(9.68, F + 0.75, -4.8), _cloth(m.duvet), 0.045, false)
+	half.rotation.z = 0.01
+	# The turned-back part: folded over on itself, a thick soft roll down the middle of the bed.
+	var roll := B.cbox(bed_slept, Vector3(1.42, 0.1, 0.4), Vector3(9.72, F + 0.82, -4.4), _cloth(m.duvet), 0.045, false)
+	roll.rotation = Vector3(0.16, 0.04, 0.02)
+	var fold_n := B.cbox(bed_slept, Vector3(0.36, 0.11, 0.84), Vector3(10.38, F + 0.77, -4.8), _cloth(m.linen), 0.05, false)
+	fold_n.rotation.z = -0.04
+	# Her pillow, dented, and the long hollow of a body in the bottom sheet.
+	var pil_d := B.cbox(bed_slept, Vector3(0.36, 0.1, 0.6), Vector3(10.66, F + 0.78, -3.98), _cloth(m.linen), 0.05, false)
+	pil_d.rotation = Vector3(0.05, 0.12, 0.22)
+	bed_slept.add_child(_hollow(Vector3(10.64, F + 0.84, -3.98), Vector2(0.34, 0.3), 0.8, -0.22))
+	# Shoulders, hips, legs: a body's length of hollows in the bottom sheet.
+	bed_slept.add_child(_hollow(Vector3(10.05, F + 0.7225, -3.98), Vector2(0.7, 0.55), 0.85, 0.0))
+	bed_slept.add_child(_hollow(Vector3(9.55, F + 0.723, -3.97), Vector2(0.75, 0.5), 0.8, 0.05))
+	bed_slept.add_child(_hollow(Vector3(9.05, F + 0.7235, -3.93), Vector2(0.8, 0.36), 0.65, 0.08))
+	var thr2 := B.cbox(bed_slept, Vector3(0.45, 0.04, 0.9), Vector3(9.15, F + 0.81, -4.85), _cloth(m.throw), 0.018, false)
+	thr2.rotation.y = 0.05
+	bed_slept.visible = false
 	B.cbox(geo, Vector3(0.08, 1.2, 1.72), Vector3(10.93, F + 0.75, -4.4), m.velvet_head, 0.04, false)
 	for bz in [-5.17, -3.63]:
 		B.blocker(geo, Vector3(2.1, 0.44, 0.06), Vector3(9.95, F + 0.58, bz))
@@ -2084,6 +2251,26 @@ func _bedroom() -> void:
 	_print(Vector3(8.0, F + 1.55, -8.37), 0.4, 0.5, 0.0, Color(0.62, 0.5, 0.42), m.black)
 	_socket(Vector3(10.97, F + 0.3, -3.3), -90.0)
 	_socket(Vector3(6.49, F + 0.3, -2.3), 90.0)
+	# Her dressing gown on a hook by the door. In wave 2 it is folded on the desk chair instead.
+	_rod(geo, Vector3(6.48, F + 1.7, -5.05), Vector3(6.56, F + 1.74, -5.05), 0.008, m.brass)
+	_sphere(geo, 0.013, Vector3(6.565, F + 1.745, -5.05), m.brass)
+	var terry_pink := B.color(Color(0.84, 0.66, 0.64), 0.97)
+	gown_hook = Node3D.new()
+	geo.add_child(gown_hook)
+	_coat(gown_hook, Vector3(6.58, F + 1.74, -5.05), 0.42, 1.12, terry_pink, 90.0, 0.13)
+	# The belt's two ends hanging down the front.
+	for bz: float in [-5.1, -4.99]:
+		_rod(gown_hook, Vector3(6.665, F + 1.1, bz), Vector3(6.67, F + 0.72, bz + (bz + 5.045) * 0.6), 0.014, _cloth(terry_pink), 8)
+	gown_chair = Node3D.new()
+	geo.add_child(gown_chair)
+	gown_chair.position = Vector3(7.4, F + 0.47, -1.45)
+	gown_chair.rotation.y = deg_to_rad(-100.0)
+	var g1 := B.cbox(gown_chair, Vector3(0.36, 0.07, 0.32), Vector3(0.0, 0.035, 0.0), _cloth(terry_pink), 0.03, false)
+	g1.rotation.y = 0.04
+	var g2 := B.cbox(gown_chair, Vector3(0.33, 0.055, 0.3), Vector3(0.01, 0.095, 0.005), _cloth(terry_pink), 0.025, false)
+	g2.rotation.y = -0.05
+	_rod(gown_chair, Vector3(-0.15, 0.13, -0.1), Vector3(0.15, 0.13, -0.08), 0.014, _cloth(terry_pink), 8)
+	gown_chair.visible = false
 	# Clothes over the back of a chair in the corner and a laundry pile.
 	var lbk := B.prop(geo, "wicker_basket_01", Vector3(10.6, F, -6.55), -20.0, 1.0, true)
 	B.cbox(geo, Vector3(0.36, 0.06, 0.3), Vector3(10.6, _top_of(lbk) + 0.01, -6.55), _cloth(m.jersey), 0.03, false).rotation.y = 0.5
@@ -2240,6 +2427,11 @@ func _windows_4b() -> void:
 		ll.position = lp[0]
 		ll.look_at(lp[1], Vector3.UP)
 		lightning_lights.append(ll)
+	# The flash's bounce down the windowless hall, so the far end (and her coat by the door) shows.
+	var hb := B.omni(geo, Vector3(4.5, F + 2.2, -5.6), Color(0.68, 0.78, 1.0), 0.0, 5.0)
+	hb.shadow_enabled = true
+	hb.set_meta("flash_scale", 0.11)
+	lightning_lights.append(hb)
 
 
 # ---------------------------------------------------------------- balcony and fire escape

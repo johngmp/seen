@@ -112,6 +112,18 @@ var mirror_fog: MeshInstance3D          # fogged mirror with a heart drawn in it
 var shower_wet: Node3D                  # wet tub and curtain drops, hidden at start
 var fridge_photo: MeshInstance3D
 func set_fridge_photo(defaced: bool) -> void
+# The scare pass (docs/SCARE-PASS.md): wave 2's intimate details, hidden or in their first state at start.
+var toothbrush2: Node3D                 # a second (dark) toothbrush in her bathroom cup
+var toilet_seat: Node3D                 # seat pivot; func set_toilet_seat(up: bool) -> void
+var bed_made: Node3D                    # the near half of her bedding as she left it ...
+var bed_slept: Node3D                   # ... or turned back with a body's hollow in it (hidden)
+var gown_hook: Node3D                   # her dressing gown on the bedroom hook ...
+var gown_chair: Node3D                  # ... or folded on the desk chair (hidden)
+var hall_coat: Node3D                   # her long dark hooded coat on the hall hook (the hunt's false alarm)
+var fridge_door: Node3D                 # fridge door pivot; func set_fridge_ajar(ajar: bool, time := 0.8) -> void
+var fridge_light: SpotLight3D           # its inside light spilling out when ajar (with fridge_inner)
+var tv_screen: MeshInstance3D           # the living-room TV's picture (hidden; home.gd sets its material)
+var tv_glow: OmniLight3D                # the light off the screen (hidden)
 var cameras: Array[Node3D]              # [smoke detector, alarm clock, USB charger]
 var camera_leds: Array[MeshInstance3D]  # each camera's tiny red LED (emissive)
 var camera_uses: Array[Interactable]    # "Cover the camera" (hold 2 s), one per camera

@@ -13,6 +13,7 @@ const LOOPING := [
 	"heartbeat_slow", "heartbeat_fast", "ringtone", "city_amb", "rain_roof", "chase_pulse", "car_loop", "bus_loop",
 	"train_ride", "tunnel_wind", "station_amb", "escalator_hum",
 	"shower_drip", "tv_murmur", "cat_purr",
+	"breath_uneasy", "breath_panic",
 ]
 
 const STEPS := {
@@ -21,6 +22,7 @@ const STEPS := {
 	"concrete": ["step_hard_ext_1", "step_hard_ext_2", "step_hard_ext_3", "step_hard_ext_4", "step_hard_ext_5", "step_hard_ext_6"],
 	"wet": ["step_wet_0", "step_wet_1", "step_wet_2", "step_wet_3", "step_wet_4", "step_wet_5"],
 	"heavy": ["step_heavy_0", "step_heavy_1", "step_heavy_2", "step_heavy_3", "step_heavy_4", "step_heavy_5"],
+	"run": ["step_run_0", "step_run_1", "step_run_2", "step_run_3", "step_run_4", "step_run_5"], # his running feet
 }
 
 var _cache := {}
@@ -166,7 +168,7 @@ func step(surface: String, pos = null, volume_db := 0.0) -> void:
 	if pos == null:
 		play(list[idx], volume_db, 0.06)
 	else:
-		play_at(list[idx], pos, volume_db, 0.06, 30.0)
+		play_at(list[idx], pos, volume_db, 0.06, 45.0 if surface == "run" else 30.0)
 
 
 # ---------------------------------------------------------------- loops

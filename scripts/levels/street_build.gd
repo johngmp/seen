@@ -71,6 +71,7 @@ var rain: GPUParticles3D
 var steam: Array[GPUParticles3D] = []
 var okafor: Npc
 var station_trigger_z := 0.0
+var parked_cars: Array[Dictionary] = [] # uncovered cars with a dome light (SCARE-PASS item 7)
 
 
 func _build() -> void:
@@ -91,6 +92,7 @@ func _build() -> void:
 	_station()
 	_street_lamps()
 	_street_props()
+	_parked_cars()
 	StreetDressing.build(self)
 	_city_backdrop()
 	_rain_and_steam()
@@ -1133,6 +1135,83 @@ func _street_props() -> void:
 	# Gutters running down some facades.
 	for x in [18.8, 57.8, 109.0]:
 		B.prop(geo, "modular_metal_gutter", Vector3(x, 0, 0.0), 0.0, 1.0, false)
+
+
+## Two parked cars across the road, uncovered, with a dome light that can come on by itself
+## as she passes (SCARE-PASS item 7). Front faces +X when rot_y is 0.
+func _parked_cars() -> void:
+	parked_cars.append(parked_car(Vector3(52.6, -ROAD_DROP, ROAD_S - 0.8), 0.0, Color(0.1, 0.11, 0.13)))
+	parked_cars.append(parked_car(Vector3(103.5, -ROAD_DROP, ROAD_S - 0.8), 0.0, Color(0.2, 0.06, 0.06)))
+
+
+func parked_car(p: Vector3, rot_y: float, col: Color) -> Dictionary:
+	var car := Node3D.new()
+	car.name = "ParkedCar"
+	geo.add_child(car)
+	car.position = p
+	car.rotation.y = deg_to_rad(rot_y)
+	var paint := B.color(col, 0.22, 0.55)
+	var trim := B.color(Color(0.03, 0.03, 0.035), 0.5)
+	var tyre := B.color(Color(0.025, 0.025, 0.025), 0.85)
+	var rim := B.color(Color(0.4, 0.4, 0.42), 0.3, 0.8)
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color = Color(0.03, 0.035, 0.04, 0.6)
+	glass.roughness = 0.04
+	glass.metallic_specular = 1.0
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glass.emission_enabled = true
+	glass.emission = Color(1.0, 0.78, 0.5)
+	glass.emission_energy_multiplier = 0.0
+	# Side profile (length along local Z, which faces +X once turned): body below the beltline,
+	# then the glasshouse and a thin roof.
+	var body := PackedVector2Array([Vector2(-2.2, 0.3), Vector2(2.2, 0.3), Vector2(2.26, 0.6), Vector2(2.1, 0.8),
+		Vector2(0.95, 0.92), Vector2(-1.7, 0.95), Vector2(-2.18, 0.86), Vector2(-2.26, 0.56)])
+	B.extrude(car, body, 1.76, Vector3.ZERO, paint, 90.0)
+	var cabin := PackedVector2Array([Vector2(0.95, 0.92), Vector2(0.28, 1.36), Vector2(-1.12, 1.38), Vector2(-1.7, 0.95)])
+	var gm := B.extrude(car, cabin, 1.56, Vector3.ZERO, glass, 90.0)
+	gm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var roof := PackedVector2Array([Vector2(0.3, 1.355), Vector2(-1.1, 1.375), Vector2(-1.08, 1.43), Vector2(0.24, 1.41)])
+	B.extrude(car, roof, 1.5, Vector3.ZERO, paint, 90.0)
+	# Pillars, bumpers and a sill line.
+	for spec in [[Vector3(0.615, 1.14, 0), 0.99, 0.8], [Vector3(-1.41, 1.165, 0), -0.93, 0.72], [Vector3(-0.42, 1.16, 0), 0.0, 0.44]]:
+		for z in [-0.77, 0.77]:
+			var pil := B.box(car, Vector3(0.07, spec[2], 0.05), spec[0] + Vector3(0, 0, z), trim, false)
+			pil.rotation.z = spec[1]
+	for x in [2.24, -2.24]:
+		B.box(car, Vector3(0.1, 0.16, 1.7), Vector3(x, 0.42, 0), trim, false)
+	# Lamps, unlit: pale lenses at the front, dark red at the back.
+	for z in [-0.6, 0.6]:
+		B.box(car, Vector3(0.04, 0.11, 0.3), Vector3(2.22, 0.68, z), B.color(Color(0.55, 0.55, 0.52), 0.1, 0.2), false)
+		B.box(car, Vector3(0.04, 0.12, 0.28), Vector3(-2.22, 0.72, z), B.color(Color(0.25, 0.02, 0.02), 0.2), false)
+	for x in [-1.38, 1.38]:
+		for z in [-0.8, 0.8]:
+			var w := B.cylinder(car, 0.33, 0.22, Vector3(x, 0.33, z), tyre)
+			w.rotation.x = PI * 0.5
+			var h := B.cylinder(car, 0.2, 0.226, Vector3(x, 0.33, z), rim)
+			h.rotation.x = PI * 0.5
+	# Inside: two seat backs, a wheel, and the dome light in the headlining.
+	var seat := B.color(Color(0.05, 0.05, 0.055), 0.9)
+	for z in [-0.4, 0.4]:
+		var sb := B.box(car, Vector3(0.14, 0.55, 0.5), Vector3(-0.2, 1.0, z), seat, false)
+		sb.rotation.z = -0.2
+	B.box(car, Vector3(1.0, 0.12, 1.4), Vector3(-1.05, 0.85, 0), seat, false)
+	var wheel := B.cylinder(car, 0.17, 0.03, Vector3(0.5, 1.02, -0.38), trim)
+	wheel.rotation.z = PI * 0.5 + 0.4
+	var dome := B.box(car, Vector3(0.16, 0.02, 0.1), Vector3(-0.35, 1.355, 0), B.emissive(Color(1.0, 0.82, 0.55), 0.0), false)
+	var light := B.omni(car, Vector3(-0.35, 1.22, 0), Color(1.0, 0.8, 0.55), 0.0, 2.2)
+	light.visible = false
+	B.blocker(car, Vector3(4.5, 1.4, 1.8), Vector3(0, 0.7, 0))
+	return {"node": car, "light": light, "dome": dome, "glass": glass, "on": false}
+
+
+## The car's dome light, as if a door had been opened on the far side, or someone inside had moved.
+func set_car_light(car: Dictionary, on: bool) -> void:
+	car.on = on
+	(car.light as OmniLight3D).visible = on
+	(car.light as OmniLight3D).light_energy = 1.1 if on else 0.0
+	((car.dome as MeshInstance3D).material_override as StandardMaterial3D).emission_energy_multiplier = 4.0 if on else 0.0
+	(car.glass as StandardMaterial3D).emission_energy_multiplier = 0.06 if on else 0.0
 
 
 func _city_backdrop() -> void:

@@ -45,6 +45,27 @@ func _ready():
 		"kitchen_notice": func(): level.player.place(Vector3(2.2, 0, 13.9), 90, 4),
 		"evac": func(): _zones(true); level.player.place(Vector3(7.3, 0, 9.0), 90, 0),
 		"turned_chair": func(): _zones(true); level.player.place(Vector3(22.5, 0, 8.0), 36, -15),
+		"chair_corridor": func():
+			_zones(true); level.stalker.hide_now(); level._turn_chair(); level._chair_turned = false
+			level.player.place(Vector3(22.5, 0, 8.0), 36, -15),
+		"motion_light": func():
+			for z in level.zones.values(): z.force(false, false)
+			level.stalker.hide_now()
+			level.player.place(Vector3(36, 0, 8.5), 90, 0)
+			await get_tree().create_timer(0.2).timeout
+			var z = level._far_dark_zone()
+			print("MOTION zone ", z.name if z else "none")
+			if z: z.force(true, false),
+		"stalker_front": func():
+			_zones(true)
+			level.player.place(level.CARL + Vector3(6, 0, 0), -90, 2)
+			level.stalker.show_at(level.CARL + Vector3(9.5, 0, 0.2), level.CARL + Vector3(6, 0, 0), "Idle")
+			level.stalker.watch(level.player),
+		"evan_unhooded": func():
+			level.player.place(level.CARL + Vector3(6, 0, 0), -90, 4)
+			level.stalker.show_at(level.CARL + Vector3(8.0, 0, 0.3), level.CARL + Vector3(6, 0, 0), "Idle")
+			level.stalker.set_hood(false)
+			level.stalker.player = level.player; level.stalker.look_at_player = true,
 	}
 	for k in all:
 		if only == "" or only.split(",").has(k):

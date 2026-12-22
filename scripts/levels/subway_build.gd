@@ -89,6 +89,9 @@ var m_hide: Interactable
 var m_squeeze: Interactable
 var m_rain: GPUParticles3D
 var m_flats: Array[MeshInstance3D] = []
+## Halden St's tunnel maintenance lamps along track 1, [mesh, light] nearest first:
+## [0] the west tunnel, [1] the east (SCARE-PASS item 7).
+var tunnel_lamps: Array = [[], []]
 
 
 func _build() -> void:
@@ -1222,8 +1225,9 @@ func _tracks_and_tunnels() -> void:
 		# Dim tunnel lamps and a red signal at each mouth.
 		for k in 3:
 			var lx: float = ex + s * (10.0 + k * 11.0)
-			B.box(geo, Vector3(0.3, 0.15, 0.15), Vector3(lx, y + 3.4, P1_Z1 - 0.3), m.sodium, false)
-			B.omni(geo, Vector3(lx, y + 3.2, P1_Z1 - 0.6), Color(1.0, 0.75, 0.45), 0.5, 4.0)
+			var lamp := B.box(geo, Vector3(0.3, 0.15, 0.15), Vector3(lx, y + 3.4, P1_Z1 - 0.3), m.sodium, false)
+			var ll := B.omni(geo, Vector3(lx, y + 3.2, P1_Z1 - 0.6), Color(1.0, 0.75, 0.45), 0.5, 4.0)
+			tunnel_lamps[0 if s < 0.0 else 1].append([lamp, ll])
 		for tz in [T1_Z, T2_Z]:
 			var sig := Vector3(ex + s * 3.0, y + 3.0, tz + (1.9 if tz == T1_Z else -1.9))
 			B.box(geo, Vector3(0.3, 0.7, 0.3), sig, m.dark, false)

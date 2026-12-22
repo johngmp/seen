@@ -44,6 +44,22 @@ func _ready():
 			print("DBG vis=", st.is_visible_in_tree(), " pos=", st.global_position, " mode=", st.mode, " inview=", cam.is_position_in_frustum(st.global_position + Vector3(0, 1, 0)), " screen=", cam.unproject_position(st.global_position + Vector3(0, 1, 0)), " model=", st.model.global_position, " meshes=", st.model.find_children("*", "MeshInstance3D", true, false).size()),
 		"clerk": func(): level.player.place(level.COUNTER + Vector3(2.5, 0, 0.0), 90, -4),
 		"works": func(): level.stalker.hide_now(); level.player.place(Vector3(134, 0, 2.0), -90, 0),
+		"bus_man": func(): level.stalker.hide_now(); level._stop_man.visible = true; level.player.place(Vector3(62.5, 0, 2.4), -90, -2),
+		"bus_man_turned": func():
+			level.stalker.hide_now(); level._stop_man.visible = true; level.player.place(Vector3(66.5, 0, 2.2), -90, -4)
+			level._stop_turned = true; level._stop_look.influence = 1.0,
+		"bus_man_past": func():
+			level.stalker.hide_now(); level._stop_man.visible = true; level.player.place(Vector3(75.0, 0, 2.2), 95, -4)
+			level._stop_turned = true; level._stop_look.influence = 1.0,
+		"parked_car": func():
+			level.stalker.hide_now(); level.set_car_light(level.parked_cars[0], true)
+			level.player.place(Vector3(44.0, 0, 3.0), -120, -6),
+		"parked_car_off": func():
+			level.set_car_light(level.parked_cars[0], false)
+			level.player.place(Vector3(44.0, 0, 3.0), -120, -6),
+		"stalker_front": func():
+			S.call(Vector3(43.5, 0, 6.2), Vector3(41, 0, 2.6)); level.stalker.watch(level.player)
+			level.player.place(Vector3(41, 0, 2.6), -150, 6),
 	}
 	for k in all:
 		if only == "" or only.split(",").has(k):

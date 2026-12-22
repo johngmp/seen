@@ -2,6 +2,9 @@ extends Node
 ## Screen overlay: post-processing, interaction prompt, subtitles, phone notifications,
 ## Nora's to-do note, evidence toasts, chapter cards, struggle prompt, fades and the pause menu.
 
+## Emitted for every line of dialogue or caption (the director counts these as "something happened").
+signal subtitled(text: String)
+
 const INTER := preload("res://assets/fonts/Inter-Variable.ttf")
 const CAVEAT := preload("res://assets/fonts/Caveat-Variable.ttf")
 
@@ -42,6 +45,8 @@ var _subtitle_timer := 0.0
 var _objectives: Array = []
 var hurt := 0.0
 var fear := 0.0
+## The director's menace gauge, 0–1 (1 in a chase). Drives her breath and her shaking hands.
+var menace := 0.0
 var post_enabled := true
 var pause_menu: Control
 
@@ -299,6 +304,7 @@ func set_gameplay_hud(on: bool) -> void:
 	if not on:
 		hurt = 0.0
 		fear = 0.0
+		menace = 0.0
 
 
 func set_prompt(text: String, progress := 0.0, highlight := false) -> void:
@@ -309,6 +315,7 @@ func set_prompt(text: String, progress := 0.0, highlight := false) -> void:
 
 
 func subtitle(text: String, duration := 3.0, speaker := "") -> void:
+	subtitled.emit(text)
 	if not Game.settings.subtitles and not text.begins_with("["):
 		return
 	if not Game.settings.subtitles:

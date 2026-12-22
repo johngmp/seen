@@ -27,6 +27,7 @@ var _looked_at := ""
 const ROOM_CENTRE := {
 	"kettle": Vector3(2.6, 0.0, -2.2), "mugs": Vector3(2.6, 0.0, -2.2), "bath": Vector3(1.8, 0.0, -6.6),
 	"fridge": Vector3(2.6, 0.0, -2.2), "smoke": Vector3(3.2, 0.0, -1.6),
+	"toilet": Vector3(2.0, 0.0, -5.8), "bed": Vector3(8.2, 0.0, -2.4),
 }
 
 

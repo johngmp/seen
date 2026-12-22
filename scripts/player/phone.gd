@@ -48,6 +48,9 @@ var threads := {}
 var thread_order: Array[String] = []
 var current_thread := ""
 var _pending_reply := {} # thread -> text
+var _reply_ready := 0.0 # msec time from which a tap on the reply registers (shaking hands)
+var _sending := false
+var _tremor_t := 0.0
 
 var _root: Control
 var _time_label: Label
@@ -104,6 +107,28 @@ func _process(delta: float) -> void:
 			set_flashlight(false)
 	_battery_label.text = "%d%%" % int(battery * 100)
 	screen_light.light_energy = lerp(screen_light.light_energy, 0.25 if raised else 0.0, delta * 6.0)
+	_tremor(delta)
+
+
+## How badly her hands shake, 0–1 (SCARE-PASS item 6): nothing until menace or fear is high.
+func shake_amount() -> float:
+	return smoothstep(0.45, 0.95, maxf(Hud.fear, Hud.menace))
+
+
+## The phone trembles in her hand when he is close. Off with camera shake off.
+func _tremor(delta: float) -> void:
+	var f := shake_amount() if (raised and Game.settings.camera_shake) else 0.0
+	if f <= 0.0:
+		_mesh_root.position = _mesh_root.position.lerp(Vector3.ZERO, clampf(delta * 10.0, 0.0, 1.0))
+		_mesh_root.rotation = _mesh_root.rotation.lerp(Vector3.ZERO, clampf(delta * 10.0, 0.0, 1.0))
+		return
+	_tremor_t += delta
+	var t := _tremor_t
+	# Layered sines, not noise: a hand tremor is a fast, uneven wobble.
+	var x := sin(t * 23.0) * 0.6 + sin(t * 37.0 + 1.3) * 0.4
+	var y := sin(t * 29.0 + 0.7) * 0.6 + sin(t * 41.0 + 2.1) * 0.4
+	_mesh_root.position = Vector3(x, y, 0.0) * 0.0018 * f
+	_mesh_root.rotation = Vector3(y * 0.012, 0.0, x * 0.02) * f
 
 
 # ---------------------------------------------------------------- building
@@ -350,6 +375,7 @@ func raise() -> void:
 		return
 	raised = true
 	_mesh_root.visible = true
+	_fumble_delay()
 	ui_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	Audio.play("misc_04", -22.0, 0.1)
 	Hud.hide_notification()
@@ -438,10 +464,11 @@ func set_flashlight(on: bool) -> void:
 
 # ---------------------------------------------------------------- messages
 
-func add_thread(id: String, display_name: String, number: String, evidence_id := "") -> void:
+## `his`: messages on this thread get his alert (the "unknown" thread always does).
+func add_thread(id: String, display_name: String, number: String, evidence_id := "", his := false) -> void:
 	if threads.has(id):
 		return
-	threads[id] = {"name": display_name, "number": number, "messages": [], "unread": 0, "evidence": evidence_id}
+	threads[id] = {"name": display_name, "number": number, "messages": [], "unread": 0, "evidence": evidence_id, "his": his or id == "unknown"}
 	thread_order.append(id)
 	_refresh_tabs()
 	if current_thread == "":
@@ -449,6 +476,8 @@ func add_thread(id: String, display_name: String, number: String, evidence_id :=
 
 
 func open_thread(id: String) -> void:
+	if id != current_thread:
+		_fumble_delay()
 	current_thread = id
 	var t: Dictionary = threads[id]
 	_header_name.text = t.name
@@ -501,8 +530,11 @@ func receive(id: String, text: String, image: Texture2D = null, typing := 0.0) -
 	var m := {"me": false, "text": text, "image": image, "status": ""}
 	threads[id].messages.append(m)
 	Audio.play("phone_vibrate", -8.0, 0.0, "Phone")
+	if is_his(id):
+		play_alert(id)
 	if raised and current_thread == id:
-		Audio.play("msg_in", -12.0, 0.0, "Phone")
+		if not is_his(id):
+			play_alert(id)
 		_add_bubble(m)
 		_scroll_to_end()
 	else:
@@ -511,6 +543,27 @@ func receive(id: String, text: String, image: Texture2D = null, typing := 0.0) -
 		Hud.notify(threads[id].name, body)
 		_refresh_tabs()
 	message_received.emit(id)
+
+
+## Is this one of his threads (Unknown, or marked with mark_his)?
+func is_his(id: String) -> bool:
+	return threads.has(id) and threads[id].get("his", false)
+
+
+func mark_his(id: String, on := true) -> void:
+	if threads.has(id):
+		threads[id]["his"] = on
+
+
+## The message alert for a thread (SCARE-PASS item 2). His is its own: a soft two-note tone,
+## detuned and sagging flat, and it sounds even with the phone in her pocket, so the sound alone
+## comes to mean him. Everyone else keeps the normal chime (heard with the thread open).
+## Also callable on its own: the alert with no message behind it.
+func play_alert(id := "unknown") -> void:
+	if is_his(id) or (id == "unknown" and not threads.has(id)):
+		Audio.play("unknown_alert", -9.0 if raised else -13.0, 0.0, "Phone")
+	else:
+		Audio.play("msg_in", -12.0, 0.0, "Phone")
 
 
 func send(id: String, text: String) -> void:
@@ -550,12 +603,32 @@ func set_received_status(id: String, status: String) -> void:
 ## Offer a reply; the player sends it by pressing E / left click with the phone up.
 func offer_reply(id: String, text: String) -> void:
 	_pending_reply[id] = text
+	_fumble_delay()
 	_update_reply_bar()
 	if not raised:
 		Hud.hint("Press Tab to raise your phone")
 
 
+## Her hands are shaking: a reply she can see won't take a tap straight away.
+func _fumble_delay() -> void:
+	var f := shake_amount()
+	_reply_ready = Time.get_ticks_msec() + (lerpf(300.0, 600.0, f) if f > 0.0 else 0.0)
+
+
 func _send_pending() -> void:
+	if _sending:
+		return
+	var wait_ms := _reply_ready - Time.get_ticks_msec()
+	if wait_ms > 0.0:
+		# The tap doesn't take at first. It goes through once her thumb finds the button.
+		_sending = true
+		var id0 := current_thread
+		_reply_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
+		await get_tree().create_timer(wait_ms / 1000.0).timeout
+		_sending = false
+		if not _pending_reply.has(id0) or current_thread != id0:
+			_update_reply_bar()
+			return
 	var text: String = _pending_reply[current_thread]
 	var id := current_thread
 	_pending_reply.erase(id)

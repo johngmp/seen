@@ -3,13 +3,24 @@ extends CharacterBody3D
 ## The man in the grey coat (DESIGN §4, §9): Evan, a MakeHuman character in a long charcoal
 ## coat with the hood up (see Person). Moves on the navigation mesh, hears and sees the
 ## player, and turns his head toward her.
+##
+## Until the reveal he is a shape, not a model (SCARE-PASS item 1): a near-black coat and hood,
+## the face lost in the hood's shadow, and only a faint catchlight in each eye when light
+## reaches him from the front. In glimpses he can stand dead still and turn only his head (watch()).
+## In the chases he closes in the first time she looks back, and she can stumble once (item 10).
 
 signal reached
 signal caught_player
 signal lost_player
 
 
-enum Mode { ABSENT, IDLE, WALK, APPROACH, CHASE, SEARCH }
+enum Mode { ABSENT, IDLE, WALK, APPROACH, CHASE, SEARCH, WATCH }
+
+## How dark his clothes are (albedo multiplier) and how far the hood's shadow darkens his face.
+const CLOTH_DARK := 0.42
+const HOODED_SKIN := 0.1
+## Watch mode: how fast his head turns to follow her (degrees per second).
+const WATCH_TURN := 32.0
 
 var mode := Mode.ABSENT
 var player: Player
@@ -34,6 +45,14 @@ var _step_t := 0.0
 var _anim_name := ""
 var _last_seen := 0.0
 var _hood_up := true
+var _watch_dir := Vector3.FORWARD
+var _watch_turn := WATCH_TURN
+# Chase moments (item 10): once per chase, reset by begin_chase_moments().
+var chase_moments := false
+var _surged := false
+var _stumbled := false
+var _chase_t := 0.0
+var _since_surge := 99.0
 
 
 func _ready() -> void:
@@ -75,6 +94,7 @@ func _make_model(kind: String) -> void:
 	skeleton = Person.skeleton_of(model)
 	anim = Person.player_of(model)
 	_set_layers(model, 2)
+	shape_materials(model, kind == "evan")
 	look_mod = LookAtModifier3D.new()
 	look_mod.bone_name = "Head"
 	look_mod.forward_axis = SkeletonModifier3D.BONE_AXIS_PLUS_Z
@@ -98,6 +118,48 @@ func set_hood(up: bool) -> void:
 		return
 	_hood_up = up
 	_make_model("evan" if up else "evan_bare")
+
+
+## Make him a shape (item 1): near-black, rough cloth; with the hood up, a face in shadow (dark,
+## no sheen, no rim) and eyes that are only a wet glint: dark, but very smooth and specular,
+## so a light in front of him puts a tiny catchlight in each eye and nothing else does.
+## With the hood down (the reveal) only the clothes change: his face is his own.
+static func shape_materials(m: Node, hooded: bool) -> void:
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		var n := String(mi.name).to_lower()
+		var mesh: Mesh = (mi as MeshInstance3D).mesh
+		for s in mesh.get_surface_count():
+			var mat := (mi as MeshInstance3D).get_surface_override_material(s) as StandardMaterial3D
+			if mat == null:
+				continue
+			if n.contains("high-poly"):
+				if hooded:
+					mat.albedo_color = Color(0.05, 0.05, 0.055)
+					mat.roughness = 0.03
+					mat.metallic_specular = 1.0
+					mat.clearcoat_enabled = true
+					mat.clearcoat = 1.0
+					mat.clearcoat_roughness = 0.02
+			elif n == "human_x":
+				if hooded:
+					mat.albedo_color = Color(HOODED_SKIN, HOODED_SKIN * 0.93, HOODED_SKIN * 0.92)
+					mat.subsurf_scatter_enabled = false
+					mat.metallic_specular = 0.05
+					mat.roughness = 0.95
+			elif n.contains("teeth") or n.contains("eyebrow") or n.contains("eyelash"):
+				if hooded:
+					mat.albedo_color = Color(0.08, 0.08, 0.08, mat.albedo_color.a)
+			else:
+				# Coat, hood, sweater, gloves, trousers, boots: near-black and matte.
+				var c := mat.albedo_color
+				mat.albedo_color = Color(c.r * CLOTH_DARK, c.g * CLOTH_DARK, c.b * CLOTH_DARK, c.a)
+				mat.roughness = 1.0
+				mat.metallic_specular = 0.2
+				# The hood keeps no edge light at all (it would outline the face inside it); the
+				# coat keeps a trace of one, so in the dark he is a silhouette, not a hole.
+				mat.rim_enabled = not n.contains("hood")
+				mat.rim = 0.18
+				mat.rim_tint = 0.0
 
 
 func _attach(bone: String, node: Node3D, offset: Vector3) -> void:
@@ -142,6 +204,8 @@ func show_at(pos: Vector3, face_point = null, animation := "Idle") -> void:
 func hide_now() -> void:
 	visible = false
 	mode = Mode.ABSENT
+	if anim.speed_scale == 0.0:
+		anim.speed_scale = 1.0
 	velocity = Vector3.ZERO
 	look_mod.influence = 0.0
 	look_at_player = false
@@ -180,6 +244,86 @@ func chase(p: Player, gap := 6.0) -> void:
 func stop() -> void:
 	mode = Mode.IDLE
 	velocity = Vector3.ZERO
+	if anim.speed_scale == 0.0:
+		anim.speed_scale = 1.0
+
+
+## Still and watching (item 1): he stands completely still, mid-breath, and only his head turns,
+## slowly, to follow her. Ends with stop(), hide_now() or any other mode.
+func watch(p: Player, turn_deg_per_s := WATCH_TURN) -> void:
+	player = p
+	_watch_turn = turn_deg_per_s
+	velocity = Vector3.ZERO
+	look_point = null
+	look_at_player = true
+	var head := global_position + Vector3(0, 1.6, 0)
+	_watch_dir = global_basis.z.normalized()
+	look_target.global_position = head + _watch_dir * 4.0
+	play("Idle", 0.2)
+	mode = Mode.WATCH
+	await get_tree().create_timer(0.25, false).timeout
+	if mode == Mode.WATCH:
+		anim.speed_scale = 0.0 # no breathing, no sway: nobody stands that still
+
+
+## Start the chase moments for a new chase (item 10): the first look back finds him closer, and
+## once, if he is far enough back to be fair, she stumbles.
+func begin_chase_moments() -> void:
+	chase_moments = true
+	_surged = false
+	_stumbled = false
+	_chase_t = 0.0
+	_since_surge = 99.0
+	if is_instance_valid(player) and not player.looked_back.is_connected(_on_looked_back):
+		player.looked_back.connect(_on_looked_back)
+
+
+func end_chase_moments() -> void:
+	chase_moments = false
+
+
+## A softer chase once the silent assist would apply (DESIGN §11.4): no surprises.
+func _assisted() -> bool:
+	return Game.settings.chase_assist and Game.catches_here >= 3
+
+
+## The first time she looks back, he is nearer than the gap rule allows. She is still turning, so
+## he is never seen moving; the rubber band then lets him ease back to the normal gap.
+func _on_looked_back() -> void:
+	if not chase_moments or _surged or mode != Mode.CHASE or stunned > 0.0 or not visible:
+		return
+	if not is_instance_valid(player) or _assisted() or is_seen_by(player.cam):
+		return
+	var dist := global_position.distance_to(player.global_position)
+	var want := clampf(minf(dist, chase_gap) - 2.6, 4.0, dist)
+	if dist - want < 1.0 or dist > 18.0:
+		return
+	var path := agent.get_current_navigation_path()
+	var pos := global_position
+	var left := dist - want
+	for i in range(1, path.size()):
+		var seg: Vector3 = path[i] - pos
+		seg.y = 0.0
+		var l := seg.length()
+		if l < 0.001:
+			continue
+		if l >= left:
+			pos += seg / l * left
+			left = 0.0
+			break
+		pos += seg
+		left -= l
+	if left > 0.5:
+		return # no path to slide along: leave him where he is
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 0.9, 0), pos + Vector3(0, 0.9, 0), 1)
+	if not space.intersect_ray(q).is_empty():
+		return
+	_surged = true
+	_since_surge = 0.0
+	global_position = Vector3(pos.x, global_position.y, pos.z)
+	reset_physics_interpolation()
+	Audio.step("run", global_position + Vector3(0, 0.1, 0), 6.0)
 
 
 func stun(t := 2.0) -> void:
@@ -217,7 +361,16 @@ func _physics_process(delta: float) -> void:
 		look_target.global_position = look_point
 	elif want > 0.0:
 		look_target.global_position = player.cam.global_position
-	look_mod.influence = move_toward(look_mod.influence, want, delta * 1.5)
+	if mode == Mode.WATCH and look_point == null and want > 0.0:
+		# Head only, and slowly: ease the look direction toward her at a fixed turn rate.
+		var head := global_position + Vector3(0, 1.6, 0)
+		var to := (player.cam.global_position - head).normalized()
+		var ang := _watch_dir.angle_to(to)
+		var step := deg_to_rad(_watch_turn) * delta
+		if ang > 0.0001:
+			_watch_dir = _watch_dir.slerp(to, minf(1.0, step / ang)).normalized()
+		look_target.global_position = head + _watch_dir * 4.0
+	look_mod.influence = move_toward(look_mod.influence, want, delta * (0.6 if mode == Mode.WATCH else 1.5))
 
 	if stunned > 0.0:
 		stunned -= delta
@@ -249,9 +402,13 @@ func _physics_process(delta: float) -> void:
 					target_vel = to.normalized() * walk_speed
 		Mode.CHASE:
 			target_vel = _chase_velocity()
+			_chase_moments_step(delta)
 
 	velocity.x = lerp(velocity.x, target_vel.x, clamp(delta * 6.0, 0.0, 1.0))
 	velocity.z = lerp(velocity.z, target_vel.z, clamp(delta * 6.0, 0.0, 1.0))
+	if mode == Mode.WATCH:
+		velocity.x = 0.0 # not a sway, not a shuffle
+		velocity.z = 0.0
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 9.8 * delta
 	move_and_slide()
 
@@ -284,8 +441,24 @@ func _chase_velocity() -> Vector3:
 	return to.normalized() * max(spd, 1.5)
 
 
+## One stumble per chase (item 10), and only when he is far enough back that it can't cost her.
+func _chase_moments_step(delta: float) -> void:
+	_chase_t += delta
+	_since_surge += delta
+	if not chase_moments or _stumbled or _assisted() or not is_instance_valid(player):
+		return
+	if _chase_t < 6.0 or _since_surge < 4.0:
+		return
+	var dist := global_position.distance_to(player.global_position)
+	if dist < maxf(chase_gap + 2.5, 9.0) or not player.can_stumble():
+		return
+	if randf() < delta * 0.35:
+		_stumbled = true
+		player.stumble()
+
+
 func _animate(hs: float) -> void:
-	if stunned > 0.0:
+	if stunned > 0.0 or mode == Mode.WATCH:
 		return
 	if hs < 0.15:
 		if _anim_name in ["Walk", "Walk_Formal", "Jog_Fwd", "Sprint"]:
@@ -306,4 +479,8 @@ func _footsteps(hs: float, delta: float) -> void:
 	var stride := 0.75 if hs < 2.0 else 1.0
 	if _step_t >= stride:
 		_step_t = 0.0
-		Audio.step("heavy", global_position, -4.0 if hs < 2.0 else 2.0)
+		if hs >= 3.0:
+			# Running: louder and heavier than his walk, so she hears how close he is (item 10).
+			Audio.step("run", global_position + Vector3(0, 0.1, 0), 4.0)
+		else:
+			Audio.step("heavy", global_position, -4.0 if hs < 2.0 else 2.0)

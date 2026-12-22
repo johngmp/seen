@@ -7,6 +7,7 @@ signal noise(pos: Vector3, radius: float)
 signal interacted(target: Node)
 signal struggle_finished
 signal stepped(surface: String, speed: float)
+signal looked_back
 
 const WALK := 1.8
 const SLOW := 1.0
@@ -53,6 +54,9 @@ var _shake := 0.0
 var _shake_offset := Vector3.ZERO
 var _eye := STAND_EYE
 var _breathing_heavy := false
+var _stumble := 0.0 # seconds left of a stumble (SCARE-PASS item 10)
+var _dip := 0.0
+var _fear_breath: Array = [null, null] # the uneasy and panicked breath loops (item 6)
 
 var _target: Interactable
 var _hold := 0.0
@@ -164,6 +168,8 @@ func _physics_process(delta: float) -> void:
 
 	# Look back (Q): a quick glance over the shoulder while held.
 	var want_back := 1.0 if (Input.is_action_pressed("look_back") and not frozen and not _struggling) else 0.0
+	if want_back > 0.0 and Input.is_action_just_pressed("look_back"):
+		looked_back.emit()
 	_look_back = move_toward(_look_back, want_back, delta / 0.35)
 
 	_move(delta)
@@ -230,6 +236,9 @@ func _move(delta: float) -> void:
 	elif wants_sprint and _exhausted and adrenaline:
 		target_speed = JOG
 	target_speed *= speed_scale
+	if _stumble > 0.0:
+		_stumble = max(0.0, _stumble - delta)
+		target_speed *= 0.45
 
 	# Stamina (§10): 6 s, recovers in 8 s; adrenaline 25 s and twice as fast.
 	if sprinting and velocity.length() > 1.0:
@@ -307,11 +316,30 @@ func _camera_feel(delta: float) -> void:
 		_shake_offset = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.05
 	else:
 		_shake_offset = Vector3.ZERO
+	# A stumble: the view drops and comes back up (gentler with camera shake off).
+	_dip = move_toward(_dip, 0.0, delta * 0.5)
+	bob.y -= sin(clampf(_dip / 0.6, 0.0, 1.0) * PI) * (0.14 if Game.settings.camera_shake else 0.05)
 	head.position = Vector3(0, _eye, 0) + bob + _shake_offset
 
 
 func shake(amount := 0.6) -> void:
 	_shake = max(_shake, amount)
+
+
+## Can she stumble right now? Only at a full sprint on open ground, never mid-action.
+func can_stumble() -> bool:
+	return (is_on_floor() and not frozen and not move_locked and not hidden and not _struggling
+		and _stumble <= 0.0 and Vector2(velocity.x, velocity.z).length() > 3.6)
+
+
+## A stumble mid-chase (item 10): a camera dip, a gasp and half a second at under half speed.
+func stumble() -> void:
+	_stumble = 0.5
+	_dip = 0.6
+	pitch = clamp(pitch - deg_to_rad(6.0), deg_to_rad(-85), deg_to_rad(85))
+	Audio.play("gasp", -4.0, 0.06)
+	Audio.step(_floor_surface(), null, 0.0)
+	shake(0.25)
 
 
 func _interaction(delta: float) -> void:
@@ -360,7 +388,34 @@ func _use(t: Interactable) -> void:
 		Hud.set_prompt("", 0.0, false)
 
 
+## Her breath follows menace (item 6): shallow and quick when he is near, ragged when he is close.
+## Silent while she runs (the heavy breathing covers it), holds her breath or fights him off.
+func _breath_fear(delta: float) -> void:
+	var f: float = maxf(Hud.menace, Hud.fear)
+	if _breathing_heavy or holding_breath or _struggling:
+		f = 0.0
+	var vols := [
+		lerpf(-34.0, -15.0, clampf((f - 0.3) / 0.35, 0.0, 1.0)) if f > 0.3 else -80.0,
+		lerpf(-34.0, -11.0, clampf((f - 0.62) / 0.33, 0.0, 1.0)) if f > 0.62 else -80.0,
+	]
+	var names := ["breath_uneasy", "breath_panic"]
+	for i in 2:
+		var p = _fear_breath[i]
+		if vols[i] > -79.0:
+			if p == null or not is_instance_valid(p):
+				p = Audio.loop("fear_breath_%d" % i, names[i], -60.0, 0.0, "SFX")
+				_fear_breath[i] = p
+			if p:
+				p.volume_db = move_toward(p.volume_db, vols[i], delta * 12.0)
+		elif p != null and is_instance_valid(p):
+			p.volume_db = move_toward(p.volume_db, -60.0, delta * 20.0)
+			if p.volume_db <= -59.0:
+				Audio.stop_loop("fear_breath_%d" % i, 0.0)
+				_fear_breath[i] = null
+
+
 func _breath_and_hurt(delta: float) -> void:
+	_breath_fear(delta)
 	var heavy := (_sprint_time > 4.0 or _exhausted) and not holding_breath
 	if heavy != _breathing_heavy:
 		_breathing_heavy = heavy
@@ -373,12 +428,13 @@ func _breath_and_hurt(delta: float) -> void:
 		Hud.hurt = clamp(hurt_time / 15.0, 0.0, 1.0)
 		if hurt_time <= 0.0:
 			Audio.stop_loop("heartbeat", 3.0)
-	# Hold breath while hiding (§10): up to 8 s, then a loud gasp.
+	# Hold breath while hiding (§10): up to 8 s, then a loud gasp. Fear shortens it (to about
+	# 5.6 s with him right there): her body won't do what she tells it to.
 	if hidden and Input.is_action_pressed("hold_breath") and breath > 0.0:
 		if not holding_breath:
 			holding_breath = true
 			Audio.duck_all(-12.0, 0.5)
-		breath -= delta / 8.0
+		breath -= delta / (8.0 * lerpf(1.0, 0.7, clampf(maxf(Hud.menace, Hud.fear), 0.0, 1.0)))
 		if breath <= 0.0:
 			breath = 0.0
 			holding_breath = false

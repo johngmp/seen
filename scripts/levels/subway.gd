@@ -41,6 +41,7 @@ var _train_gone := false
 var _ended := false
 var _gate_tapped := false
 var _lanyard_seen := false
+var _sleeper: Npc
 
 
 func _start() -> void:
@@ -54,6 +55,8 @@ func _start() -> void:
 	_wire()
 	stalker.caught_player.connect(_on_caught)
 	stalker.player = player
+	_sleeper = _make_sleeper()
+	director.add_moment("tunnel_lamps", _lamps_fit, _lamps_out)
 	var cp := Game.checkpoint
 	if Game.flags.get("dev_no_story", false): # screenshot tool: build everything, run no beats
 		_restore("c3_start")
@@ -136,6 +139,77 @@ func _wire() -> void:
 	m_jam.used.connect(func(_p): _vault_player())
 	m_hide.used.connect(func(_p): _hide())
 	m_squeeze.used.connect(func(_p): _squeeze())
+
+
+## The false alarm on the train (SCARE-PASS item 5): at the far end of her car, a man in a dark
+## grey hoodie, slumped, head back against the glass. From her seat he could be anyone. Up close
+## he is a stranger, asleep, breathing slowly. He rides on to Ashby Lane with the train.
+func _make_sleeper() -> Npc:
+	var car3 := Train.car_x(2)
+	var n := Npc.make(ride_train, Vector3.ZERO, "man_b")
+	n.name = "Sleeper"
+	n.position = Vector3(car3 - 7.0, 0.0, -0.85)
+	n.rotation.y = 0.0 # facing across the aisle (+Z), his back to the north windows
+	n.play("Sitting_Idle")
+	n.anim.speed_scale = 0.6 # slow, sleeping breaths
+	var grey := Color(0.2, 0.2, 0.21)
+	for mi in n.model.find_children("*", "MeshInstance3D", true, false):
+		if String(mi.name).to_lower().contains("hooded"):
+			for i in (mi as MeshInstance3D).mesh.get_surface_count():
+				var mat := (mi as MeshInstance3D).get_surface_override_material(i) as StandardMaterial3D
+				if mat:
+					mat.albedo_texture = null
+					mat.albedo_color = grey
+					mat.roughness = 1.0
+	n.skeleton.add_child(SleepPose.new())
+	return n
+
+
+## Sleep, laid over whatever the sitting animation does: the upper back sunk against the window,
+## the head rolled to one side and the chin dropped.
+class SleepPose extends SkeletonModifier3D:
+	## [bone, chin-down pitch, roll to his left], radians, about the model's own axes.
+	const POSE := [["Chest", -0.1, 0.0], ["Neck", 0.08, 0.2], ["Head", 0.1, 0.32]]
+
+	func _process_modification_with_delta(_delta: float) -> void:
+		var sk := get_skeleton()
+		if sk == null:
+			return
+		for spec in POSE:
+			var b := sk.find_bone(spec[0])
+			if b < 0:
+				continue
+			var g := sk.get_bone_global_pose(b)
+			var r := Basis(Vector3.FORWARD, spec[2]) * Basis(Vector3.RIGHT, spec[1])
+			sk.set_bone_global_pose(b, Transform3D(r * g.basis, g.origin))
+
+
+## Between beats (item 7): the tunnel's maintenance lamps go out one by one, coming toward her,
+## then a few seconds of dark, and they are back as if nothing happened.
+func _lamps_fit() -> bool:
+	var p := player.global_position
+	return p.y < LOW_Y + 1.0 and p.z < P1_Z0 + 0.4 and p.z > P1_Z1 - 0.4
+
+
+func _lamps_out() -> void:
+	var p := player.global_position
+	var fwd := -player.cam.global_basis.z
+	var side := 1 if fwd.x > 0.0 else 0
+	if absf(fwd.x) < 0.35:
+		side = 1 if p.x > 0.0 else 0
+	var lamps: Array = tunnel_lamps[side]
+	for k in range(lamps.size() - 1, -1, -1):
+		var mesh: MeshInstance3D = lamps[k][0]
+		var light: OmniLight3D = lamps[k][1]
+		mesh.material_override = m.tube_dead
+		light.visible = false
+		Audio.play_at("lamp_off", mesh.global_position, 0.0, 0.05, 90.0)
+		await wait(1.15)
+	await wait(3.5)
+	for l in lamps:
+		(l[0] as MeshInstance3D).material_override = m.sodium
+		(l[1] as OmniLight3D).visible = true
+	Audio.play_at("tick_relay", (lamps[0][0] as MeshInstance3D).global_position, -8.0, 0.05, 90.0)
 
 
 func _clock(h: int, mi: int) -> void:
@@ -238,6 +312,7 @@ func _wave1() -> void:
 	Hud.fade_in(2.0)
 	player.frozen = false
 	gameplay = true
+	director.between_beats = true
 	await wait(1.5)
 	whisper("Nobody here. Not even a guard.", 2.6)
 	# The ticket hall: she has to tap through. The lanyard is waiting by the gates.
@@ -251,6 +326,10 @@ func _wave1() -> void:
 	# Platform 1. Across the tracks, on Platform 2, a man faces the wall.
 	while player.global_position.z > P1_Z0 - 0.6:
 		await get_tree().physics_frame
+	# If the platform has been quiet long enough, the tunnel lamps may go first; then the man.
+	director.try_moment()
+	await director.finish_moment()
+	director.between_beats = false
 	await _man_on_platform_two()
 	set_board("1  Marlowe Park", "2 min", "Last train")
 	await wait(4.0)
@@ -672,6 +751,7 @@ func _start_chase() -> void:
 	Audio.set_intensity(1.0)
 	stalker.chase_speed_scale = 0.92 if Game.catches_here >= 3 else 1.0
 	stalker.chase(player, 6.5)
+	stalker.begin_chase_moments()
 
 
 func _chase_step(_delta: float) -> void:
@@ -776,6 +856,7 @@ func _hide() -> void:
 		_grab_hidden()
 		return
 	_chasing = false
+	stalker.end_chase_moments()
 	Audio.stop_loop("chase", 3.0)
 	Audio.set_intensity(0.6)
 	player.adrenaline = false
@@ -933,6 +1014,7 @@ func _on_caught() -> void:
 		player.adrenaline = true
 		Audio.loop("chase", "chase_pulse", -6.0, 0.2, "Music")
 		stalker.chase(player, 7.5)
+		stalker.chase_moments = true
 
 
 func _struggle_free() -> void:
