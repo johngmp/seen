@@ -75,7 +75,7 @@ func lightning() -> void:
 		e.tween_property(level.env, "background_energy_multiplier", _base_bg * 6.0, 0.04)
 		e.tween_property(level.env, "background_energy_multiplier", _base_bg, 0.5)
 	var delay := randf_range(1.2, 3.5) if far else randf_range(0.3, 1.0)
-	get_tree().create_timer(delay).timeout.connect(func():
+	get_tree().create_timer(delay, false).timeout.connect(func():
 		if far:
 			Audio.play("thunder_far", -12.0 if outdoor else -16.0, 0.06, "Exterior")
 		else:

@@ -139,6 +139,15 @@ func wait(t: float) -> void:
 	await get_tree().create_timer(t, false).timeout
 
 
+## The time a coroutine loop that waits on SceneTree frames should count this frame. Those frames
+## keep coming while the game is paused, so no time passes then (a timeout or a missed call must
+## not run out behind the pause menu).
+func step_dt(physics := true) -> float:
+	if get_tree().paused:
+		return 0.0
+	return get_physics_process_delta_time() if physics else get_process_delta_time()
+
+
 func checkpoint(id: String) -> void:
 	Game.reach_checkpoint(id)
 

@@ -359,7 +359,7 @@ func _man_on_platform_two() -> void:
 	stalker.footsteps = false
 	var t := 0.0
 	while t < 14.0 and not stalker.is_seen_by(player.cam, 45.0):
-		t += get_physics_process_delta_time()
+		t += step_dt()
 		await get_tree().physics_frame
 	await wait(1.2)
 	whisper("Why is he facing the wall?", 2.4)
@@ -456,7 +456,7 @@ func _wave2() -> void:
 	_flicker_t = 14.0
 	var t := 0.0
 	while t < 16.0 and not stalker.is_seen_by(player.cam, 30.0):
-		t += get_physics_process_delta_time()
+		t += step_dt()
 		await get_tree().physics_frame
 	if stalker.is_seen_by(player.cam, 30.0):
 		Audio.play("low_hit", -12.0, 0.0, "Stinger")
@@ -627,7 +627,7 @@ func _jess_call() -> void:
 	Hud.hint("Tab: answer the call", 5.0)
 	var t := 0.0
 	while not phone.raised and t < 15.0:
-		t += get_physics_process_delta_time()
+		t += step_dt()
 		await get_tree().physics_frame
 	Audio.stop_loop("ring", 0.05)
 	if not phone.raised:
@@ -740,7 +740,7 @@ func _wave3() -> void:
 func _until_reached(timeout: float) -> void:
 	var t := 0.0
 	while stalker.mode == Stalker.Mode.WALK and t < timeout:
-		t += get_physics_process_delta_time()
+		t += step_dt()
 		await get_tree().physics_frame
 
 
@@ -749,7 +749,7 @@ func _start_chase() -> void:
 	player.adrenaline = true
 	Audio.loop("chase", "chase_pulse", -6.0, 0.2, "Music")
 	Audio.set_intensity(1.0)
-	stalker.chase_speed_scale = 0.92 if Game.catches_here >= 3 else 1.0
+	stalker.chase_speed_scale = 0.92 if Game.catches_here >= 3 and Game.settings.chase_assist else 1.0
 	stalker.chase(player, 6.5)
 	stalker.begin_chase_moments()
 
@@ -766,7 +766,7 @@ func _chase_step(_delta: float) -> void:
 		return absf(q.x - M_ESC_X) < 0.7 and q.z < M_ESC_LO_Z + 0.3 and q.z > M_ESC_LO_Z - M_ESC_RUN - 0.3
 	player.speed_scale = 0.75 if on_esc.call(p) else 1.0
 	if stalker.mode == Stalker.Mode.CHASE:
-		stalker.chase_speed_scale = (0.75 if on_esc.call(s) else 1.0) * (0.92 if Game.catches_here >= 3 else 1.0)
+		stalker.chase_speed_scale = (0.75 if on_esc.call(s) else 1.0) * (0.92 if Game.catches_here >= 3 and Game.settings.chase_assist else 1.0)
 	# He goes over the jammed gate after her.
 	if not _vaulted and _she_vaulted and s.z > M_GATE_Z and stalker.mode == Stalker.Mode.CHASE:
 		var jam := Vector3(M_JAM_X, 0.0, M_GATE_Z + 0.9)

@@ -668,7 +668,11 @@ func _stairwell() -> void:
 	B.wall(geo, Vector2(0, 8), Vector2(6, 8), y0, y1 - y0, 0.2, m.concrete_wall)
 	B.wall(geo, Vector2(0, 0), Vector2(0, 8), y0, y1 - y0, 0.2, m.concrete_wall)
 	B.wall(geo, Vector2(0, 0), Vector2(6, 0), y0, y1 - y0, 0.2, m.concrete_wall)
-	B.wall(geo, Vector2(6, 0), Vector2(6, 8), y0, y1 - y0, 0.2, m.concrete_wall, [[5.5, 1.0, -y0 + 0.0, -y0 + 2.2], [5.5, 1.0, -y0 + F13, -y0 + F13 + 2.2]])
+	# The door wall, in two storeys: B.wall can't cut two openings stacked at the same place
+	# along one wall (each fills the other's doorway with the wall below or above it).
+	var ys := -0.7
+	B.wall(geo, Vector2(6, 0), Vector2(6, 8), y0, ys - y0, 0.2, m.concrete_wall, [[5.5, 1.0, -y0 + F13, -y0 + F13 + 2.2]])
+	B.wall(geo, Vector2(6, 0), Vector2(6, 8), ys, y1 - ys, 0.2, m.concrete_wall, [[5.5, 1.0, -ys, -ys + 2.2]])
 	# Remove the carpet from inside the shaft area by covering it with concrete landings.
 	# Upper landing at y = 0: x 4.3..5.85, z 0.15..7.85
 	B.slab(geo, 4.3, 0.1, 5.9, 7.9, 0.02, 0.32, m.concrete_floor, "concrete")
@@ -699,6 +703,9 @@ func _stairwell() -> void:
 	B.blocker(geo, Vector3(0.06, 1.2, 4.95), Vector3(4.3, F13 + 0.6, 5.425))
 	B.blocker(geo, Vector3(0.06, 2.2, 1.45), Vector3(4.3, F13 + 1.1, 0.825))
 	B.box(geo, Vector3(3.0, 0.04, 0.04), Vector3(2.8, ym + 0.98, 1.52), m.dark_metal, false)
+	# ...and a solid one between the two flights: without it she can step off the upper
+	# flight's open side and drop three metres onto the lower one.
+	B.blocker(geo, Vector3(3.0, 1.2 - F13, 0.06), Vector3(2.8, (F13 + 1.2) * 0.5, 1.52))
 	# Ceiling over the top
 	B.slab(geo, 0, 0, 6, 8, y1 + 0.3, 0.3, m.concrete_wall)
 	# Floor numbers painted on the wall, exit signs, lights
@@ -742,7 +749,9 @@ func _flight(top: Vector3, bottom: Vector3, width: float, collide := true) -> vo
 	var under := B.box(geo, Vector3(length, 0.18, width), Vector3((top.x + bottom.x) * 0.5, (top.y + bottom.y) * 0.5 - 0.2, top.z), m.concrete_wall, false)
 	under.rotation.z = atan2(rise, run)
 	if collide:
-		var ramp := B.blocker(geo, Vector3(length, 0.1, width), Vector3((top.x + bottom.x) * 0.5, (top.y + bottom.y) * 0.5 - 0.06, top.z), "concrete")
+		# Its top runs 2.5 cm above the line of the step edges: flush with the 14th-floor landing
+		# (whose concrete sits 2 cm up). An inch lower, that landing's edge caught her at the top.
+		var ramp := B.blocker(geo, Vector3(length, 0.1, width), Vector3((top.x + bottom.x) * 0.5, (top.y + bottom.y) * 0.5 - 0.025, top.z), "concrete")
 		ramp.rotation.z = atan2(rise, run)
 	# Handrail
 	var rail := B.box(geo, Vector3(length, 0.04, 0.04), Vector3((top.x + bottom.x) * 0.5, (top.y + bottom.y) * 0.5 + 0.9, top.z - width * 0.5 + 0.03), m.dark_metal, false)

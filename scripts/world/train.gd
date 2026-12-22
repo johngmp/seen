@@ -509,7 +509,7 @@ func close_doors(side := -1.0, sound := true) -> void:
 	doors_open = false
 	if sound:
 		Audio.play_at("door_chime", global_position + Vector3(0, 2.0, 0), -4.0, 0.0, 40.0)
-	await get_tree().create_timer(1.1 if sound else 0.0).timeout
+	await get_tree().create_timer(1.1 if sound else 0.0, false).timeout
 	if sound:
 		Audio.play_at("door_slide", global_position + Vector3(0, 1.2, side * 1.5), -2.0, 0.05, 30.0)
 	for lf in leaves:
@@ -517,7 +517,7 @@ func close_doors(side := -1.0, sound := true) -> void:
 			continue
 		var tw := create_tween()
 		tw.tween_property(lf[0], "position:x", lf[1], 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await get_tree().create_timer(0.85).timeout
+	await get_tree().create_timer(0.85, false).timeout
 
 
 ## Slide along X from `from` to `to` over `time` (an arrival eases out, a departure eases in).

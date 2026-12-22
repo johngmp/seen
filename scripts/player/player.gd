@@ -371,6 +371,8 @@ func _interaction(delta: float) -> void:
 				busy_moving = false
 				_hold_released = false
 				_use(_target)
+				if _target == null:
+					return # a one-shot action is done: no prompt left to draw
 		else:
 			if _hold > 0.0:
 				busy_moving = false
