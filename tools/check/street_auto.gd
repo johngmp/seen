@@ -111,7 +111,7 @@ func wait_for(s: float) -> bool:
 
 
 func log_step(s: String):
-	print("AUTO [%6.1fs] %s  (checkpoint %s, clock %s, stalker %s)" % [t, s, Game.checkpoint, Game.clock_text(), level.stalker.global_position if is_instance_valid(level) and level.stalker else "-"])
+	print("AUTO [%6.1fs] %s  (checkpoint %s, clock %s, stalker %s)" % [t, s, Game.checkpoint, Game.clock_text(), level.stalker.global_position if is_instance_valid(level) and level.is_inside_tree() and level.stalker else "-"])
 
 
 func _process(delta):

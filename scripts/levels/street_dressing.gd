@@ -115,7 +115,7 @@ static func _flyer(p: Vector3, rot_y: float, kind: int) -> void:
 		"MISSING\n\nGREY TABBY · 'PEPPER'\nlast seen Arbor St\nplease call\n07700 900 412",
 		"THE HOLLOW PINES\nlive\nFRI · THE CELLAR\ndoors 9pm",
 		"ROOM TO LET\nno smokers\nno pets\nask at no. 41",
-		"DEAD AIR\n+ support\nSAT 23 NOV\n£8 OTD",
+		"DEAD AIR\n+ support\nSAT 23 NOV\n$8 AT DOOR",
 		"HAVE YOU SEEN\nTHIS MAN?\n\nArbor St / Halden St\n10–11pm, any night\nCALL POLICE",
 	]
 	var t := B.text(sheet, texts[kind % 5], Vector3(0, 0.03, 0.002), 0.03, 0.0, ink, Hud.font_bold, w * 0.9)
@@ -182,7 +182,7 @@ static func _litter() -> void:
 static func _store_front() -> void:
 	# A chalkboard by the door, a camera over it, and the staff's smoking spot by the back door.
 	var cb := B.prop(s.geo, "standing_chalkboard_01", Vector3(StreetBuild.STORE_DOOR_X + 1.8, 0, 1.0), 180.0 + 15.0, 1.0, true)
-	var chalk := B.text(cb, "OPEN 24 HRS\n\nhot coffee\n2 for £3\n\nlottery\nphone top-up", Vector3(0, 0.95, 0.17), 0.045, 0.0, Color(0.95, 0.95, 0.9), Hud.font_hand)
+	var chalk := B.text(cb, "OPEN 24 HRS\n\nhot coffee\n2 for $3\n\nlottery\nphone top-up", Vector3(0, 0.95, 0.17), 0.045, 0.0, Color(0.95, 0.95, 0.9), Hud.font_hand)
 	chalk.rotation_degrees.x = -12
 	chalk.modulate = Color(0.8, 0.8, 0.78)
 	var cb2: Label3D = chalk.duplicate()

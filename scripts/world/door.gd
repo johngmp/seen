@@ -67,8 +67,10 @@ func _on_used(player: Node) -> void:
 		close()
 	else:
 		# Swing away from the player.
+		# A positive angle turns the panel toward local -Z, so open it to the side she isn't on
+		# (it used to swing into her face and shove her off the doorway).
 		var local := to_local(player.global_position)
-		_swing_sign = -1.0 if local.z > 0.0 else 1.0
+		_swing_sign = 1.0 if local.z > 0.0 else -1.0
 		open()
 
 

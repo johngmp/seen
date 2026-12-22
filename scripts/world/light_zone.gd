@@ -77,7 +77,7 @@ func switch_on(flicker := true) -> void:
 	if flicker and not Game.settings.photosensitive:
 		for i in 3:
 			_apply(i % 2 == 0)
-			await get_tree().create_timer(randf_range(0.04, 0.12)).timeout
+			await get_tree().create_timer(randf_range(0.04, 0.12), false).timeout
 	_apply(true)
 
 

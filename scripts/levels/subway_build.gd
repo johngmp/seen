@@ -123,7 +123,7 @@ func _bake_nav() -> void:
 	var nm := NavigationMesh.new()
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	nm.geometry_collision_mask = 1
-	nm.agent_radius = 0.35
+	nm.agent_radius = 0.4 # a whole number of cells (0.35 was ceiled to 0.4 anyway, with a warning)
 	nm.agent_height = 1.8
 	nm.agent_max_climb = 0.3
 	nm.agent_max_slope = 40.0
@@ -972,9 +972,15 @@ func open_gate(i: int) -> void:
 		var tw := create_tween()
 		tw.tween_property(g[1 + k], "rotation:y", (-1.0 if k == 0 else 1.0) * deg_to_rad(80.0), 0.35)
 	(g[3] as Interactable).enabled = false
-	while is_instance_valid(player) and player.global_position.z > GATE_Z - 1.0:
+	# It shuts once she is through. Not while she is still just past it with the lanyard
+	# unphotographed, though: the shut gate's blocker is taller than the gate and hid the lanyard
+	# from her camera, so walking through before the hint came made the clue impossible to get.
+	while is_instance_valid(player):
+		var pz := player.global_position.z
+		if pz < GATE_Z - 4.0 or (pz < GATE_Z - 1.0 and Game.has_evidence("lanyard")):
+			break
 		await get_tree().physics_frame
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	for k in 2:
 		var tw := create_tween()
 		tw.tween_property(g[1 + k], "rotation:y", 0.0, 0.3)
@@ -1925,7 +1931,7 @@ func _m_concourse(s: Node3D) -> void:
 	B.box(s, Vector3(2.6, 0.36, 0.06), Vector3(M_GATE_EXIT_X, y + 3.05, z1 + 0.2), m.maroon, false)
 	B.text(s, "Way out  ·  Marlowe Court", Vector3(M_GATE_EXIT_X, y + 3.05, z1 + 0.24), 0.1, 0.0, Color(0.95, 0.92, 0.85), Hud.font_bold)
 	B.box(s, Vector3(0.06, 0.36, 2.4), Vector3(x1 - 0.2, y + 3.05, -44.0), m.maroon, false)
-	B.text(s, "Ashby Road  →", Vector3(x1 - 0.24, y + 3.05, -44.0), 0.1, -90.0, Color(0.95, 0.92, 0.85), Hud.font_bold)
+	B.text(s, "Ashby Lane  →", Vector3(x1 - 0.24, y + 3.05, -44.0), 0.1, -90.0, Color(0.95, 0.92, 0.85), Hud.font_bold)
 	# The side way out (east): a corridor into the dark, closed off at its end.
 	B.box(s, Vector3(12.0, 0.3, 4.0), Vector3(x1 + 6.0, y - 0.15, -44.0), m.mv_old_floor, true)
 	B.box(s, Vector3(12.0, 0.2, 4.0), Vector3(x1 + 6.0, y + 2.9, -44.0), m.mv_ribbed, false)
@@ -1938,10 +1944,11 @@ func _m_concourse(s: Node3D) -> void:
 		var bar := B.box(s, Vector3(0.03, 2.4, 0.03), Vector3(gx - 1.45 + k2 * 0.24, y + 1.2, z1 - 0.1), m.dark, false)
 		bar.rotation.z = 0.25 if k2 % 2 == 0 else -0.25
 	B.box(s, Vector3(2.4, 0.05, 0.05), Vector3(gx - 0.3, y + 2.4, z1 - 0.1), m.dark, false)
-	B.blocker(s, Vector3(2.4, 2.8, 0.3), Vector3(gx - 0.3, y + 1.4, z1 - 0.1))
+	# (The gap left between the gate and the wall is 0.75 m: at 0.6 m, her own width, she stuck in it.)
+	B.blocker(s, Vector3(2.25, 2.8, 0.3), Vector3(gx - 0.375, y + 1.4, z1 - 0.1))
 	m_squeeze = Interactable.create(s, Vector3(0.9, 1.6, 1.0), Vector3(gx + 1.1, y + 0.9, z1 + 0.4), "Squeeze through the gate", 2.0)
 	m_squeeze.enabled = false
-	var gap_block := B.blocker(s, Vector3(0.7, 2.8, 0.3), Vector3(gx + 1.15, y + 1.4, z1 - 0.1))
+	var gap_block := B.blocker(s, Vector3(0.75, 2.8, 0.3), Vector3(gx + 1.125, y + 1.4, z1 - 0.1))
 	gap_block.name = "SqueezeBlock"
 	# Old station bones: cast-iron columns, pipes under the ceiling, rust, gum, rubbish, a puddle.
 	B.box(s, Vector3(0.02, 0.9, z0 - z1 - 0.4), Vector3(x0 + 0.01, y + 0.45, (z0 + z1) * 0.5), m.maroon_tile, false)

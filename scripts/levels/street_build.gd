@@ -343,7 +343,7 @@ func _tower() -> void:
 	var door := B.cylinder(geo, 1.3, 2.6, Vector3(START.x, 1.3, -0.9), m.glass, false, 32)
 	door.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	B.box(geo, Vector3(2.8, 0.3, 2.8), Vector3(START.x, 2.75, -0.9), m.frame, false)
-	B.text(geo, "HALVERSON & PRYCE", Vector3(-14.0, 4.6, 0.25), 0.5, 0.0, Color(0.85, 0.82, 0.75), Hud.font_light, 0.0, true)
+	B.text(geo, "HALVORSEN & PIKE", Vector3(-14.0, 4.6, 0.25), 0.5, 0.0, Color(0.85, 0.82, 0.75), Hud.font_light, 0.0, true)
 	# A canopy over the entrance.
 	B.box(geo, Vector3(8.0, 0.18, 2.6), Vector3(START.x, 3.3, 0.9), m.frame, false)
 	B.spot(geo, Vector3(START.x, 3.15, 1.2), Color(1.0, 0.9, 0.75), 4.0, 6.0, 70.0, false)

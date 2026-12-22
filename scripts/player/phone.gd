@@ -496,7 +496,7 @@ func add_history(id: String, from_me: bool, text: String, image: Texture2D = nul
 func receive(id: String, text: String, image: Texture2D = null, typing := 0.0) -> void:
 	if typing > 0.0 and raised and current_thread == id:
 		_show_typing(true)
-		await get_tree().create_timer(typing).timeout
+		await get_tree().create_timer(typing, false).timeout
 		_show_typing(false)
 	var m := {"me": false, "text": text, "image": image, "status": ""}
 	threads[id].messages.append(m)

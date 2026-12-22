@@ -95,7 +95,7 @@ func _threads() -> void:
 	phone.add_history("jess", true, "Q4 report. last one I swear")
 	phone.add_history("jess", false, "don't take the shortcut home. the alley by the pawn shop. love you")
 	phone.add_history("jess", true, "❤️", null, "Read 9:52 PM")
-	phone.add_history("unknown", true, "who is this?", null, "Seen 9:58 PM")
+	phone.add_history("unknown", true, "who is this?", null, "Seen 11:42 PM")
 	phone.add_history("unknown", false, "You look tired. You should go home.")
 	phone.add_history("unknown", false, "Jess is right. Don't take the shortcut.")
 	phone.open_thread("jess")
@@ -337,7 +337,7 @@ func _wave1() -> void:
 	Hud.hint("Look behind you without turning round: right-click for the phone camera, then R to flip to the front camera.", 9.0)
 	var watch_t := 0.0
 	while watch_t < 12.0 and not _used_front_cam and player.global_position.x < 22.0:
-		watch_t += get_process_delta_time()
+		watch_t += step_dt(false)
 		await get_tree().process_frame
 	if _used_front_cam:
 		await wait(1.2)
@@ -380,7 +380,7 @@ func _reflection() -> void:
 		var p := player.global_position
 		var fwd := -player.cam.global_basis.z
 		if p.x > BRIDAL_X0 - 1.0 and p.x < BRIDAL_X1 + 1.0 and p.z < 3.2 and fwd.z < -0.55:
-			t += get_process_delta_time()
+			t += step_dt(false)
 			if t > 0.5:
 				shown = true
 				break
@@ -550,9 +550,9 @@ func _store_route() -> void:
 	var seen_t := 0.0
 	var total := 0.0
 	while seen_t < 3.0 and total < 20.0:
-		total += get_process_delta_time()
+		total += step_dt(false)
 		if _sees_him():
-			seen_t += get_process_delta_time()
+			seen_t += step_dt(false)
 		await get_tree().process_frame
 	await wait(1.5)
 	await _add_fake_jess(true)
@@ -620,14 +620,14 @@ func _wave3() -> void:
 		Audio.play_at("metal_slam_01", from + Vector3(0, 1, 0), 0.0)
 	else:
 		while player.global_position.z > BACK_DOOR.z - 3.2 and t < 7.0:
-			t += get_physics_process_delta_time()
+			t += step_dt()
 			await get_tree().physics_frame
 		# He steps out from behind the truck, ten metres ahead of her.
 		from = TRUCK + Vector3(-3.6, 0, -2.1)
 	stalker.show_at(from, player.global_position, "Walk_Formal")
 	stalker.player = player
 	stalker.look_at_player = true
-	stalker.chase_speed_scale = 0.92 if Game.catches_here >= 3 else 1.0
+	stalker.chase_speed_scale = 0.92 if Game.catches_here >= 3 and Game.settings.chase_assist else 1.0
 	Audio.stinger(-2.0)
 	player.shake(0.4)
 	await wait(0.6)
@@ -688,7 +688,7 @@ func _climb_gate() -> void:
 	stalker.walk_to(Vector3(FENCE_X - 0.9, 0, GATE_Z), Player.SPRINT * 1.05, true)
 	var waited := 0.0
 	while stalker.global_position.distance_to(Vector3(FENCE_X - 0.9, 0, GATE_Z)) > 1.0 and waited < 6.0:
-		waited += get_physics_process_delta_time()
+		waited += step_dt()
 		await get_tree().physics_frame
 	if _ended:
 		return

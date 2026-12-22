@@ -1936,7 +1936,8 @@ func _living() -> void:
 	# An armchair angled at the TV, a side table and a plant.
 	B.prop(geo, "mid_century_lounge_chair", Vector3(5.35, F, -0.95), -135.0, 1.0, true)
 	B.prop(geo, "side_table_01", Vector3(5.95, F, -0.45), 0.0, 1.0, true)
-	_no_shadow(B.prop(geo, "potted_plant_02", Vector3(6.0, F, -3.6), 30.0, 0.9, true))
+	# (A potted plant stood at (6.0, -3.6), right in front of the bedroom doorway, with a print on
+	# the wall behind it, inside the opening: nobody, him included, could get into the bedroom.)
 	# The dining table and two chairs; a bowl of fruit.
 	var tbl := B.prop(geo, "round_wooden_table_01", Vector3(1.9, F, -1.7), 0.0, 0.8, true)
 	var tt := _top_of(tbl)
@@ -1958,7 +1959,6 @@ func _living() -> void:
 	B.cylinder(geo, 0.26, 0.11, Vector3(5.6, F + 0.055, -6.45), m.boucle)
 	B.cylinder(geo, 0.2, 0.06, Vector3(5.6, F + 0.09, -6.45), B.mat("wool_boucle", 2.0, Color(0.6, 0.55, 0.5)))
 	# Pictures on the walls.
-	_print(Vector3(6.33, F + 1.6, -3.75), 0.42, 0.55, -90.0, Color(0.35, 0.45, 0.5), m.black)
 	_print(Vector3(6.33, F + 1.6, -0.85), 0.42, 0.55, -90.0, Color(0.75, 0.62, 0.45), m.black)
 	_print(Vector3(0.02, F + 1.6, -0.6), 0.36, 0.48, 90.0, Color(0.7, 0.5, 0.35), m.oak)
 	_socket(Vector3(6.33, F + 0.3, -1.4), -90.0)

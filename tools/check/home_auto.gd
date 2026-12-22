@@ -165,7 +165,7 @@ func _drive():
 			return
 		if level.get("door_4b") and level.door_4b.is_open and p.global_position.z < -8.6 and wait_for(1.0):
 			log_step("step inside 4B")
-			look(Vector3(4.4, _F() + 0.05, -7.6), Vector3(4.4, _F() + 1.6, -4.0))
+			look(Vector3(4.4, _F() + 0.05, -7.2), Vector3(4.4, _F() + 1.6, -4.0)) # clear of the door's swing
 			return
 		return
 	if cp in ["c4_home", "c4_wrong"]:
@@ -260,8 +260,16 @@ func _hunt():
 			if _hidden_in == "" and hs and hs.has("bed") and hs.bed.use.enabled and wait_for(4.0):
 				_hidden_in = "bed"
 				use(hs.bed.use, "hide: bed", Vector3(8.0, _F(), -4.4))
+			# Silence the phone when it rings (hold left click): it calls him straight to her.
+			if level.get("ringing") != null:
+				if level.ringing and not Input.is_action_pressed("phone_primary"):
+					Input.action_press("phone_primary")
+				elif not level.ringing and Input.is_action_pressed("phone_primary"):
+					Input.action_release("phone_primary")
 			if _hidden_in != "" and is_instance_valid(level.stalker) and level.stalker.visible:
-				var close: bool = level.stalker.global_position.distance_to(p.global_position) < 4.0
+				# Only while he stands listening beside her: held any longer, her breath runs out
+				# (8 s) and the gasp gives her away.
+				var close: bool = level.hunt_state == "listen" and level.stalker.global_position.distance_to(p.global_position) < 2.6
 				if close and not p.holding_breath:
 					Input.action_press("hold_breath")
 				elif not close and p.holding_breath:

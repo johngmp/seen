@@ -233,6 +233,14 @@ func _stand() -> void:
 	var tw2 := create_tween()
 	tw2.tween_property(nora_chair, "position", NORA_CHAIR + Vector3(0, 0, 0.35), 0.5)
 	await wait(1.0)
+	_chair_solid_when_clear()
+
+
+## Make the chair solid again only once she has stepped clear of it: turning it on while she
+## stands against it wedges her between it and the desk, unable to move.
+func _chair_solid_when_clear() -> void:
+	while is_instance_valid(player) and Vector2(player.global_position.x - nora_chair.global_position.x, player.global_position.z - nora_chair.global_position.z).length() < 0.65:
+		await get_tree().physics_frame
 	var b := nora_chair.get_node_or_null("Blocker")
 	if b:
 		b.process_mode = Node.PROCESS_MODE_INHERIT
@@ -292,7 +300,7 @@ func _prologue() -> void:
 	var t := 0.0
 	while phone.current_thread != "unknown" and t < 6.0:
 		await get_tree().process_frame
-		t += get_process_delta_time()
+		t += step_dt(false)
 	if phone.current_thread != "unknown":
 		phone.open_thread("unknown")
 	await wait(2.5)
@@ -477,7 +485,7 @@ func _zone_f_check() -> bool:
 			zones["F"].locked = false
 			return true
 		await get_tree().physics_frame
-		t += get_physics_process_delta_time()
+		t += step_dt()
 	return turned
 
 
@@ -489,9 +497,9 @@ func _until_looked_at(point: Vector3, dist: float, need: float, timeout: float) 
 		var cam := player.cam
 		var to := point - cam.global_position
 		if to.length() < dist and (-cam.global_basis.z).angle_to(to.normalized()) < 0.35:
-			seen += get_physics_process_delta_time()
+			seen += step_dt()
 		await get_tree().physics_frame
-		t += get_physics_process_delta_time()
+		t += step_dt()
 
 
 func _send_meme() -> void:

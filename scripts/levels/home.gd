@@ -171,7 +171,7 @@ func _threads() -> void:
 	phone.add_history("jess", true, "Walking to the train now.")
 	phone.add_history("jess", false, "call me when you're home ok? love u")
 	phone.add_history("jess", true, "I will. Train's nearly here.", null, "Read 11:05 PM")
-	phone.add_history("unknown", true, "who is this?", null, "Seen 9:58 PM")
+	phone.add_history("unknown", true, "who is this?", null, "Seen 11:42 PM")
 	phone.add_history("unknown", false, "You look tired. You should go home.")
 	phone.add_history("unknown", false, "Jess is right. Don't take the shortcut.")
 	phone.add_history("unknown", false, "Run faster next time.")
@@ -484,7 +484,8 @@ func _wave1_outside() -> void:
 			door_4b.locked = false
 			door_4b.interact.enabled = true
 			door_4b.interact.prompt = "Unlock your door"
-		if door_4b.is_open and room_of(p) == "hall":
+		# In, and clear of the door's swing (it opens into the hall), before it shuts behind her.
+		if door_4b.is_open and room_of(p) == "hall" and p.z > -7.45:
 			_inside = true
 	if not is_inside_tree():
 		return
@@ -701,7 +702,7 @@ func _show_sheets(texs: Array, each := 4.0) -> void:
 		await get_tree().process_frame
 		while t < each and is_inside_tree():
 			await get_tree().process_frame
-			t += get_process_delta_time()
+			t += step_dt(false)
 			if t > 0.5 and Input.is_action_just_pressed("interact"):
 				break
 	if is_instance_valid(_overlay):
@@ -773,7 +774,7 @@ func _wave2() -> void:
 	_detail_t = 0.0
 	while is_inside_tree() and not _wardrobe_opened:
 		await get_tree().physics_frame
-		if _overlay_open:
+		if _overlay_open or get_tree().paused:
 			continue
 		_wave2_tick(get_physics_process_delta_time())
 		if _laptop_done and not wardrobe_use.enabled:
@@ -891,7 +892,7 @@ func _notice(id: String) -> void:
 		"smoke":
 			whisper("That light's never been there.", 2.6)
 			await wait(2.8)
-			Hud.hint("Look at it through your phone camera (C). Take a photo as evidence.", 6.0)
+			Hud.hint("Look at it through your phone camera (right-click). Take a photo as evidence.", 6.0)
 			await wait(3.0)
 			whisper("That's not a smoke detector. That's a lens.", 3.0)
 			Audio.play_at("msg_in", laptop_screen.global_position, -14.0)
@@ -931,7 +932,7 @@ func _open_laptop() -> void:
 		whisper("Ticket 4471. The IT ticket on my desk. He was in my laptop the whole time.", 4.0)
 	else:
 		whisper("Ticket 4471? I never asked for remote support.", 3.2)
-	Hud.hint("Photograph the screen as evidence (C, then click).", 5.0)
+	Hud.hint("Photograph the screen as evidence (right-click, then left-click).", 5.0)
 
 
 func _set_laptop_screen(tex: Texture2D) -> void:
@@ -1213,12 +1214,13 @@ func _presence() -> void:
 	# A silhouette crosses the bedroom doorway in a lightning flash, then is gone.
 	stalker.footsteps = true
 	stalker.show_at(Vector3(5.3, F, -5.3), Vector3(5.3, F, -2.0), "Walk_Formal")
-	stalker.walk_to(Vector3(5.1, F, -1.6), 1.0, false)
+	# (Not on to the TV: the coffee table is in the way, and he would walk on the spot against it.)
+	stalker.walk_to(Vector3(5.2, F, -3.35), 1.0, false)
 	var t := 0.0
 	var flashed := false
 	while is_inside_tree() and hunt_state == "intro" and t < 6.0:
 		await get_tree().physics_frame
-		t += get_physics_process_delta_time()
+		t += step_dt()
 		if not flashed and stalker.global_position.z > -4.2:
 			flashed = true
 			_lightning(1.0)
@@ -1312,6 +1314,10 @@ func _frame() -> void:
 
 func _tick() -> void:
 	if not hunting or ended or not is_instance_valid(player) or not is_inside_tree():
+		return
+	# SceneTree.physics_frame keeps firing while the game is paused: don't run the hunt's clocks
+	# (the police countdown, the ringtone, his cameras) behind the pause menu.
+	if get_tree().paused:
 		return
 	var delta := get_physics_process_delta_time()
 	if hidden_in != "" and Input.is_action_just_pressed("interact") and not player._struggling and not _overlay_open and hunt_state != "script":
@@ -1539,7 +1545,7 @@ func _maybe_linger_or_patrol() -> void:
 			var t := 0.0
 			while is_inside_tree() and not _arrived() and t < 12.0:
 				await get_tree().physics_frame
-				t += get_physics_process_delta_time()
+				t += step_dt()
 			if not is_inside_tree() or ended:
 				return
 			stalker.stop()
@@ -1960,7 +1966,11 @@ func _on_caught() -> void:
 	Audio.play("hit_02", 0.0)
 	player.look_toward(stalker.global_position + Vector3(0, 1.65, 0), 0.25)
 	if not revealed:
+		# Hold her still through the reveal: she used to be able to walk off, or slip into a
+		# hiding place, in the three seconds before the struggle started.
+		player.frozen = true
 		await _reveal_moment()
+		player.frozen = false
 	await player.struggle()
 	player.set_hurt(15.0)
 	stalker.stun(2.5)
