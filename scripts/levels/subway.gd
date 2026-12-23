@@ -68,6 +68,8 @@ func _start() -> void:
 		return
 	if cp == "c3_start":
 		await _wave1()
+		if not is_inside_tree():
+			return
 		checkpoint("c3_train")
 		_enter_ride()
 	if ORDER.find(Game.checkpoint) <= ORDER.find("c3_train"):

@@ -152,6 +152,8 @@ func step_dt(physics := true) -> float:
 
 
 func checkpoint(id: String) -> void:
+	if not is_inside_tree():
+		return # a beat that ended in a level being left (restart, quit) saves nothing
 	Game.reach_checkpoint(id)
 
 

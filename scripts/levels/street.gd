@@ -69,13 +69,22 @@ func _start() -> void:
 	if cp == "c2_end":
 		await _end_card()
 		return
+	# After each beat: if the level was left meanwhile (restart from checkpoint, quit), stop here.
+	# A beat still running in a level that has just been taken out of the tree can end early, and
+	# without these checks the chapter carried on to its next checkpoint and the end card.
 	if cp == "c2_start":
 		await _wave1()
+		if not is_inside_tree():
+			return
 		checkpoint("c2_choice")
 	if ORDER.find(Game.checkpoint) <= ORDER.find("c2_choice"):
 		await _wave2()
+		if not is_inside_tree():
+			return
 		checkpoint("c2_bay")
 	await _wave3()
+	if not is_inside_tree():
+		return
 	checkpoint("c2_end")
 	await _end_card()
 
@@ -749,6 +758,8 @@ func _wave3() -> void:
 	if route != "alley":
 		while player.global_position.z > BACK_DOOR.z - 0.6:
 			await get_tree().physics_frame
+			if not is_inside_tree():
+				return # restarted from the checkpoint while she was still inside
 	Audio.set_loop_volume("city", -24.0, 1.5)
 	Audio.set_intensity(0.0)
 	var t := 0.0

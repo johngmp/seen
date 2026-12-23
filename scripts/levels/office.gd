@@ -33,19 +33,32 @@ func _start() -> void:
 	if cp == "c1_end":
 		await _end_card()
 		return
+	# After each beat: if the level was left meanwhile (restart from checkpoint, quit), stop here.
+	# A beat still running in a level that has just been taken out of the tree can end early, and
+	# without these checks the chapter carried on to its next checkpoint and the end card.
 	if cp == "prologue":
 		await _prologue()
+		if not is_inside_tree():
+			return
 		checkpoint("c1_start")
 	if ORDER.find(Game.checkpoint) <= ORDER.find("c1_start"):
 		await _wave1_and_2()
+		if not is_inside_tree():
+			return
 		checkpoint("c1_tired")
 	if ORDER.find(Game.checkpoint) <= ORDER.find("c1_tired"):
 		await _wave3()
+		if not is_inside_tree():
+			return
 		checkpoint("c1_getout")
 	if ORDER.find(Game.checkpoint) <= ORDER.find("c1_getout"):
 		await _wave4()
+		if not is_inside_tree():
+			return
 		checkpoint("c1_lobby")
 	await _lobby()
+	if not is_inside_tree():
+		return
 	Game.reach_checkpoint("c1_end")
 	await _end_card()
 
