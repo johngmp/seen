@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dyj61d3r6dp2m"
-path="res://.godot/imported/evan_bare_Knitted_Sweater_01.png-63a4967c668d9e5cc3be46e2cb4bee93.ctex"
+path.s3tc="res://.godot/imported/evan_bare_Knitted_Sweater_01.png-63a4967c668d9e5cc3be46e2cb4bee93.s3tc.ctex"
+path.etc2="res://.godot/imported/evan_bare_Knitted_Sweater_01.png-63a4967c668d9e5cc3be46e2cb4bee93.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ef738be92fa34cbacec7336612a58d3d"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/people/evan_bare_Knitted_Sweater_01.png"
-dest_files=["res://.godot/imported/evan_bare_Knitted_Sweater_01.png-63a4967c668d9e5cc3be46e2cb4bee93.ctex"]
+dest_files=["res://.godot/imported/evan_bare_Knitted_Sweater_01.png-63a4967c668d9e5cc3be46e2cb4bee93.s3tc.ctex", "res://.godot/imported/evan_bare_Knitted_Sweater_01.png-63a4967c668d9e5cc3be46e2cb4bee93.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

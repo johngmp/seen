@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqi2c0ialtbrd"
-path="res://.godot/imported/evan_eyelashes01.png-882880577b669ae0a3d443c897703d29.ctex"
+path.s3tc="res://.godot/imported/evan_eyelashes01.png-882880577b669ae0a3d443c897703d29.s3tc.ctex"
+path.etc2="res://.godot/imported/evan_eyelashes01.png-882880577b669ae0a3d443c897703d29.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "afb568de1206e439d3a3208fb5ebd241"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/people/evan_eyelashes01.png"
-dest_files=["res://.godot/imported/evan_eyelashes01.png-882880577b669ae0a3d443c897703d29.ctex"]
+dest_files=["res://.godot/imported/evan_eyelashes01.png-882880577b669ae0a3d443c897703d29.s3tc.ctex", "res://.godot/imported/evan_eyelashes01.png-882880577b669ae0a3d443c897703d29.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

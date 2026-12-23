@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5oopc5bpd8fx"
-path="res://.godot/imported/evan_bare_BootsAnkleM.png-1eb3b3b01ec57f4e5e81adf907238374.ctex"
+path.s3tc="res://.godot/imported/evan_bare_BootsAnkleM.png-1eb3b3b01ec57f4e5e81adf907238374.s3tc.ctex"
+path.etc2="res://.godot/imported/evan_bare_BootsAnkleM.png-1eb3b3b01ec57f4e5e81adf907238374.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cc60fc56168ffe0be73fd6ad1551526e"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/people/evan_bare_BootsAnkleM.png"
-dest_files=["res://.godot/imported/evan_bare_BootsAnkleM.png-1eb3b3b01ec57f4e5e81adf907238374.ctex"]
+dest_files=["res://.godot/imported/evan_bare_BootsAnkleM.png-1eb3b3b01ec57f4e5e81adf907238374.s3tc.ctex", "res://.godot/imported/evan_bare_BootsAnkleM.png-1eb3b3b01ec57f4e5e81adf907238374.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

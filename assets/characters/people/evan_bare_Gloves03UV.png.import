@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d3k0t60pmr6mp"
-path="res://.godot/imported/evan_bare_Gloves03UV.png-c3516d98570e369749caf5460f7ebc6b.ctex"
+path.s3tc="res://.godot/imported/evan_bare_Gloves03UV.png-c3516d98570e369749caf5460f7ebc6b.s3tc.ctex"
+path.etc2="res://.godot/imported/evan_bare_Gloves03UV.png-c3516d98570e369749caf5460f7ebc6b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bb0c0fbec198530ff69a07ebf64bf319"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/people/evan_bare_Gloves03UV.png"
-dest_files=["res://.godot/imported/evan_bare_Gloves03UV.png-c3516d98570e369749caf5460f7ebc6b.ctex"]
+dest_files=["res://.godot/imported/evan_bare_Gloves03UV.png-c3516d98570e369749caf5460f7ebc6b.s3tc.ctex", "res://.godot/imported/evan_bare_Gloves03UV.png-c3516d98570e369749caf5460f7ebc6b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3vi6hxk720fh"
-path="res://.godot/imported/evan_bare_coat.png-543b0cd2b30516a8c3e1ba6e9e7e6f41.ctex"
+path.s3tc="res://.godot/imported/evan_bare_coat.png-543b0cd2b30516a8c3e1ba6e9e7e6f41.s3tc.ctex"
+path.etc2="res://.godot/imported/evan_bare_coat.png-543b0cd2b30516a8c3e1ba6e9e7e6f41.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1e598e381605e9d58ddf54c8d1df0527"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/people/evan_bare_coat.png"
-dest_files=["res://.godot/imported/evan_bare_coat.png-543b0cd2b30516a8c3e1ba6e9e7e6f41.ctex"]
+dest_files=["res://.godot/imported/evan_bare_coat.png-543b0cd2b30516a8c3e1ba6e9e7e6f41.s3tc.ctex", "res://.godot/imported/evan_bare_coat.png-543b0cd2b30516a8c3e1ba6e9e7e6f41.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

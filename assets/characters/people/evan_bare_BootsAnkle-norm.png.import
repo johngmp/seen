@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0i8qp202povi"
-path="res://.godot/imported/evan_bare_BootsAnkle-norm.png-9028c6073c9c97eee856e66d4c45b811.ctex"
+path.s3tc="res://.godot/imported/evan_bare_BootsAnkle-norm.png-9028c6073c9c97eee856e66d4c45b811.s3tc.ctex"
+path.etc2="res://.godot/imported/evan_bare_BootsAnkle-norm.png-9028c6073c9c97eee856e66d4c45b811.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "fd82a07346b6ae9c2b8309fdc68227ed"
@@ -14,17 +16,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/people/evan_bare_BootsAnkle-norm.png"
-dest_files=["res://.godot/imported/evan_bare_BootsAnkle-norm.png-9028c6073c9c97eee856e66d4c45b811.ctex"]
+dest_files=["res://.godot/imported/evan_bare_BootsAnkle-norm.png-9028c6073c9c97eee856e66d4c45b811.s3tc.ctex", "res://.godot/imported/evan_bare_BootsAnkle-norm.png-9028c6073c9c97eee856e66d4c45b811.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

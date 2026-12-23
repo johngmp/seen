@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjexqgko5oq2g"
-path="res://.godot/imported/evan_evanpale_eye.png.png-4cdae8be566bb524f9179d4bce54d2e3.ctex"
+path.s3tc="res://.godot/imported/evan_evanpale_eye.png.png-4cdae8be566bb524f9179d4bce54d2e3.s3tc.ctex"
+path.etc2="res://.godot/imported/evan_evanpale_eye.png.png-4cdae8be566bb524f9179d4bce54d2e3.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4c8a07709a051fd3f1e7253a2c2c2969"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/people/evan_evanpale_eye.png.png"
-dest_files=["res://.godot/imported/evan_evanpale_eye.png.png-4cdae8be566bb524f9179d4bce54d2e3.ctex"]
+dest_files=["res://.godot/imported/evan_evanpale_eye.png.png-4cdae8be566bb524f9179d4bce54d2e3.s3tc.ctex", "res://.godot/imported/evan_evanpale_eye.png.png-4cdae8be566bb524f9179d4bce54d2e3.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
