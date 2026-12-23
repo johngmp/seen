@@ -44,7 +44,7 @@ static func make(kind: String) -> Node3D:
 	ap.name = "AnimationPlayer"
 	m.add_child(ap)
 	ap.add_animation_library("", library())
-	fix_materials(m, 0.32 if kind == "evan" else 1.0, kind.begins_with("evan"))
+	fix_materials(m, 1.0, kind.begins_with("evan"))
 	return m
 
 

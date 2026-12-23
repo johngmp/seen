@@ -4,9 +4,12 @@ extends CharacterBody3D
 ## coat with the hood up (see Person). Moves on the navigation mesh, hears and sees the
 ## player, and turns his head toward her.
 ##
-## Until the reveal he is a shape, not a model (SCARE-PASS item 1): a near-black coat and hood,
-## the face lost in the hood's shadow, and only a faint catchlight in each eye when light
-## reaches him from the front. In glimpses he can stand dead still and turn only his head (watch()).
+## His face is visible, and a little wrong (docs/STALKER-LOOK.md): a faint fixed smile, eyes too
+## wide and too pale with pinpoint pupils, waxy skin, his head never quite level, arms that hang
+## still when he walks, and legs held too straight when he stands. Each is small; together they
+## read as "something is wrong" before the player can say what. His clothes stay near-black, so at
+## a distance he is still a dark shape. In glimpses he stands dead still and turns only his head
+## (watch()).
 ## In the chases he closes in the first time she looks back, and she can stumble once (item 10).
 
 signal reached
@@ -17,7 +20,7 @@ signal lost_player
 enum Mode { ABSENT, IDLE, WALK, APPROACH, CHASE, SEARCH, WATCH }
 
 ## How dark his clothes are (albedo multiplier) and how far the hood's shadow darkens his face.
-const CLOTH_DARK := 0.42
+static var CLOTH_DARK := 0.42
 const HOODED_SKIN := 0.1
 ## Watch mode: how fast his head turns to follow her (degrees per second).
 const WATCH_TURN := 32.0
@@ -28,6 +31,7 @@ var skeleton: Skeleton3D
 var anim: AnimationPlayer
 var agent: NavigationAgent3D
 var look_mod: LookAtModifier3D
+var uncanny: UncannyPose
 var look_target: Node3D
 var model: Node3D
 
@@ -94,7 +98,7 @@ func _make_model(kind: String) -> void:
 	skeleton = Person.skeleton_of(model)
 	anim = Person.player_of(model)
 	_set_layers(model, 2)
-	shape_materials(model, kind == "evan")
+	shape_materials(model, kind.begins_with("evan") and not kind.ends_with("bare"), false)
 	look_mod = LookAtModifier3D.new()
 	look_mod.bone_name = "Head"
 	look_mod.forward_axis = SkeletonModifier3D.BONE_AXIS_PLUS_Z
@@ -106,6 +110,8 @@ func _make_model(kind: String) -> void:
 	look_mod.influence = influence
 	skeleton.add_child(look_mod)
 	look_mod.target_node = look_mod.get_path_to(look_target)
+	uncanny = UncannyPose.new()
+	skeleton.add_child(uncanny)
 	if _anim_name != "":
 		var a := _anim_name
 		_anim_name = ""
@@ -124,16 +130,26 @@ func set_hood(up: bool) -> void:
 ## no sheen, no rim) and eyes that are only a wet glint: dark, but very smooth and specular,
 ## so a light in front of him puts a tiny catchlight in each eye and nothing else does.
 ## With the hood down (the reveal) only the clothes change: his face is his own.
-static func shape_materials(m: Node, hooded: bool) -> void:
+static func shape_materials(m: Node, hooded: bool, face_hidden := true) -> void:
 	for mi in m.find_children("*", "MeshInstance3D", true, false):
 		var n := String(mi.name).to_lower()
 		var mesh: Mesh = (mi as MeshInstance3D).mesh
+		if hooded and not face_hidden and n.contains("hood"):
+			# The hood's rim would throw a ragged shadow-map smear across his eyes; without it the hood
+			# still frames the face and the lamp above still leaves the brow darker.
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for s in mesh.get_surface_count():
 			var mat := (mi as MeshInstance3D).get_surface_override_material(s) as StandardMaterial3D
 			if mat == null:
 				continue
 			if n.contains("high-poly"):
-				if hooded:
+				if not face_hidden:
+					# Eyes that are a little too wet: they catch every light.
+					mat.roughness = 0.02
+					mat.clearcoat_enabled = true
+					mat.clearcoat = 1.0
+					mat.clearcoat_roughness = 0.0
+				elif hooded:
 					mat.albedo_color = Color(0.05, 0.05, 0.055)
 					mat.roughness = 0.03
 					mat.metallic_specular = 1.0
@@ -141,13 +157,23 @@ static func shape_materials(m: Node, hooded: bool) -> void:
 					mat.clearcoat = 1.0
 					mat.clearcoat_roughness = 0.02
 			elif n == "human_x":
-				if hooded:
+				if not face_hidden:
+					# Waxy: pale, a little grey, too even, with a faint sheen and none of the warmth
+					# light usually finds under skin.
+					var c := mat.albedo_color
+					mat.albedo_color = Color(0.82, 0.8, 0.8)
+					# Hooded, the model carries the hood's shadow in its vertex colours (make_characters.py).
+					mat.vertex_color_use_as_albedo = hooded
+					mat.subsurf_scatter_enabled = false
+					mat.roughness = 0.42
+					mat.metallic_specular = 0.6
+				elif hooded:
 					mat.albedo_color = Color(HOODED_SKIN, HOODED_SKIN * 0.93, HOODED_SKIN * 0.92)
 					mat.subsurf_scatter_enabled = false
 					mat.metallic_specular = 0.05
 					mat.roughness = 0.95
 			elif n.contains("teeth") or n.contains("eyebrow") or n.contains("eyelash"):
-				if hooded:
+				if hooded and face_hidden:
 					mat.albedo_color = Color(0.08, 0.08, 0.08, mat.albedo_color.a)
 			else:
 				# Coat, hood, sweater, gloves, trousers, boots: near-black and matte.
@@ -155,9 +181,9 @@ static func shape_materials(m: Node, hooded: bool) -> void:
 				mat.albedo_color = Color(c.r * CLOTH_DARK, c.g * CLOTH_DARK, c.b * CLOTH_DARK, c.a)
 				mat.roughness = 1.0
 				mat.metallic_specular = 0.2
-				# The hood keeps no edge light at all (it would outline the face inside it); the
-				# coat keeps a trace of one, so in the dark he is a silhouette, not a hole.
-				mat.rim_enabled = not n.contains("hood")
+				# A trace of edge light, so in the dark he is a silhouette, not a hole, and the hood
+				# reads as cloth around his head (with the face hidden it kept none: it outlined the face).
+				mat.rim_enabled = not (n.contains("hood") and face_hidden)
 				mat.rim = 0.18
 				mat.rim_tint = 0.0
 
@@ -199,6 +225,8 @@ func show_at(pos: Vector3, face_point = null, animation := "Idle") -> void:
 	process_mode = Node.PROCESS_MODE_INHERIT
 	mode = Mode.IDLE
 	play(animation, 0.0)
+	if uncanny:
+		uncanny.leg_straight = 0.6 if animation == "Idle" else 0.0
 
 
 func hide_now() -> void:
@@ -261,6 +289,8 @@ func watch(p: Player, turn_deg_per_s := WATCH_TURN) -> void:
 	look_target.global_position = head + _watch_dir * 4.0
 	play("Idle", 0.2)
 	mode = Mode.WATCH
+	if uncanny:
+		uncanny.leg_straight = 0.6
 	await get_tree().create_timer(0.25, false).timeout
 	if mode == Mode.WATCH:
 		anim.speed_scale = 0.0 # no breathing, no sway: nobody stands that still
@@ -469,6 +499,10 @@ func _animate(hs: float) -> void:
 		play("Jog_Fwd", 0.25, hs / 3.0)
 	else:
 		play("Sprint", 0.2, hs / 5.0)
+	# Walking, his arms hang almost still; running, they pump (dead arms at a sprint look comic).
+	if uncanny:
+		uncanny.arm_damp = move_toward(uncanny.arm_damp, 0.75 if hs < 1.6 else 0.15, 0.05)
+		uncanny.leg_straight = move_toward(uncanny.leg_straight, 0.6 if hs < 0.15 else 0.0, 0.06)
 
 
 func _footsteps(hs: float, delta: float) -> void:

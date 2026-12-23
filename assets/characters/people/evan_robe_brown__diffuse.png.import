@@ -2,25 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ds7fxfokrkr3b"
-path.s3tc="res://.godot/imported/evan_robe_brown__diffuse.png-c9314e66cfbd6a703d7942a6ea0a7ecd.s3tc.ctex"
-path.etc2="res://.godot/imported/evan_robe_brown__diffuse.png-c9314e66cfbd6a703d7942a6ea0a7ecd.etc2.ctex"
+uid="uid://dgv3tmnyu7jp7"
+path="res://.godot/imported/evan_robe_brown__diffuse.png-c9314e66cfbd6a703d7942a6ea0a7ecd.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
-"md5": "c2e5f99c607969273437217e99cc1531"
+"md5": "9489ec84c83516a7b1b57cc5e4aceda4"
 }
 
 [deps]
 
 source_file="res://assets/characters/people/evan_robe_brown__diffuse.png"
-dest_files=["res://.godot/imported/evan_robe_brown__diffuse.png-c9314e66cfbd6a703d7942a6ea0a7ecd.s3tc.ctex", "res://.godot/imported/evan_robe_brown__diffuse.png-c9314e66cfbd6a703d7942a6ea0a7ecd.etc2.ctex"]
+dest_files=["res://.godot/imported/evan_robe_brown__diffuse.png-c9314e66cfbd6a703d7942a6ea0a7ecd.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -42,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

@@ -2,25 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cpxojdh8lon8h"
-path.s3tc="res://.godot/imported/evan_bare_eyebrow001.png-c8b5e3f243c9b9336ca148a14c234eac.s3tc.ctex"
-path.etc2="res://.godot/imported/evan_bare_eyebrow001.png-c8b5e3f243c9b9336ca148a14c234eac.etc2.ctex"
+uid="uid://c6v8408ouvmfh"
+path="res://.godot/imported/evan_evanpale_eye-brown_eye.png-0fd6f0f50ac0ae2bf82ba1c8f60b99b0.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
-"md5": "a2a0ce522f64a72223daa227bb6b7ea2"
+"md5": "4c8a07709a051fd3f1e7253a2c2c2969"
 }
 
 [deps]
 
-source_file="res://assets/characters/people/evan_bare_eyebrow001.png"
-dest_files=["res://.godot/imported/evan_bare_eyebrow001.png-c8b5e3f243c9b9336ca148a14c234eac.s3tc.ctex", "res://.godot/imported/evan_bare_eyebrow001.png-c8b5e3f243c9b9336ca148a14c234eac.etc2.ctex"]
+source_file="res://assets/characters/people/evan_evanpale_eye-brown_eye.png"
+dest_files=["res://.godot/imported/evan_evanpale_eye-brown_eye.png-0fd6f0f50ac0ae2bf82ba1c8f60b99b0.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -42,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

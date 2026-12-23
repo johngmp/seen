@@ -22,6 +22,7 @@ HumanService = dynamic_import("mpfb.services.humanservice", "HumanService")
 AssetService = dynamic_import("mpfb.services.assetservice", "AssetService")
 ExportService = dynamic_import("mpfb.services.exportservice", "ExportService")
 ObjectService = dynamic_import("mpfb.services.objectservice", "ObjectService")
+TargetService = dynamic_import("mpfb.services.targetservice", "TargetService")
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "characters", "people")
 
@@ -31,20 +32,37 @@ def race(c=0.0, a=0.0, s=0.0):
 
 COAT_DARK = (0.075, 0.08, 0.09)
 
+# Evan's face: an ordinary man's, slightly wrong. Each change is small on its own: a faint fixed smile a
+# touch too wide, eyes a little too large and too open, the left eye a fraction larger and lower than
+# the right. (MakeHuman targets, weight 0..1.)
+EVAN_FACE = [("mouth/mouth-angles-up", 0.85), ("mouth/mouth-scale-horiz-incr", 0.2),
+             ("mouth/mouth-scale-vert-decr", 0.25),
+             ("eyes/l-eye-scale-incr", 0.3), ("eyes/r-eye-scale-incr", 0.15),
+             ("eyes/l-eye-trans-down", 0.12),
+             ("eyes/l-eye-height2-incr", 0.55), ("eyes/r-eye-height2-incr", 0.5),
+             ("eyes/l-eye-bag-decr", 0.6), ("eyes/r-eye-bag-decr", 0.6),
+             ("cheek/l-cheek-bones-incr", 0.3), ("cheek/r-cheek-bones-incr", 0.3),
+             # and a man's head, so the pale face under the hood never reads as a woman's
+             ("head/head-square", 0.45), ("chin/chin-width-incr", 0.35), ("chin/chin-bones-incr", 0.3),
+             ("chin/chin-prominent-incr", 0.25), ("neck/neck-scale-horiz-incr", 0.3),
+             ("forehead/forehead-trans-forward", 0.25)]
+
 # name: body macros, skin, hair (None = none), eyebrows,
 # clothes: [(asset, tint rgb or None)], tints multiply a desaturated texture.
 CHARS = {
-    # Evan Marsh, 34, IT support. A long charcoal winter coat, the hood up, gloves.
-    "evan": dict(gender=1.0, age=34, height=0.7, weight=0.55, muscle=0.6, race=race(0.9, 0.05, 0.05),
-                 skin="young_caucasian_male", hair=None, brows="eyebrow001",
-                 eyes="grey",
+    # Evan Marsh, 34, IT support. A long charcoal winter coat, the hood up, gloves. His own face, a
+    # little wrong (EVAN_FACE, pale eyes with pinpoint pupils from tools/make_evan_eye.py).
+    "evan": dict(gender=1.0, age=34, height=0.7, weight=0.55, muscle=0.62, race=race(0.9, 0.05, 0.05),
+                 skin="young_caucasian_male", hair=None, brows="eyebrow004", eyes="evanpale",
+                 targets="EVAN_FACE", contrast=0.35, smooth=True, hood_shade=True,
+                 fit={"monk_robe_hood": (1.05, (0.0, 0.012, 0.01))},
                  clothes=[("toigo_wool_pants", (0.09, 0.09, 0.1)), ("mindfront_knitted_sweater_01", (0.1, 0.1, 0.11)),
-                          ("punkduck_winter_coat", COAT_DARK), ("donitz_monk_robe_hood", COAT_DARK), ("toigo_gloves_short", (0.05, 0.05, 0.05)),
-                          ("toigo_ankle_boots_male", (0.08, 0.07, 0.06))]),
+                          ("punkduck_winter_coat", COAT_DARK), ("donitz_monk_robe_hood", COAT_DARK),
+                          ("toigo_gloves_short", (0.05, 0.05, 0.05)), ("toigo_ankle_boots_male", (0.08, 0.07, 0.06))]),
     # Evan at the reveal: the same man, hood down.
-    "evan_bare": dict(gender=1.0, age=34, height=0.7, weight=0.55, muscle=0.6, race=race(0.9, 0.05, 0.05),
-                      skin="young_caucasian_male", hair="short02", brows="eyebrow001",
-                      eyes="grey",
+    "evan_bare": dict(gender=1.0, age=34, height=0.7, weight=0.55, muscle=0.62, race=race(0.9, 0.05, 0.05),
+                      skin="young_caucasian_male", hair="short02", brows="eyebrow004", eyes="evanpale",
+                      targets="EVAN_FACE", contrast=0.35, smooth=True,
                       clothes=[("toigo_wool_pants", (0.09, 0.09, 0.1)),
                                ("mindfront_knitted_sweater_01", (0.1, 0.1, 0.11)), ("punkduck_winter_coat", COAT_DARK),
                                ("toigo_gloves_short", (0.05, 0.05, 0.05)),
@@ -115,7 +133,7 @@ def clear_scene():
                 coll.remove(d)
 
 
-def tint_material(obj, rgb):
+def tint_material(obj, rgb, contrast=1.0):
     """Recolour obj's base colour image (glTF can't carry shader maths): desaturate,
     then multiply by rgb, so the cloth keeps its weave and folds."""
     import numpy as np
@@ -132,6 +150,7 @@ def tint_material(obj, rgb):
                 px = px.reshape(-1, 4)
                 lum = (px[:, 0] * 0.3 + px[:, 1] * 0.59 + px[:, 2] * 0.11)[:, None]
                 lum = lum / max(float(lum.mean()), 0.05) * 0.5
+                lum = 0.5 + (lum - 0.5) * contrast
                 px[:, :3] = np.clip(lum * np.array(rgb, dtype=np.float32) * 2.0, 0, 1)
                 img.pixels.foreach_set(px.ravel())
                 img.update()
@@ -145,6 +164,12 @@ def build(name, spec):
               "cupsize": 0.5, "firmness": 0.5, "race": spec["race"]}
     basemesh = HumanService.create_human(macro_detail_dict=macros)
     HumanService.set_character_skin(asset(spec["skin"] + ".mhmat", "skins"), basemesh, skin_type="GAMEENGINE")
+    if spec.get("targets"):
+        tdir = os.path.join(os.path.dirname(dynamic_import("mpfb.services.targetservice", "__file__")), "..", "data", "targets")
+        for tname, w in globals()[spec["targets"]]:
+            tp = os.path.abspath(os.path.join(tdir, tname + ".target.gz"))
+            TargetService.load_target(basemesh, tp, weight=w)
+            print("TARGET", tname, w)
     HumanService.add_builtin_rig(basemesh, "game_engine")
     parts = [("high-poly.mhclo", "eyes", "Eyes"),
              (spec["brows"] + ".mhclo", "eyebrows", "Eyebrows"),
@@ -180,7 +205,59 @@ def build(name, spec):
                         break
         for cname, tint in tints.items():
             if cname in o.name.lower():
-                tint_material(o, tint)
+                tint_material(o, tint, spec.get("contrast", 1.0))
+
+    # Smooth shading on every mesh (the clothes are low-poly and facet in a close light), and
+    # pieces fitted closer to the body: scale about the head bone.
+    if spec.get("smooth"):
+        for o in keep:
+            if o.type == "MESH":
+                for poly in o.data.polygons:
+                    poly.use_smooth = True
+    if spec.get("fit"):
+        arm = next(o for o in keep if o.type == "ARMATURE")
+        hb = next(b for b in arm.data.bones if b.name.lower() == "head")
+        centre = arm.matrix_world @ ((hb.head_local + hb.tail_local) * 0.5)
+        from mathutils import Vector
+        for o in keep:
+            for key, (k, off) in spec["fit"].items():
+                if o.type == "MESH" and key in o.name.lower():
+                    inv = o.matrix_world.inverted()
+                    for v in o.data.vertices:
+                        w = o.matrix_world @ v.co
+                        w = centre + (w - centre) * k + Vector(off)
+                        v.co = inv @ w
+                    print("FIT", o.name, k)
+
+    # The hood's shadow, painted into vertex colours so it holds under any light: the forehead,
+    # temples and the band of his eyes darker, fading out over the cheeks; the eyes themselves are a
+    # separate mesh and stay bright, so they look out of the dark.
+    if spec.get("hood_shade"):
+        body = next(o for o in keep if o.name == "Human_x")
+        eyes = next(o for o in keep if "high-poly" in o.name)
+        dg0 = bpy.context.evaluated_depsgraph_get()
+        eev = eyes.evaluated_get(dg0)
+        em = eev.to_mesh()
+        ez = sum((eev.matrix_world @ v.co).z for v in em.vertices) / len(em.vertices)
+        eev.to_mesh_clear()
+        # Positions as shown (shape keys and modifiers applied): v.co alone is the unshaped base mesh.
+        dg = bpy.context.evaluated_depsgraph_get()
+        ev = body.evaluated_get(dg)
+        shown = [ev.matrix_world @ v.co for v in ev.to_mesh().vertices]
+        mesh = body.data
+        col = mesh.color_attributes.new("Col", "BYTE_COLOR", "POINT")
+        assert len(shown) == len(mesh.vertices), (len(shown), len(mesh.vertices))
+        for i, v in enumerate(mesh.vertices):
+            w = shown[i]
+            f = min(max((w.z - (ez - 0.035)) / 0.06, 0.0), 1.0)
+            side = min(max((abs(w.x) - 0.035) / 0.05, 0.0), 1.0) * min(max((w.z - (ez - 0.09)) / 0.08, 0.0), 1.0)
+            d = max(f * 0.78, side * 0.6)
+            g = 1.0 - d
+            col.data[i].color = (g, g * 0.98, g * 0.98, 1.0)
+        mesh.color_attributes.active_color = col
+        ev.to_mesh_clear()
+        print("HOOD SHADE eye z", round(ez, 3), "head top", round(max(p.z for p in shown), 3),
+              "dark verts", sum(1 for c in col.data if c.color[0] < 0.9))
 
     # Smaller textures: the game ships many people.
     for img in bpy.data.images:
@@ -204,7 +281,8 @@ def build(name, spec):
         o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True,
                               export_apply=True, export_animations=False,
-                              export_image_format="AUTO", export_skins=True, export_morph=False)
+                              export_image_format="AUTO", export_skins=True, export_morph=False,
+                              export_vertex_color="ACTIVE")
     print("WROTE", path, os.path.getsize(path))
 
 

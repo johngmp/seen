@@ -141,6 +141,7 @@ All assets below are CC0 (public domain).
 Built with MakeHuman through the MPFB2 add-on for Blender (`tools/make_characters.py`), animated with the Quaternius Universal Animation Library (CC0), retargeted in Godot.
 
 - MakeHuman base mesh, skins, eyes, eyebrows, eyelashes, teeth, system hair and system clothes: `makehuman_system_assets` (CC0), https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+- Evan's face uses MakeHuman's face shape targets (CC0); his eyes are MakeHuman's grey eye texture with the pupils shrunk by `tools/make_evan_eye.py`.
 - Community asset packs (CC0): suits01, suits02, pants01, shirts01, shoes01, gloves01, hair01, by MRT, Donitz, cortu and other MakeHuman community members, https://static.makehumancommunity.org/assets/assetpacks.html
 - "Coat" (`punkduck_winter_coat`) by punkduck, CC BY 3.0, from the dress03 pack
 - "Hooded sweat jacket" (`elvs_hooded_sweat_jacket1`) by Elvaerwyn, CC BY, from the shirts02 pack
