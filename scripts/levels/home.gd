@@ -458,7 +458,7 @@ func _outside_ambience() -> void:
 func _inside_ambience() -> void:
 	Audio.set_exterior_cutoff(900.0, 0.0)
 	Audio.loop("rain", "rain_loop", -14.0, 2.0, "Exterior")
-	Audio.loop("rain_roof", "rain_roof", -24.0, 2.0, "Exterior")
+	Audio.loop("rain_roof", "rain_roof", -19.0, 2.0, "Exterior")
 	Audio.loop("city", "city_amb", -24.0, 3.0, "Exterior")
 	if rain:
 		rain.emitting = false
@@ -505,7 +505,7 @@ func _blackout_state() -> void:
 	phone.set_flashlight(false)
 	Audio.set_exterior_cutoff(900.0, 0.0)
 	Audio.loop("rain", "rain_loop", -12.0, 1.0, "Exterior")
-	Audio.loop("rain_roof", "rain_roof", -20.0, 1.0, "Exterior")
+	Audio.loop("rain_roof", "rain_roof", -15.0, 1.0, "Exterior")
 	Audio.start_drones()
 	Audio.set_intensity(0.45)
 	for c in camera_leds:
@@ -1024,7 +1024,7 @@ func _change_detail(id: String) -> void:
 		"mugs":
 			Audio.play_at("glass_01", mugs.global_position, -22.0, 0.05, 8.0)
 		"bath":
-			Audio.loop_at("drip", "shower_drip", shower_wet.global_position + Vector3(0, 1.0, 0), -14.0, 7.0)
+			Audio.loop_at("drip", "shower_drip", shower_wet.global_position + Vector3(0, 1.0, 0), -6.0, 7.0)
 		"smoke":
 			_hidden_cam_spot.active = true
 			_flares[0].visible = true
@@ -1103,7 +1103,7 @@ func _open_laptop() -> void:
 	var folder := _render_folder(still)
 	var last := _render_last_photo(still)
 	_set_laptop_screen(desk)
-	Audio.play("typing", -16.0)
+	Audio.cut(Audio.play("typing", -16.0), 3.0, 0.4)
 	await _show_sheets([desk, folder, last], 4.5)
 	_set_laptop_screen(folder)
 	_folder_spot.active = true
@@ -1302,7 +1302,7 @@ func _closet_and_blackout() -> void:
 	ftw.tween_property(fuse_door, "rotation:y", deg_to_rad(-105.0), 1.6).set_trans(Tween.TRANS_SINE)
 	Audio.play_at("wood_squeak_01", fuse_door.global_position, -10.0, 0.0, 20.0)
 	await wait(1.6)
-	Audio.play_at("chain_rattle", door_4b.global_position + Vector3(0.45, 1.6, 0.2), -10.0, 0.0, 20.0)
+	Audio.play_at("chain_rattle", door_4b.global_position + Vector3(0.45, 1.6, 0.2), -7.0, 0.0, 20.0)
 	_chain(false)
 	Hud.caption("a chain swings in the hall", 2.5)
 	Audio.unduck_all(3.0)
@@ -1362,8 +1362,8 @@ func _hunt() -> void:
 	door_4b.interact.enabled = true
 	phone.offer_reply("emergency", "Call 911")
 	_set_objectives()
-	Audio.loop("hb_slow", "heartbeat_slow", -60.0, 0.0, "SFX")
-	Audio.loop("hb_fast", "heartbeat_fast", -60.0, 0.0, "SFX")
+	Audio.loop("hb_slow", "heartbeat_slow", -60.0, 0.0, "Body")
+	Audio.loop("hb_fast", "heartbeat_fast", -60.0, 0.0, "Body")
 	Audio.loop("near_breath", "breathing_heavy", -60.0, 0.0, "SFX")
 	_music_db = AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music"))
 	stalker.footsteps = false # bare feet: _tick_bare_steps plays his steps from here on
@@ -1396,7 +1396,7 @@ func _presence() -> void:
 	await wait(1.6)
 	var steps := [Vector3(5.6, F, -6.6), Vector3(5.0, F, -6.2), Vector3(4.6, F, -5.6), Vector3(4.6, F, -5.0)]
 	for j in steps.size():
-		Audio.play_at("bare_step_%d" % (j % 6), steps[j], -3.0, 0.05, 20.0)
+		Audio.play_at("bare_step_%d" % (j % 6), steps[j], 0.0, 0.05, 20.0)
 		await wait(0.85)
 		if not is_inside_tree() or hunt_state != "intro":
 			return
@@ -2329,7 +2329,7 @@ func _climb_down() -> void:
 	for q in pts:
 		var tw := create_tween()
 		tw.tween_property(player, "global_position", q, 0.45)
-		Audio.play("fire_escape_step", -6.0)
+		Audio.play("fire_escape_step", 0.0)
 		await tw.finished
 	player.global_position = ESCAPE_DOWN
 
@@ -2480,7 +2480,7 @@ func _ending_window() -> void:
 	stalker.phone_out(true, true)
 	stalker.look_at_player = true
 	Hud.fade_in(2.0)
-	Audio.play("rain_roof", -26.0)
+	Audio.cut(Audio.play("rain_roof", -21.0), 8.0, 3.0)
 	await wait(2.0)
 	whisper("The rain's stopped.", 2.2)
 	await wait(3.0)
@@ -3123,7 +3123,9 @@ func _tick_his_breath(delta: float) -> void:
 	if not player.hidden and stalker.is_seen_by(player.cam, 3.0):
 		return
 	_breath_cd = randf_range(5.5, 7.5)
-	Audio.play_at("breath_slow", stalker.global_position + Vector3(0, 1.62, 0), -5.0, 0.03, 9.0)
+	var br := Audio.play_at("breath_slow", stalker.global_position + Vector3(0, 1.62, 0), -4.0, 0.0, 9.0)
+	if br:
+		br.pitch_scale = randf_range(0.8, 0.86) # deeper and slower: a man, close
 
 
 ## His bare feet on her floor: soft and sticky, nothing like her shoes.
@@ -3139,7 +3141,7 @@ func _tick_bare_steps(delta: float) -> void:
 	if _step_acc >= 0.72:
 		_step_acc = 0.0
 		_step_i = (_step_i + 1 + randi() % 5) % 6
-		Audio.play_at("bare_step_%d" % _step_i, stalker.global_position + Vector3(0, 0.05, 0), -7.0 if hs < 2.0 else -2.0, 0.06, 16.0)
+		Audio.play_at("bare_step_%d" % _step_i, stalker.global_position + Vector3(0, 0.05, 0), -4.0 if hs < 2.0 else 1.0, 0.06, 16.0)
 
 
 ## Total silence for `t` seconds: music, ambience, effects and the phone. Restored by a tween on

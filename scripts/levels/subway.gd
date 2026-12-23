@@ -306,7 +306,7 @@ func _wave1() -> void:
 	Hud.black(true)
 	gameplay = false
 	player.frozen = true
-	Audio.play("rain_roof", -16.0)
+	Audio.cut(Audio.play("rain_roof", -11.0), 8.0, 3.0)
 	await wait(0.6)
 	await Hud.title_card("Chapter 3", "Last Train", 2.6)
 	Hud.fade_in(2.0)
@@ -371,7 +371,7 @@ func _man_on_platform_two() -> void:
 	await wait(3.0)
 	# Wind from the tunnel: a train on Platform 2, between them.
 	wind_dust.emitting = true
-	Audio.play_at("tunnel_wind", Vector3(30.0, LOW_Y + 2.0, T2_Z), 0.0, 0.0, 80.0)
+	Audio.cut(Audio.play_at("tunnel_wind", Vector3(30.0, LOW_Y + 2.0, T2_Z), 0.0, 0.0, 80.0), 9.0, 4.0)
 	Audio.play_at("train_arrive", Vector3(20.0, LOW_Y + 1.0, T2_Z), 0.0, 0.0, 90.0)
 	await wait(2.0)
 	train_p2.visible = true
@@ -396,7 +396,7 @@ func _man_on_platform_two() -> void:
 
 func _her_train() -> void:
 	wind_dust.emitting = true
-	Audio.play_at("tunnel_wind", Vector3(-30.0, LOW_Y + 2.0, T1_Z), 0.0, 0.0, 80.0)
+	Audio.cut(Audio.play_at("tunnel_wind", Vector3(-30.0, LOW_Y + 2.0, T1_Z), 0.0, 0.0, 80.0), 9.0, 4.0)
 	Audio.play_at("train_arrive", Vector3(-25.0, LOW_Y + 1.0, T1_Z), 2.0, 0.0, 90.0)
 	await wait(2.0)
 	train_p1.visible = true
@@ -960,7 +960,7 @@ func _squeeze() -> void:
 	var b := marlowe.find_child("SqueezeBlock", true, false)
 	if b:
 		(b as Node3D).position.y = -20.0
-	Audio.play_at("chain_rattle", RIDE + Vector3(M_GATE_EXIT_X + 1.1, M_TOP_Y + 1.0, M_EXIT_Z), -4.0)
+	Audio.play_at("chain_rattle", RIDE + Vector3(M_GATE_EXIT_X + 1.1, M_TOP_Y + 1.0, M_EXIT_Z), -1.0)
 	Hud.hint("Through the gap.", 2.0)
 
 

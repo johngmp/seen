@@ -83,13 +83,13 @@ func _process(_delta: float) -> void:
 
 func _ambience() -> void:
 	Audio.stop_all_loops(0.3)
-	Audio.loop("aircon", "hum_aircon", -20.0, 2.0)
+	Audio.loop("aircon", "hum_aircon", -13.0, 2.0)
 	Audio.set_exterior_cutoff(1100.0, 0.0)
 	Audio.loop("rain", "rain_loop", -14.0, 2.0, "Exterior")
 	Audio.loop("rain2", "rain_loop_2", -23.0, 2.0, "Exterior")
-	Audio.loop_at("vending", "hum_vending", Vector3(5.5, 1.0, 15.0), -12.0, 12.0)
+	Audio.loop_at("vending", "hum_vending", Vector3(5.5, 1.0, 15.0), -5.0, 12.0)
 	Audio.loop_at("radio", "radio", radio_pos, -9.0, 8.0)
-	Audio.loop_at("fridge", "hum_vending", Vector3(0.5, 1.0, 14.6), -20.0, 5.0)
+	Audio.loop_at("fridge", "hum_vending", Vector3(0.5, 1.0, 14.6), -13.0, 5.0)
 	Audio.loop_at("copier_buzz", "buzz_fluorescent", Vector3(37.0, 2.6, 13.5), -18.0, 6.0)
 	Audio.loop_at("stair_buzz", "buzz_fluorescent", Vector3(5.0, 2.6, 2.5), -16.0, 7.0)
 	Audio.loop_at("sec_buzz", "buzz_fluorescent", Vector3(10.5, F13 + 2.6, 3.5), -14.0, 8.0)
@@ -630,7 +630,7 @@ func _wave3() -> void:
 	Game.set_clock(22, 17)
 	await _cctv_zoom()
 	whisper("He's at my desk. He's at my desk.", 3.0)
-	Audio.loop("heartbeat", "heartbeat_fast", -8.0, 1.0, "SFX")
+	Audio.loop("heartbeat", "heartbeat_fast", -8.0, 1.0, "Body")
 	# Nothing chases. The panic is the player's own.
 	jess_photo.rotation_degrees.x = -88.0
 	jess_photo.position.y -= 0.05

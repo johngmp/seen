@@ -97,6 +97,19 @@ static func box(parent: Node3D, size: Vector3, pos: Vector3, material: Material,
 		cs.shape = sh
 		sb.add_child(cs)
 		mi.add_child(sb)
+	elif size.y <= 0.45 and size.x * size.z >= 2.0:
+		# A ceiling (or any broad plate nobody walks on): no physics, but the audio rays need to
+		# know there is a roof here (Audio, layer 10 only: not parsed for navigation).
+		var ab := StaticBody3D.new()
+		ab.collision_layer = Audio.AUDIO_LAYER
+		ab.collision_mask = 0
+		ab.set_meta("surface", surface)
+		var acs := CollisionShape3D.new()
+		var ash := BoxShape3D.new()
+		ash.size = size
+		acs.shape = ash
+		ab.add_child(acs)
+		mi.add_child(ab)
 	return mi
 
 

@@ -670,7 +670,7 @@ func _store() -> void:
 			for k in 6:
 				var bt := B.box(geo, Vector3(0.12, 0.28, 0.12), Vector3(fx - 0.62 + k * 0.25, 0.45 + r * 0.42, zb + 0.78), m.product, false)
 				_stock(bt)
-	Audio.loop_at("fridge", "hum_vending", Vector3(cx, 1.0, zb + 1.0), -12.0, 10.0)
+	Audio.loop_at("fridge", "hum_vending", Vector3(cx, 1.0, zb + 1.0), -5.0, 10.0)
 	# Counter by the window, facing the door.
 	B.box(geo, Vector3(1.0, 1.0, 3.2), COUNTER + Vector3(0.6, 0.5, 0.0), B.color(Color(0.75, 0.15, 0.12), 0.5), true)
 	B.box(geo, Vector3(1.15, 0.05, 3.35), COUNTER + Vector3(0.6, 1.02, 0.0), B.color(Color(0.85, 0.85, 0.82), 0.3), false)
@@ -816,7 +816,7 @@ func _loading_bay() -> void:
 		l.rotation_degrees.y = 180.0
 	# Corrugated canopy on the store's back wall: rain drums on it.
 	B.box(geo, Vector3(5.0, 0.06, 1.8), BACK_DOOR + Vector3(0, 3.1, -0.9), m.corrugated, false)
-	Audio.loop_at("roof_rain", "rain_roof", BACK_DOOR + Vector3(0, 3.0, -1.0), -10.0, 14.0)
+	Audio.loop_at("roof_rain", "rain_roof", BACK_DOOR + Vector3(0, 3.0, -1.0), -5.0, 14.0)
 
 
 func _dumpster(p: Vector3) -> void:

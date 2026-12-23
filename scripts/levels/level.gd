@@ -184,7 +184,7 @@ func caught() -> void:
 	Hud.black(true)
 	Audio.duck_all(-60.0, 0.05)
 	Audio.play("low_hit", 0.0, 0.0, "Stinger")
-	Audio.play("breathing_heavy", -2.0)
+	Audio.play("breathing_heavy", -2.0, 0.04, "Body")
 	await wait(1.6)
 	Audio.unduck_all(0.1)
 	Game.restart_from_checkpoint()
