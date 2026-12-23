@@ -275,8 +275,11 @@ def build(name, spec):
     path = os.path.abspath(os.path.join(OUT, name + ".glb"))
     # Textures extracted by Godot from an earlier export of this character.
     import glob
+    # (Only this character's: "evan_*" must not take "evan_bare_*" with it.)
+    others = [n + "_" for n in CHARS if n != name and n.startswith(name + "_")]
     for old in glob.glob(os.path.join(OUT, name + "_*.png*")):
-        os.remove(old)
+        if not any(os.path.basename(old).startswith(o) for o in others):
+            os.remove(old)
     for o in bpy.data.objects:
         o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True,
