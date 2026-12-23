@@ -263,7 +263,7 @@ func _near_parked_car() -> Dictionary:
 
 func _wire() -> void:
 	gate_chain.used.connect(func(_p):
-		Audio.play_at("chain_rattle", Vector3(FENCE_X, 1.0, GATE_Z), 2.0)
+		Audio.play_at("chain_rattle", Vector3(FENCE_X, 1.0, GATE_Z), 5.0)
 		player.shake(0.2)
 		Hud.subtitle("Chained!", 1.4, "Nora")
 		Hud.hint("Find another way through the fence. Crouch (C) to fit through a gap.", 5.0)
@@ -825,7 +825,7 @@ func _climb_gate() -> void:
 	stalker.set_physics_process(false)
 	stalker.play("Jump", 0.1)
 	Audio.play_at("fence_rattle", Vector3(FENCE_X, 1.4, GATE_Z), 4.0)
-	Audio.play_at("chain_rattle", Vector3(FENCE_X, 1.0, GATE_Z), 0.0)
+	Audio.play_at("chain_rattle", Vector3(FENCE_X, 1.0, GATE_Z), 3.0)
 	var tw := create_tween()
 	tw.tween_property(stalker, "global_position", Vector3(FENCE_X - 0.3, 2.5, GATE_Z), 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(stalker, "global_position", Vector3(FENCE_X + 1.0, 0.0, GATE_Z + 0.4), 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)

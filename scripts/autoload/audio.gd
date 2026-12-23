@@ -22,6 +22,9 @@ const LOOPING := [
 	"breath_uneasy", "breath_panic",
 ]
 
+## Recorded steps are short and sharp next to the old synth thuds: per-set gain (dB) so they
+## sit at the same perceived level.
+const STEP_GAIN := {"carpet": 6.0, "hard": 4.0, "wet": 4.0, "heavy": 6.0, "run": 4.0}
 const STEPS := {
 	"carpet": ["step_carpet_0", "step_carpet_1", "step_carpet_2", "step_carpet_3", "step_carpet_4", "step_carpet_5"],
 	"hard": ["step_hard_0", "step_hard_1", "step_hard_2", "step_hard_3", "step_hard_4", "step_hard_5"],
@@ -205,6 +208,21 @@ func play_at(name: String, pos: Vector3, volume_db := 0.0, pitch_var := 0.05, ma
 	return p
 
 
+## Fade a one-shot out after `after` seconds (long recordings used as short moments).
+func cut(p: Node, after: float, fade := 1.5) -> void:
+	if p == null:
+		return
+	var tw := create_tween()
+	tw.tween_interval(after)
+	tw.tween_callback(func():
+		if is_instance_valid(p):
+			if p.has_meta("one_shot"):
+				p.set_meta("one_shot", false) # walls keep muffling it, the fade owns its volume
+			var t2 := create_tween()
+			t2.tween_property(p, "volume_db", -60.0, fade)
+			t2.tween_callback(p.queue_free))
+
+
 func stinger(volume_db := 0.0) -> void:
 	play("stinger", volume_db, 0.0, "Stinger")
 	push_world_back()
@@ -244,7 +262,7 @@ func step(surface: String, pos = null, volume_db := 0.0) -> void:
 		idx = (idx + 1) % list.size()
 	_last_step[surface] = idx
 	# No two steps quite the same: a little level as well as pitch.
-	var v := volume_db + randf_range(-1.5, 1.0)
+	var v: float = volume_db + STEP_GAIN.get(surface, 0.0) + randf_range(-1.5, 1.0)
 	if pos == null:
 		play(list[idx], v, 0.06)
 	else:

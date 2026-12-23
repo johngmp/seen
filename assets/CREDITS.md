@@ -204,3 +204,25 @@ Built with MakeHuman through the MPFB2 add-on for Blender (`tools/make_character
 - Texture `quatrefoil_jacquard_fabric`: Poly Haven, https://polyhaven.com/a/quatrefoil_jacquard_fabric (CC0)
 - Texture `velour_velvet`: Poly Haven, https://polyhaven.com/a/velour_velvet (CC0)
 - Texture `decrepit_wallpaper`: Poly Haven, https://polyhaven.com/a/decrepit_wallpaper (CC0)
+
+## Recorded sound effects (audio pass)
+
+Real recordings that replaced synthesized sounds (footsteps, breathing, room tone, locks, chains and more). All CC0 1.0; each was processed (trimmed, layered, filtered, loudness-matched, made to loop) for the game.
+
+- "Sound Effects Pack" by OwlishMedia — CC0 1.0 — https://opengameart.org/content/sound-effects-pack — used in: step_carpet_*, step_hard_*, step_wet_*, step_heavy_*, step_run_*, fire_escape_step, breath_panic, breath_uneasy, breath_slow, gasp, phone_vibrate
+- "100 CC0 SFX #2" by rubberduck — CC0 1.0 — https://opengameart.org/content/100-cc0-sfx-2 — used in: step_wet_*
+- "Steps in wood floor" by mikeask — CC0 1.0 — https://opengameart.org/content/steps-in-wood-floor — used in: bare_step_*
+- "Impact Sounds (1.0)" by Kenney (www.kenney.nl) — CC0 1.0 — https://github.com/mge372585-png/kenney-audio-packs — used in: fire_escape_step, door_knock
+- "High traffic road sounds" by IgnasD — CC0 1.0 — https://opengameart.org/content/high-traffic-road-sounds — used in: city_amb
+- "Sound Effect Large Fan Loop" by Kresiek The Furry — CC0 1.0 — https://opengameart.org/content/sound-effect-large-fan-loop — used in: station_amb, hum_aircon
+- "underwater or space engine rumble" by gmason — CC0 1.0 — https://opengameart.org/content/underwater-or-space-engine-rumble — used in: station_amb
+- "Storm Arwen 2022" by Tsorthan Grove — CC0 1.0 — https://opengameart.org/content/storm-arwen-2022 — used in: tunnel_wind
+- "The Shop" by LEGIT Audio — CC0 1.0 — https://opengameart.org/content/the-shop — used in: hum_vending, fuse_thunk, lamp_off
+- "Rain in the Gutter Loop" by Ogrebane — CC0 1.0 — https://opengameart.org/content/rain-gutter-loop — used in: rain_roof
+- "Dripping water loop" by qubodup — CC0 1.0 — https://opengameart.org/content/dripping-water-loop — used in: shower_drip
+- "100 CC0 metal and wood SFX" by rubberduck — CC0 1.0 — https://opengameart.org/content/100-cc0-metal-and-wood-sfx — used in: deadbolt, keys_drop, plank_fall
+- "80 CC0 RPG SFX" by rubberduck — CC0 1.0 — https://opengameart.org/content/80-cc0-rpg-sfx — used in: door_chain, chain_rattle
+- "Camera" by themightyglider — CC0 1.0 — https://opengameart.org/content/camera — used in: camera_shutter
+- "100 CC0 SFX" by rubberduck — CC0 1.0 — https://opengameart.org/content/100-cc0-sfx — used in: shop_bell
+- "SFX - Circuit breaker" by CleytonKauffman — CC0 1.0 — https://opengameart.org/content/sfx-circuit-breaker — used in: fuse_thunk, lamp_off
+- "Keyboard Soundpack #1 [Typing and Single Keystrokes]" by unicaegames — CC0 1.0 — https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes — used in: typing
