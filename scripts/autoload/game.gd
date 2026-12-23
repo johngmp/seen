@@ -437,6 +437,7 @@ func start_chapter(ch: String) -> void:
 			chapter = ch
 			checkpoint = c[1]
 			flags["from_chapter_select"] = true
+			_snapshot() # a restart or Continue goes back to the chapter's start
 			save_game()
 			Playtest.event("chapter select: " + ch)
 			go_to(chapter_scene(ch))
