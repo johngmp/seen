@@ -59,6 +59,12 @@ var checkpoint := ""
 var evidence := {}
 var flags := {}
 var catches_here := 0
+## The run as it was when the current checkpoint was reached: {"chapter", "checkpoint", "evidence",
+## "flags"}. Restarting from the checkpoint (caught, or the pause menu) and Continue go back to it, so
+## evidence and story flags picked up after the checkpoint are not kept.
+var checkpoint_state := {}
+## Flags that are not per-run progress and survive a rollback to the checkpoint.
+const KEEP_FLAGS := ["completed"]
 
 ## Story clock in minutes after midnight of the previous day (e.g. 21*60+58 = 9:58 PM).
 var clock_minutes := 21.0 * 60.0 + 51.0
@@ -133,12 +139,16 @@ func new_game() -> void:
 	flags = {}
 	catches_here = 0
 	clock_minutes = 21.0 * 60.0 + 51.0
+	_snapshot()
 
 
 func reach_checkpoint(id: String) -> void:
 	if id != checkpoint:
 		catches_here = 0
+	var fresh := id != checkpoint or not _state_matches()
 	checkpoint = id
+	if fresh:
+		_snapshot()
 	save_game()
 	Hud.show_saving()
 	Playtest.checkpoint(id)
@@ -147,7 +157,7 @@ func reach_checkpoint(id: String) -> void:
 func save_game() -> void:
 	var data := {
 		"chapter": chapter, "checkpoint": checkpoint, "evidence": evidence,
-		"flags": flags, "clock": clock_minutes,
+		"flags": flags, "clock": clock_minutes, "checkpoint_state": checkpoint_state,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -170,7 +180,39 @@ func load_game() -> bool:
 	evidence = data.get("evidence", {})
 	flags = data.get("flags", {})
 	clock_minutes = data.get("clock", clock_minutes)
+	var cs = data.get("checkpoint_state", {})
+	checkpoint_state = cs if typeof(cs) == TYPE_DICTIONARY else {}
+	rollback_to_checkpoint()
 	return true
+
+
+func _snapshot() -> void:
+	checkpoint_state = {
+		"chapter": chapter, "checkpoint": checkpoint,
+		"evidence": evidence.duplicate(true), "flags": flags.duplicate(true),
+	}
+
+
+func _state_matches() -> bool:
+	return checkpoint_state.get("checkpoint", "") == checkpoint and checkpoint_state.get("chapter", "") == chapter
+
+
+## Undo what was picked up since the checkpoint was reached (evidence and story flags). Without a
+## record of this checkpoint (an older save) nothing changes.
+func rollback_to_checkpoint(save := true) -> void:
+	if not _state_matches():
+		return
+	var keep := {}
+	for k in KEEP_FLAGS:
+		if flags.has(k):
+			keep[k] = flags[k]
+	var ev = checkpoint_state.get("evidence", {})
+	var fl = checkpoint_state.get("flags", {})
+	evidence = (ev as Dictionary).duplicate(true) if typeof(ev) == TYPE_DICTIONARY else {}
+	flags = (fl as Dictionary).duplicate(true) if typeof(fl) == TYPE_DICTIONARY else {}
+	flags.merge(keep, true)
+	if save:
+		save_game()
 
 
 func chapter_scene(ch: String) -> String:
@@ -191,11 +233,14 @@ func continue_game() -> void:
 		go_to(chapter_scene(chapter))
 
 
-## Restart the current level from the last checkpoint (used after being caught).
-func restart_from_checkpoint() -> void:
-	catches_here += 1
-	Playtest.restarted("caught")
-	go_to(chapter_scene(chapter), 0.4)
+## Restart the current level from the last checkpoint: after being caught (counts toward the chase
+## assist), or from the pause menu. Evidence and flags go back to how they were at the checkpoint.
+func restart_from_checkpoint(was_caught := true) -> void:
+	if was_caught:
+		catches_here += 1
+	Playtest.restarted("caught" if was_caught else "pause menu")
+	rollback_to_checkpoint()
+	go_to(chapter_scene(chapter), 0.4 if was_caught else 0.6)
 
 
 func go_to(path: String, fade_time := 1.0) -> void:

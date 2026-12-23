@@ -7,6 +7,16 @@ extends Node
 ##                  panel from the pause menu during play.
 ##   test=pause     Pause and resume during the Chapter 2 chase, the Chapter 4 hunt (911 countdown)
 ##                  and an incoming phone message: nothing may move or count down while paused.
+##   test=rollback  Evidence and story flags picked up after a checkpoint are dropped by "Restart from
+##                  checkpoint" (pause menu), by the restart after being caught and by Continue; what
+##                  was collected before the checkpoint stays.
+##   test=hide      Chapter 4: right after the first catch (the struggle, then his 4.5 s recovery) she
+##                  hides in the hall closet and presses E: she must come out at once.
+##   test=assist    Chapter 1 corridor on 12: with 3 catches at the checkpoint and chase assist on he
+##                  walks 8% slower; with the setting off, or fewer catches, at full speed.
+##   test=shop      Chapter 2 shop: she steps out of the front door (he starts across the road), then
+##                  goes back in: he must turn back to his lamp across the street and never reach
+##                  the shop front.
 ## Prints EDGE lines, then "EDGE DONE fails=<n>".
 var args := {}
 var t := 0.0
@@ -22,6 +32,7 @@ const CHECKPOINTS := {
 
 var _done := false
 var _saved_files := {} # user:// path -> its contents before the test (null: it didn't exist)
+var _hitch := false # slow frames (several physics steps each), as on a machine that hitches
 
 
 func _ready() -> void:
@@ -59,6 +70,8 @@ func fail(s: String) -> void:
 
 func _process(delta: float) -> void:
 	t += delta
+	if _hitch:
+		OS.delay_msec(70)
 	if t > float(args.get("timeout", "1800")):
 		fail("timeout")
 		_finish()
@@ -92,6 +105,14 @@ func _run() -> void:
 			await _test_settings()
 		"pause":
 			await _test_pause()
+		"rollback":
+			await _test_rollback()
+		"hide":
+			await _test_hide()
+		"assist":
+			await _test_assist()
+		"shop":
+			await _test_shop()
 	_finish()
 
 
@@ -143,12 +164,16 @@ func _test_continue() -> void:
 		for cp in CHECKPOINTS[ch]:
 			Game.new_game()
 			Game.chapter = ch
-			Game.checkpoint = cp
+			Game.checkpoint = ""
 			if ch == "street" and cp == "c2_bay":
 				Game.flags["route"] = "main"
 			if ch == "home" and cp == "c4_end":
 				Game.flags["ending_saved"] = "window"
+			# Evidence from before the checkpoint stays; a photo taken after it does not.
 			Game.add_evidence("ticket_note")
+			Game.reach_checkpoint(cp)
+			Game.add_evidence("webcam_popup")
+			Game.flags["qa_after_checkpoint"] = true
 			Game.save_game()
 			# Scramble the in-memory state: Continue must restore it from the file.
 			Game.new_game()
@@ -177,6 +202,8 @@ func _test_continue() -> void:
 				fail("CONTINUE %s/%s: came back at an earlier checkpoint %s" % [ch, cp, Game.checkpoint])
 			if not Game.has_evidence("ticket_note"):
 				fail("CONTINUE %s/%s: evidence not restored" % [ch, cp])
+			if Game.has_evidence("webcam_popup") or Game.flags.has("qa_after_checkpoint"):
+				fail("CONTINUE %s/%s: kept evidence/flags picked up after the checkpoint" % [ch, cp])
 			if cp not in ["prologue", "c4_end"]:
 				var y0 := p.global_position.y
 				await sec(2.0)
@@ -383,3 +410,303 @@ func _test_pause() -> void:
 		fail("PAUSE: Tab toggled the phone behind the pause menu")
 	Hud.toggle_pause()
 	await frames(3)
+
+
+# ---------------------------------------------------------------- rollback to the checkpoint
+
+## Restart from the pause menu: press its button, wait for the chapter to come back playable.
+func _pause_menu_restart(ch: String) -> Node:
+	var old := _level()
+	Hud.toggle_pause()
+	await frames(3)
+	var b := _find_button(Hud.pause_menu, "Restart from checkpoint")
+	if b == null:
+		fail("ROLLBACK: no Restart from checkpoint button in the pause menu")
+		Hud.toggle_pause()
+		return null
+	b.pressed.emit()
+	await until(func(): return _level() != null and _level() != old and _level().gameplay and _level().scene_file_path == Game.chapter_scene(ch), 60.0)
+	return _level() if _level() != old else null
+
+
+func _check_rolled_back(how: String, keep: Array, gone: Array, flags_gone: Array) -> void:
+	for e in keep:
+		if not Game.has_evidence(e):
+			fail("ROLLBACK (%s): lost %s, collected before the checkpoint" % [how, e])
+	for e in gone:
+		if Game.has_evidence(e):
+			fail("ROLLBACK (%s): kept %s, photographed after the checkpoint" % [how, e])
+	for f in flags_gone:
+		if Game.flags.has(f):
+			fail("ROLLBACK (%s): kept flag %s, set after the checkpoint" % [how, f])
+	var data = JSON.parse_string(FileAccess.get_file_as_string(Game.SAVE_PATH))
+	if typeof(data) == TYPE_DICTIONARY:
+		for e in gone:
+			if (data.get("evidence", {}) as Dictionary).has(e):
+				fail("ROLLBACK (%s): the save file still holds %s" % [how, e])
+	say("rollback (%s): evidence %s, flags %s" % [how, Game.evidence.keys(), Game.flags.keys()])
+
+
+func _test_rollback() -> void:
+	# Reach c2_bay on the main route with one piece of evidence already collected.
+	get_tree().paused = false
+	Game.new_game()
+	Game.chapter = "street"
+	Game.checkpoint = ""
+	Game.flags["route"] = "main"
+	Game.add_evidence("ticket_note")
+	Game.reach_checkpoint("c2_bay")
+	get_tree().change_scene_to_file(Game.chapter_scene("street"))
+	await until(func(): return _level() != null and _level().gameplay, 60.0)
+	if _level() == null:
+		fail("ROLLBACK: street c2_bay did not load")
+		return
+	# 1. Pause menu > Restart from checkpoint. With slow frames: the old level's beats must not
+	# carry on to the next checkpoint while the scene changes (they used to, now and then).
+	Game.add_evidence("spoofed_text")
+	Game.flags["photo_from_behind"] = true
+	var catches := Game.catches_here
+	_hitch = true
+	var l := await _pause_menu_restart("street")
+	_hitch = false
+	if l == null:
+		fail("ROLLBACK: the pause-menu restart did not bring the chapter back")
+		return
+	_check_rolled_back("pause menu", ["ticket_note"], ["spoofed_text"], ["photo_from_behind"])
+	if Game.flags.get("route", "") != "main":
+		fail("ROLLBACK (pause menu): lost the route chosen before the checkpoint")
+	if Game.catches_here != catches:
+		fail("ROLLBACK (pause menu): a restart from the menu counted as a catch (%d -> %d)" % [catches, Game.catches_here])
+	if Game.checkpoint != "c2_bay":
+		fail("ROLLBACK (pause menu): came back at %s, not c2_bay" % Game.checkpoint)
+	# 2. Caught: the hard cut and the restart.
+	Game.add_evidence("spoofed_text")
+	Game.flags["photo_from_behind"] = true
+	_hitch = true
+	l.caught()
+	await until(func(): return _level() != null and _level() != l and _level().gameplay, 60.0)
+	_hitch = false
+	if _level() == null or _level() == l:
+		fail("ROLLBACK: being caught did not restart the chapter")
+		return
+	_check_rolled_back("caught", ["ticket_note"], ["spoofed_text"], ["photo_from_behind"])
+	if Game.catches_here != catches + 1:
+		fail("ROLLBACK (caught): catches at this checkpoint %d, expected %d" % [Game.catches_here, catches + 1])
+	# 3. Quit to the menu and Continue.
+	Game.add_evidence("spoofed_text")
+	Game.flags["photo_from_behind"] = true
+	var menu := await _open_menu()
+	var cont := _find_button(menu, "Continue")
+	if cont == null:
+		fail("ROLLBACK: no Continue button")
+		return
+	cont.pressed.emit()
+	await until(func(): return _level() != null and _level().scene_file_path == Game.chapter_scene("street") and _level().gameplay, 60.0)
+	_check_rolled_back("continue", ["ticket_note"], ["spoofed_text"], ["photo_from_behind"])
+	# 4. A new checkpoint keeps what was collected before it (the record is taken there).
+	Game.add_evidence("spoofed_text")
+	Game.reach_checkpoint("c2_end")
+	Game.add_evidence("lanyard")
+	Game.rollback_to_checkpoint()
+	_check_rolled_back("after a new checkpoint", ["ticket_note", "spoofed_text"], ["lanyard"], [])
+	# 5. A save from before this change (no checkpoint record) keeps its evidence on Continue.
+	var f := FileAccess.open(Game.SAVE_PATH, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"chapter": "street", "checkpoint": "c2_bay", "evidence": {"ticket_note": true, "lanyard": true}, "flags": {"route": "main"}, "clock": 1373.0}))
+	f.close()
+	Game.load_game()
+	if not (Game.has_evidence("ticket_note") and Game.has_evidence("lanyard")):
+		fail("ROLLBACK: an older save lost its evidence on load (%s)" % [Game.evidence.keys()])
+	else:
+		say("older save: evidence kept %s" % [Game.evidence.keys()])
+
+
+# ---------------------------------------------------------------- hiding after a catch
+
+func _test_hide() -> void:
+	Game.settings.struggle_hold = false
+	var l := await _load("home", "c4_hunt")
+	if l == null:
+		fail("HIDE: home c4_hunt did not load")
+		return
+	var p: Player = l.player
+	# No thunder for the test: a lightning hold that was under way when he caught her would hand
+	# him back the chase in the middle of the reveal (a second catch, and a restart).
+	await until(func(): return is_instance_valid(l) and l.hunting and l.hunt_state not in ["", "intro"], 40.0)
+	if is_instance_valid(l):
+		# Hold his AI still while the scene is set up (he would find her and catch her himself).
+		l.hunt_state = "off"
+		l.stalker.stop()
+		for i in l.covered.size(): # (a camera that saw her would send him after her)
+			l.covered[i] = true
+		l._thunder_t = 1.0e6
+		l._stalk_d = INF
+	await sec(1.5)
+	if not is_instance_valid(l) or _level() != l:
+		fail("HIDE: the level restarted before the test could start")
+		return
+	# He catches her in the living room (out of the hall): the reveal and the struggle.
+	l.stalker.show_at(Vector3(5.0, l.F, -4.7), Vector3(5.0, l.F, -3.7), "Idle")
+	p.place(Vector3(5.0, l.F + 0.05, -3.7), 180.0)
+	l._on_caught()
+	if not await until(func(): return is_instance_valid(p) and p._struggling, 15.0):
+		fail("HIDE: the first catch did not start a struggle")
+		return
+	await sec(0.3)
+	p._struggle_progress = 1.0
+	p._end_struggle()
+	await sec(0.3)
+	var after := t
+	say("struggle won; hunt_state %s" % l.hunt_state)
+	if l.hunt_state != "script":
+		say("(note: hunt_state is not 'script' after the struggle: the window this test covers has changed)")
+	# Into the hall closet, then E.
+	if _level() != l:
+		fail("HIDE: the level restarted after the struggle (caught again?)")
+		return
+	l._enter_hide("hall_closet")
+	if not await until(func(): return is_instance_valid(l) and l.hidden_in == "hall_closet" and p.hidden and not p.frozen, 3.0):
+		fail("HIDE: could not get into the hall closet after the catch (hidden_in '%s')" % l.hidden_in)
+		return
+	await sec(0.3)
+	var state: String = l.hunt_state
+	Input.action_press("interact")
+	await frames(3)
+	Input.action_release("interact")
+	var out := await until(func(): return is_instance_valid(l) and l.hidden_in == "" and not p.hidden, 1.0)
+	say("pressed E %.1f s after the struggle (hunt_state %s): %s" % [t - after, state, "out" if out else "still hidden"])
+	if not out:
+		fail("HIDE: E did not leave the hall closet %.1f s after the catch (hunt_state %s)" % [t - after, state])
+		return
+	# And she can walk away: not stuck on the open closet door.
+	var p0 := p.global_position
+	p.yaw = PI # facing +Z: up the hall toward the bathroom and the living room
+	Input.action_press("move_forward")
+	await sec(1.0)
+	Input.action_release("move_forward")
+	var moved := Vector2(p.global_position.x - p0.x, p.global_position.z - p0.z).length()
+	say("walked %.2f m up the hall after leaving the closet" % moved)
+	if moved < 0.5:
+		fail("HIDE: after leaving the hall closet she could not walk up the hall (moved %.2f m from %s)" % [moved, p0])
+
+
+# ---------------------------------------------------------------- chase assist in Chapter 1
+
+## The corridor on 12 with the given catches and setting: his walking speed toward the doors.
+func _corridor_speed(catches: int, assist: bool) -> float:
+	get_tree().paused = false
+	Game.new_game()
+	Game.chapter = "office"
+	Game.checkpoint = "c1_getout"
+	Game.settings.chase_assist = assist
+	get_tree().change_scene_to_file(Game.chapter_scene("office"))
+	await until(func(): return _level() != null and _level().scene_file_path == Game.chapter_scene("office") and _level().gameplay, 60.0)
+	var l := _level()
+	if l == null:
+		fail("ASSIST: office c1_getout did not load")
+		return -1.0
+	Game.catches_here = catches
+	l.player.place(Vector3(1.5, 0.05, 19.5), 90.0)
+	await sec(1.0)
+	l.interact.call.use(l.player)
+	if not await until(func(): return l.cars["14"].button.enabled, 30.0):
+		fail("ASSIST: the lift never came")
+		return -1.0
+	l.cars["14"].button.use(l.player)
+	await sec(1.0)
+	l.player.place(Vector3(-1.0, 0.05, 19.1), 90.0)
+	if not await until(func(): return l.cars["12"].button.enabled, 40.0):
+		fail("ASSIST: the doors never opened on 12")
+		return -1.0
+	# Don't close the doors: he starts walking after 3 s.
+	if not await until(func(): return l.stalker.mode == Stalker.Mode.WALK, 10.0):
+		fail("ASSIST: he never started down the corridor")
+		return -1.0
+	await sec(1.5) # up to speed
+	var x0: float = l.stalker.global_position.x
+	var t0 := t
+	await sec(2.0)
+	var v: float = absf(l.stalker.global_position.x - x0) / (t - t0)
+	say("corridor: catches %d, assist %s -> walk_speed %.3f, measured %.3f m/s" % [catches, assist, l.stalker.walk_speed, v])
+	return l.stalker.walk_speed
+
+
+func _test_assist() -> void:
+	var was: bool = Game.settings.chase_assist
+	var full := await _corridor_speed(0, true)
+	var assisted := await _corridor_speed(3, true)
+	var off := await _corridor_speed(3, false)
+	Game.settings.chase_assist = was
+	if full < 0.0 or assisted < 0.0 or off < 0.0:
+		return
+	if absf(assisted - full * 0.92) > 0.01:
+		fail("ASSIST: with 3 catches and chase assist on he walks at %.3f, expected %.3f" % [assisted, full * 0.92])
+	if absf(off - full) > 0.01:
+		fail("ASSIST: with chase assist off he walks at %.3f, expected full speed %.3f" % [off, full])
+
+
+# ---------------------------------------------------------------- the shop in Chapter 2
+
+func _test_shop() -> void:
+	var l := await _load("street", "c2_choice")
+	if l == null:
+		fail("SHOP: street c2_choice did not load")
+		return
+	var p: Player = l.player
+	# On past the alley: the main route, into the shop, up to the counter.
+	p.place(Vector3(l.ALLEY_X1 + 8.0, 0.05, 2.0), -90.0)
+	await sec(0.5)
+	p.place(Vector3(l.STORE_DOOR_X, 0.05, -2.0), 180.0)
+	await until(func(): return l._in_store, 10.0)
+	p.place(Vector3(122.5, 0.05, -1.6), 180.0)
+	if not await until(func(): return l.stalker.visible and l.stalker.global_position.distance_to(l.ACROSS) < 0.5, 15.0):
+		fail("SHOP: he never appeared across the road")
+		return
+	var lamp: Vector3 = l.stalker.global_position
+	if not await until(func(): return not l.stock_door.locked, 90.0):
+		fail("SHOP: the clerk never sent her to the back door")
+		return
+	await sec(0.5)
+	# Out of the front door: he starts across the road toward her.
+	p.place(Vector3(l.STORE_DOOR_X, 0.05, 3.0), 0.0)
+	await sec(1.5)
+	var crossing: bool = l.stalker.mode in [Stalker.Mode.WALK, Stalker.Mode.APPROACH]
+	say("out of the front door: he is %s at %s" % [Stalker.Mode.keys()[l.stalker.mode], l.stalker.global_position.snapped(Vector3(0.1, 0.1, 0.1))])
+	if not crossing:
+		fail("SHOP: stepping out of the front door did not bring him across the road")
+	# Back inside.
+	var old := l
+	p.place(Vector3(122.5, 0.05, -1.6), 180.0)
+	var nearest := INF
+	var end := t + 14.0
+	while t < end:
+		if _level() != old or not is_instance_valid(old):
+			fail("SHOP: she was caught inside the shop (the level restarted)")
+			return
+		nearest = minf(nearest, old.stalker.global_position.z)
+		if p.global_position.z > -0.6:
+			fail("SHOP: she did not stay inside (at %s)" % p.global_position)
+			return
+		if p._struggling:
+			fail("SHOP: he came into the shop and grabbed her")
+			return
+		await frames(1)
+	var s: Stalker = old.stalker
+	var d := Vector2(s.global_position.x - lamp.x, s.global_position.z - lamp.z).length()
+	say("back inside: he is %s at %s, %.1f m from his lamp, nearest z %.1f" % [Stalker.Mode.keys()[s.mode], s.global_position.snapped(Vector3(0.1, 0.1, 0.1)), d, nearest])
+	if d > 1.5:
+		fail("SHOP: he did not go back to his lamp across the road (%.1f m from it, mode %s)" % [d, Stalker.Mode.keys()[s.mode]])
+	if nearest < l.ROAD_N:
+		fail("SHOP: he came up onto the shop's pavement (z %.1f) after she went back in" % nearest)
+	if not s.visible:
+		fail("SHOP: he vanished instead of watching from across the road")
+	# She can still leave by the back: the chase beat is untouched.
+	p.place(Vector3(130.0, 0.05, -10.5), 0.0)
+	await sec(0.5)
+	p.place(Vector3(128.0, 0.05, -13.0), 0.0)
+	await until(func(): return Game.checkpoint == "c2_bay", 10.0)
+	await sec(0.5)
+	p.place(Vector3(128.0, 0.05, -19.5), 0.0)
+	if not await until(func(): return l._chasing, 25.0):
+		fail("SHOP: the back-door chase did not start after the front-door detour")
+	else:
+		say("back door: the chase started")

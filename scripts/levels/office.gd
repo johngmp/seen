@@ -33,19 +33,32 @@ func _start() -> void:
 	if cp == "c1_end":
 		await _end_card()
 		return
+	# After each beat: if the level was left meanwhile (restart from checkpoint, quit), stop here.
+	# A beat still running in a level that has just been taken out of the tree can end early, and
+	# without these checks the chapter carried on to its next checkpoint and the end card.
 	if cp == "prologue":
 		await _prologue()
+		if not is_inside_tree():
+			return
 		checkpoint("c1_start")
 	if ORDER.find(Game.checkpoint) <= ORDER.find("c1_start"):
 		await _wave1_and_2()
+		if not is_inside_tree():
+			return
 		checkpoint("c1_tired")
 	if ORDER.find(Game.checkpoint) <= ORDER.find("c1_tired"):
 		await _wave3()
+		if not is_inside_tree():
+			return
 		checkpoint("c1_getout")
 	if ORDER.find(Game.checkpoint) <= ORDER.find("c1_getout"):
 		await _wave4()
+		if not is_inside_tree():
+			return
 		checkpoint("c1_lobby")
 	await _lobby()
+	if not is_inside_tree():
+		return
 	Game.reach_checkpoint("c1_end")
 	await _end_card()
 
@@ -842,6 +855,10 @@ func _corridor_choice(car: Dictionary, blocker: Node3D) -> void:
 	var close_started := false
 	var close_time := 3.2
 	var close_t := 0.0
+	# The silent chase assist (DESIGN §11.4), as in the later chases: after 3 catches at this
+	# checkpoint he comes down the corridor 8% slower.
+	stalker.chase_speed_scale = 0.92 if Game.catches_here >= 3 and Game.settings.chase_assist else 1.0
+	var walk_speed := 1.1 * stalker.chase_speed_scale
 	while true:
 		await get_tree().physics_frame
 		var dt := get_physics_process_delta_time()
@@ -849,12 +866,12 @@ func _corridor_choice(car: Dictionary, blocker: Node3D) -> void:
 		var dist: float = stalker.global_position.x - door.x
 		if not walking and (t > 3.0 or state.closing):
 			walking = true
-			stalker.walk_to(door, 1.1, false)
+			stalker.walk_to(door, walk_speed, false)
 		if state.closing and not close_started:
 			close_started = true
 			car.button.enabled = false
 			# He speeds up so he reaches the gap just as it shuts.
-			stalker.walk_to(door, clamp((dist - 0.3) / close_time, 1.1, 5.0), false)
+			stalker.walk_to(door, clamp((dist - 0.3) / close_time, walk_speed, 5.0), false)
 			car_doors(car, false, close_time)
 			Audio.set_intensity(1.0)
 		if close_started:

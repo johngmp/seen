@@ -145,6 +145,7 @@ var _step_acc := 0.0
 var _step_i := 0
 var _breath_cd := 0.0
 var _finding := false
+var _opening_spot := false   # he saw her hide and is opening that spot: she can't slip out now
 
 
 # ================================================================ start
@@ -1513,7 +1514,7 @@ func _tick() -> void:
 	if get_tree().paused:
 		return
 	var delta := get_physics_process_delta_time()
-	if hidden_in != "" and Input.is_action_just_pressed("interact") and not player._struggling and not _overlay_open and hunt_state != "script":
+	if hidden_in != "" and Input.is_action_just_pressed("interact") and _can_leave_hide():
 		_leave_hide()
 	hunt_time += delta
 	_ai_timeout += delta
@@ -1673,7 +1674,9 @@ func _at_spot() -> void:
 	stalker.look_point = spos + Vector3(0, 0.4, 0)
 	if _check_saw:
 		hunt_state = "script"
+		_opening_spot = true
 		await wait(randf_range(1.0, 2.0))
+		_opening_spot = false
 		if not is_inside_tree() or ended:
 			return
 		if hidden_in == _check_spot:
@@ -1816,6 +1819,13 @@ func _enter_hide(id: String) -> void:
 				elif is_inside_tree() and hunt_state == "script":
 					_go_patrol()
 			break
+
+
+## E leaves a hiding place whenever she is hidden, except in the scripted moments that take her out
+## of it: he is opening the spot he saw her go into, or has found her. (hunt_state "script" alone is
+## not one: it also covers his 4.5 s recovery after a struggle, a lightning hold and other pauses.)
+func _can_leave_hide() -> bool:
+	return player.hidden and not player._struggling and not _overlay_open and not _opening_spot and not _finding and not ended
 
 
 func _leave_hide() -> void:

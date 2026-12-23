@@ -26,6 +26,7 @@ var _ride_catches := 0
 var _grabbing := false
 var _in_call := false
 var _nav_ready := false
+var _door_links: Array[NavigationLink3D] = []
 var _baking := false
 var _chasing := false
 var _chase_catches := 0
@@ -67,6 +68,8 @@ func _start() -> void:
 		return
 	if cp == "c3_start":
 		await _wave1()
+		if not is_inside_tree():
+			return
 		checkpoint("c3_train")
 		_enter_ride()
 	if ORDER.find(Game.checkpoint) <= ORDER.find("c3_train"):
@@ -544,7 +547,9 @@ func _door_grab() -> void:
 	ride_train.slide_end_door("1:rear", true, 0.3)
 	ride_train.slide_end_door("2:front", true, 0.3)
 	Audio.play_at("door_slide", RIDE + Vector3(-8.4, 1.2, 0), 2.0)
-	stalker.show_at(RIDE + Vector3(-10.2, 0.0, 0.0), player.global_position, "Walk_Formal")
+	# A little off the aisle's centre line: walking straight at her from there he clears the pole in
+	# the middle of Car 3's doorway (he used to catch on it on the way).
+	stalker.show_at(RIDE + Vector3(-10.2, 0.0, 0.4), player.global_position, "Walk_Formal")
 	stalker.look_at_player = true
 	stalker.footsteps = true
 	await wait(0.4)
@@ -700,8 +705,42 @@ func _bake_marlowe() -> void:
 		return
 	_baking = true
 	await bake_ride_nav(AABB(Vector3(-40.0, -2.0, -60.0), Vector3(66.0, 22.0, 62.0)))
+	# Let the navigation map take the new mesh before asking it where the floor is.
+	var map := get_world_3d().navigation_map
+	var it := NavigationServer3D.map_get_iteration_id(map)
+	for i in 30:
+		await get_tree().physics_frame
+		if not is_inside_tree():
+			return
+		if NavigationServer3D.map_get_iteration_id(map) != it:
+			break
+	_link_train_doors()
 	_nav_ready = true
 	_baking = false
+
+
+## The 10 cm gap between the train's floor and the platform edge splits the navigation mesh in two:
+## the cars are an island. Link them to the platform through every open door, so in the chase he
+## can follow her back on board instead of pressing against the side of the car by the door.
+## (The links go when the train leaves.)
+func _link_train_doors() -> void:
+	var map := get_world_3d().navigation_map
+	for c in ride_train.cars:
+		for d in Train.DOOR_X:
+			var x: float = (c as Node3D).global_position.x + float(d)
+			# The nearest mesh points either side of the gap (the car's floor ends at z -1.35, the
+			# platform starts just past -1.4; the mesh stops an agent radius short of both edges).
+			var inside := NavigationServer3D.map_get_closest_point(map, Vector3(x, RIDE.y, RIDE.z - 1.2))
+			var out := NavigationServer3D.map_get_closest_point(map, Vector3(x, RIDE.y, RIDE.z - 1.6))
+			if absf(inside.x - x) > 0.3 or absf(out.x - x) > 0.3 or inside.z < RIDE.z - 1.4 or out.z > RIDE.z - 1.4 \
+					or absf(inside.y - out.y) > 0.3 or inside.distance_to(out) > 1.4:
+				continue # no platform (or no car floor) at this door
+			var link := NavigationLink3D.new()
+			link.bidirectional = true
+			link.start_position = inside
+			link.end_position = out
+			add_child(link)
+			_door_links.append(link)
 
 
 # ---------------------------------------------------------------- wave 3: Marlowe Park
@@ -719,7 +758,8 @@ func _wave3() -> void:
 		await get_tree().physics_frame
 	var door_x := -4.0 if stalker.global_position.x - RIDE.x < 0.0 else 4.0
 	stalker.footsteps = true
-	stalker.walk_to(RIDE + Vector3(door_x, 0.0, -0.3), 2.4, false)
+	# Beside the pole in the middle of the doorway (0.5 m off it, so he doesn't catch on it), then out.
+	stalker.walk_to(RIDE + Vector3(door_x, 0.0, -0.5), 2.4, false)
 	await _until_reached(4.0)
 	stalker.walk_to(RIDE + Vector3(door_x, 0.0, -2.4), 2.4, false)
 	await _until_reached(2.0)
@@ -789,6 +829,8 @@ func _chase_step(_delta: float) -> void:
 
 
 func _send_train_away() -> void:
+	for link in _door_links:
+		link.enabled = false
 	await ride_train.close_doors(-1.0)
 	Audio.play("train_depart", -12.0)
 	Audio.stop_loop("ride", 6.0)
@@ -1040,6 +1082,5 @@ func _end_card() -> void:
 	Audio.stop_all_loops(1.5)
 	# On to Chapter 4: her building, across the road.
 	Game.chapter = "home"
-	Game.checkpoint = "c4_start"
-	Game.save_game()
+	Game.reach_checkpoint("c4_start")
 	Game.go_to(Game.chapter_scene("home"), 1.0)

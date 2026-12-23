@@ -2653,7 +2653,7 @@ func _hide_spots() -> void:
 	var spots := {
 		"bed": {"pos": Vector3(9.95, F + 0.05, -4.4), "yaw": 180.0, "crouch": true, "look": Vector3(9.4, F, -2.9), "eye": 0.2, "prompt": "Hide under the bed", "at": Vector3(9.9, F + 0.3, -3.55), "size": Vector3(1.6, 0.6, 0.3)},
 		"tub": {"pos": Vector3(0.9, F + 0.05, -8.02), "yaw": 180.0, "crouch": true, "look": Vector3(1.0, F, -7.1), "eye": 0.55, "prompt": "Hide in the bath", "at": Vector3(0.9, F + 0.8, -7.66), "size": Vector3(1.5, 1.0, 0.25)},
-		"hall_closet": {"pos": Vector3(5.75, F + 0.05, -7.3), "yaw": 90.0, "crouch": false, "look": Vector3(4.7, F, -7.3), "eye": 1.55, "prompt": "Hide in the closet", "at": Vector3(5.12, F + 1.1, -7.3), "size": Vector3(0.25, 1.6, 0.7)},
+		"hall_closet": {"pos": Vector3(5.75, F + 0.05, -7.3), "yaw": 90.0, "crouch": false, "look": Vector3(4.2, F, -7.3), "eye": 1.55, "prompt": "Hide in the closet", "at": Vector3(5.12, F + 1.1, -7.3), "size": Vector3(0.25, 1.6, 0.7)},
 		"sofa": {"pos": Vector3(3.15, F + 0.05, -2.45), "yaw": -90.0, "crouch": true, "look": Vector3(3.2, F, -0.8), "eye": 0.75, "prompt": "Hide behind the sofa", "at": Vector3(3.3, F + 0.6, -2.45), "size": Vector3(0.4, 0.8, 1.6)},
 	}
 	for k in spots.keys():

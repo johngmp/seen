@@ -34,8 +34,7 @@ func _ready() -> void:
 	var restart := UIStyle.button("Restart from checkpoint")
 	restart.pressed.connect(func():
 		Hud.toggle_pause()
-		Playtest.restarted("pause menu")
-		Game.go_to(Game.chapter_scene(Game.chapter), 0.6))
+		Game.restart_from_checkpoint(false))
 	_main.add_child(restart)
 	var quit := UIStyle.button("Quit to main menu")
 	quit.pressed.connect(func():

@@ -704,7 +704,11 @@ func _bubble_box(me: bool, text: String, image: Texture2D) -> Control:
 
 func _scroll_to_end() -> void:
 	await get_tree().process_frame
+	if not is_inside_tree():
+		return # the level was left (quit, restart) in the meantime
 	await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	_scroll.scroll_vertical = int(_scroll.get_v_scroll_bar().max_value)
 
 
