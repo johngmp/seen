@@ -842,6 +842,10 @@ func _corridor_choice(car: Dictionary, blocker: Node3D) -> void:
 	var close_started := false
 	var close_time := 3.2
 	var close_t := 0.0
+	# The silent chase assist (DESIGN §11.4), as in the later chases: after 3 catches at this
+	# checkpoint he comes down the corridor 8% slower.
+	stalker.chase_speed_scale = 0.92 if Game.catches_here >= 3 and Game.settings.chase_assist else 1.0
+	var walk_speed := 1.1 * stalker.chase_speed_scale
 	while true:
 		await get_tree().physics_frame
 		var dt := get_physics_process_delta_time()
@@ -849,12 +853,12 @@ func _corridor_choice(car: Dictionary, blocker: Node3D) -> void:
 		var dist: float = stalker.global_position.x - door.x
 		if not walking and (t > 3.0 or state.closing):
 			walking = true
-			stalker.walk_to(door, 1.1, false)
+			stalker.walk_to(door, walk_speed, false)
 		if state.closing and not close_started:
 			close_started = true
 			car.button.enabled = false
 			# He speeds up so he reaches the gap just as it shuts.
-			stalker.walk_to(door, clamp((dist - 0.3) / close_time, 1.1, 5.0), false)
+			stalker.walk_to(door, clamp((dist - 0.3) / close_time, walk_speed, 5.0), false)
 			car_doors(car, false, close_time)
 			Audio.set_intensity(1.0)
 		if close_started:
