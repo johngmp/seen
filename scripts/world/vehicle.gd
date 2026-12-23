@@ -83,6 +83,7 @@ func drive(x0: float, x1: float, z: float, speed := 11.0, y := 0.0) -> void:
 		_sound = AudioStreamPlayer3D.new()
 		_sound.bus = "SFX"
 		_sound.max_distance = 80.0
+		_sound.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_PHYSICS_STEP
 		_sound.unit_size = 6.0
 		add_child(_sound)
 	_sound.stream = Audio._make_looping(Audio.stream("bus_loop" if kind == "bus" else "car_loop"))
@@ -107,6 +108,7 @@ func drive_path(points: Array, speed := 10.0, y := 0.0) -> void:
 		_sound = AudioStreamPlayer3D.new()
 		_sound.bus = "SFX"
 		_sound.max_distance = 80.0
+		_sound.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_PHYSICS_STEP
 		_sound.unit_size = 6.0
 		add_child(_sound)
 	_sound.stream = Audio._make_looping(Audio.stream("bus_loop" if kind == "bus" else "car_loop"))

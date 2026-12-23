@@ -88,6 +88,7 @@ func _ready() -> void:
 	head.position.y = STAND_EYE
 	add_child(head)
 	cam = Camera3D.new()
+	cam.doppler_tracking = Camera3D.DOPPLER_TRACKING_PHYSICS_STEP # passing cars and the bus
 	cam.near = 0.03
 	cam.far = 400.0
 	cam.fov = Game.settings.fov
@@ -436,17 +437,20 @@ func _breath_and_hurt(delta: float) -> void:
 		if not holding_breath:
 			holding_breath = true
 			Audio.duck_all(-12.0, 0.5)
+			Audio.set_inner(true, 0.6)
 		breath -= delta / (8.0 * lerpf(1.0, 0.7, clampf(maxf(Hud.menace, Hud.fear), 0.0, 1.0)))
 		if breath <= 0.0:
 			breath = 0.0
 			holding_breath = false
 			Audio.unduck_all(0.5)
+			Audio.set_inner(false, 0.2)
 			Audio.play("breathing_heavy", 0.0)
 			noise.emit(global_position, 8.0)
 	else:
 		if holding_breath:
 			holding_breath = false
 			Audio.unduck_all(1.0)
+			Audio.set_inner(false, 0.8)
 		breath = min(1.0, breath + delta / 6.0)
 
 

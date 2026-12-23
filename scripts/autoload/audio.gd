@@ -1,6 +1,12 @@
 extends Node
 ## Sound playback: one-shots (2D and 3D), named loops with fades, footsteps,
 ## and the intensity-driven drone layers ("fear emitter" mixing, DESIGN §12).
+##
+## Space and walls (the audio pass): the room reverb follows where Nora is standing, measured by
+## a few rays from her head (open sky = outdoors; a tiled corridor rings, a carpeted office is
+## dead, a station hall is long), and sounds placed in the world are muffled when a wall or a
+## closed door stands between them and her, so his footsteps in the next room sound like the
+## next room. Recorded sounds in sfx/ take precedence over the synthesized ones in synth/.
 
 const SYNTH := "res://assets/audio/synth/%s.wav"
 const SFX_OGG := "res://assets/audio/sfx/%s.ogg"
@@ -32,6 +38,20 @@ var intensity := 0.0
 var _intensity_target := 0.0
 var drones_enabled := false
 
+# Acoustics: current and target reverb, measured from the listener.
+var _space_t := 0.0
+var _space := {"room": 0.45, "damp": 0.6, "wet": 0.12, "pre": 20.0}
+var _space_target := {"room": 0.45, "damp": 0.6, "wet": 0.12, "pre": 20.0}
+var space_name := "" # a readable guess, for debugging: outdoors, small room, hall...
+const _RAY_DIRS := [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1),
+	Vector3(0.707, 0, 0.707), Vector3(-0.707, 0, 0.707), Vector3(0.707, 0, -0.707), Vector3(-0.707, 0, -0.707),
+	Vector3(0.6, 0.8, 0), Vector3(-0.6, 0.8, 0), Vector3(0, 0.8, 0.6), Vector3(0, 0.8, -0.6)]
+# Occlusion: world-placed sounds and how muffled each is now (0 open .. 1 behind a wall).
+var _placed: Array[AudioStreamPlayer3D] = []
+var _occl_t := 0.0
+const OCCLUDED_HZ := 900.0
+const OCCLUDED_DB := -7.0
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -41,7 +61,7 @@ func _ready() -> void:
 			var i := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(i, bus)
 			AudioServer.set_bus_send(i, "Master")
-	# A gentle reverb on SFX helps interiors feel like real rooms.
+	# The room: a reverb on SFX whose size follows the space she is in (_update_space).
 	var sfx := AudioServer.get_bus_index("SFX")
 	if AudioServer.get_bus_effect_count(sfx) == 0:
 		var rv := AudioEffectReverb.new()
@@ -49,12 +69,20 @@ func _ready() -> void:
 		rv.damping = 0.6
 		rv.wet = 0.12
 		rv.dry = 1.0
+		rv.spread = 0.8
+		rv.hipass = 0.15
 		AudioServer.add_bus_effect(sfx, rv)
+	# Phone, voice and her own breathing are close to her ear: no room on them, but the same
+	# inner muffle as everything else when she holds her breath.
 	var amb := AudioServer.get_bus_index("Ambience")
 	if AudioServer.get_bus_effect_count(amb) == 0:
 		var lp := AudioEffectLowPassFilter.new()
 		lp.cutoff_hz = 20000
 		AudioServer.add_bus_effect(amb, lp)
+		# A stinger pushes the world back for a moment (separate from duck_all's bus volume).
+		var amp := AudioEffectAmplify.new()
+		amp.volume_db = 0.0
+		AudioServer.add_bus_effect(amb, amp)
 	# Rain, traffic and weather go through "Exterior", which is muffled when Nora is indoors
 	# (you hear the storm through glass, not beside you).
 	if AudioServer.get_bus_index("Exterior") == -1:
@@ -65,8 +93,20 @@ func _ready() -> void:
 		var elp := AudioEffectLowPassFilter.new()
 		elp.cutoff_hz = 20000
 		AudioServer.add_bus_effect(e, elp)
-	# A limiter on the master bus keeps stingers, thunder and rain from clipping together.
+	# Master: a gentle compressor so quiet tension and loud scares sit in one range on laptop
+	# speakers, the "inner" low-pass (holding her breath: the world goes far away and close at
+	# once), then a limiter so stingers, thunder and rain can't clip together.
 	if AudioServer.get_bus_effect_count(0) == 0:
+		var comp := AudioEffectCompressor.new()
+		comp.threshold = -14.0
+		comp.ratio = 2.5
+		comp.attack_us = 8000.0
+		comp.release_ms = 220.0
+		comp.gain = 1.5
+		AudioServer.add_bus_effect(0, comp)
+		var inner := AudioEffectLowPassFilter.new()
+		inner.cutoff_hz = 20500.0
+		AudioServer.add_bus_effect(0, inner)
 		var lim := AudioEffectHardLimiter.new()
 		lim.ceiling_db = -0.5
 		AudioServer.add_bus_effect(0, lim)
@@ -74,6 +114,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_space(delta)
+	_update_occlusion(delta)
 	intensity = move_toward(intensity, _intensity_target, delta * 0.35)
 	if drones_enabled:
 		_set_loop_volume("drone_low", lerp(-30.0, -10.0, clamp(intensity * 1.6, 0.0, 1.0)))
@@ -87,7 +129,7 @@ func stream(name: String) -> AudioStream:
 	if _cache.has(name):
 		return _cache[name]
 	var s: AudioStream = null
-	for pattern in [SYNTH, SFX_OGG, SFX_WAV]:
+	for pattern in [SFX_OGG, SFX_WAV, SYNTH]:
 		var p: String = pattern % name
 		if ResourceLoader.exists(p):
 			s = load(p)
@@ -148,8 +190,10 @@ func play_at(name: String, pos: Vector3, volume_db := 0.0, pitch_var := 0.05, ma
 	p.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
 	p.bus = bus
 	p.attenuation_filter_cutoff_hz = 9000
+	p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP
 	parent.add_child(p)
 	p.global_position = pos
+	_track(p, volume_db, true)
 	p.play()
 	p.finished.connect(p.queue_free)
 	return p
@@ -157,6 +201,29 @@ func play_at(name: String, pos: Vector3, volume_db := 0.0, pitch_var := 0.05, ma
 
 func stinger(volume_db := 0.0) -> void:
 	play("stinger", volume_db, 0.0, "Stinger")
+	push_world_back()
+
+
+## A scare hits: the ambience drops 9 dB at once and comes back over two seconds, so the sting
+## lands in a hole instead of on top of the rain.
+func push_world_back(db := -9.0, back := 2.0) -> void:
+	var amb := AudioServer.get_bus_index("Ambience")
+	var amp := AudioServer.get_bus_effect(amb, 1) as AudioEffectAmplify
+	if amp == null:
+		return
+	amp.volume_db = db
+	var tw := create_tween()
+	tw.tween_interval(0.25)
+	tw.tween_property(amp, "volume_db", 0.0, back).set_trans(Tween.TRANS_SINE)
+
+
+## Holding her breath (or another moment inside her head): the world muffles and recedes.
+func set_inner(on: bool, time := 0.5) -> void:
+	var f := AudioServer.get_bus_effect(0, 1) as AudioEffectLowPassFilter
+	if f == null:
+		return
+	var tw := create_tween()
+	tw.tween_property(f, "cutoff_hz", 1600.0 if on else 20500.0, time).set_trans(Tween.TRANS_SINE)
 
 
 func step(surface: String, pos = null, volume_db := 0.0) -> void:
@@ -165,10 +232,12 @@ func step(surface: String, pos = null, volume_db := 0.0) -> void:
 	if _last_step.get(surface, -1) == idx:
 		idx = (idx + 1) % list.size()
 	_last_step[surface] = idx
+	# No two steps quite the same: a little level as well as pitch.
+	var v := volume_db + randf_range(-1.5, 1.0)
 	if pos == null:
-		play(list[idx], volume_db, 0.06)
+		play(list[idx], v, 0.06)
 	else:
-		play_at(list[idx], pos, volume_db, 0.06, 45.0 if surface == "run" else 30.0)
+		play_at(list[idx], pos, v, 0.06, 45.0 if surface == "run" else 30.0)
 
 
 # ---------------------------------------------------------------- loops
@@ -205,9 +274,12 @@ func loop_at(id: String, name: String, pos: Vector3, volume_db := 0.0, max_dista
 	p.volume_db = volume_db
 	p.max_distance = max_distance
 	p.unit_size = 3.0
+	p.attenuation_filter_cutoff_hz = 12000
 	var tree := get_tree()
 	(tree.current_scene if tree.current_scene else self).add_child(p)
 	p.global_position = pos
+	# Loops keep their volume for fades; walls only take their top end.
+	_track(p, volume_db, false)
 	p.play(randf() * max(0.0, s.get_length() - 0.5))
 	_loops[id] = p
 	return p
@@ -287,3 +359,140 @@ func start_drones() -> void:
 
 func set_intensity(v: float) -> void:
 	_intensity_target = clamp(v, 0.0, 1.0)
+
+
+# ---------------------------------------------------------------- space and walls
+
+func _listener() -> Camera3D:
+	var vp := get_viewport()
+	return vp.get_camera_3d() if vp else null
+
+
+func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, exclude: Array) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(from, to, 1, exclude)
+	q.hit_back_faces = false
+	return space.intersect_ray(q)
+
+
+func _exclude() -> Array:
+	var p := get_tree().get_first_node_in_group("player")
+	return [p.get_rid()] if p is CollisionObject3D else []
+
+
+## Measure the space around her head four times a second and ease the reverb toward it.
+func _update_space(delta: float) -> void:
+	var k := 1.0 - exp(-delta / 0.9)
+	for key in _space:
+		_space[key] = lerpf(_space[key], _space_target[key], k)
+	var sfx := AudioServer.get_bus_index("SFX")
+	var rv := AudioServer.get_bus_effect(sfx, 0) as AudioEffectReverb
+	if rv:
+		rv.room_size = _space.room
+		rv.damping = _space.damp
+		rv.wet = _space.wet
+		rv.predelay_msec = _space.pre
+	_space_t -= delta
+	if _space_t > 0.0:
+		return
+	_space_t = 0.25
+	var cam := _listener()
+	if cam == null or not cam.is_inside_tree() or cam.get_world_3d() == null:
+		return
+	var space := cam.get_world_3d().direct_space_state
+	if space == null:
+		return
+	var ex := _exclude()
+	var o := cam.global_position
+	var up := _ray(space, o, o + Vector3(0, 30, 0), ex)
+	var dists: Array[float] = []
+	var soft := 0
+	var hits := 0
+	for d in _RAY_DIRS:
+		var h := _ray(space, o, o + d * 40.0, ex)
+		if h:
+			dists.append(o.distance_to(h.position))
+			hits += 1
+			if h.collider and h.collider.has_meta("surface") and str(h.collider.get_meta("surface")) == "carpet":
+				soft += 1
+		else:
+			dists.append(40.0)
+	var mean := 0.0
+	var lo := 99.0
+	var hi := 0.0
+	for x in dists:
+		mean += x
+		lo = minf(lo, x)
+		hi = maxf(hi, x)
+	mean /= dists.size()
+	var open := 1.0 - float(hits) / _RAY_DIRS.size()
+	if up.is_empty():
+		# Open sky. Some slap back off the buildings on a street, almost none in the open.
+		var walls := clampf(1.0 - open, 0.0, 1.0)
+		_space_target = {"room": 0.3 + 0.2 * walls, "damp": 0.8, "wet": 0.03 + 0.05 * walls, "pre": 35.0}
+		if space_name != "outdoors" and OS.has_environment("SEEN_AUDIO_DBG"):
+			print("AUDIO space outdoors walls %.2f" % walls)
+		space_name = "outdoors"
+		return
+	var size := clampf((mean - 1.5) / 16.0, 0.0, 1.0)
+	var softness := float(soft) / maxf(1.0, hits)
+	var wet := lerpf(0.06, 0.3, size) * (1.0 - 0.45 * softness)
+	# A narrow corridor or stairwell rings more than its size says.
+	if lo < 1.6 and hi > 9.0:
+		wet += 0.05
+	_space_target = {
+		"room": lerpf(0.2, 0.93, size),
+		"damp": clampf(lerpf(0.72, 0.3, size) + 0.2 * softness, 0.1, 0.95),
+		"wet": clampf(wet, 0.04, 0.36),
+		"pre": lerpf(8.0, 60.0, size),
+	}
+	var nm := "hall" if size > 0.6 else ("room" if size > 0.2 else "small room")
+	if nm != space_name and OS.has_environment("SEEN_AUDIO_DBG"):
+		print("AUDIO space %s mean %.1f soft %.2f room %.2f wet %.2f" % [nm, mean, softness, _space_target.room, _space_target.wet])
+	space_name = nm
+
+
+func _track(p: AudioStreamPlayer3D, volume_db: float, one_shot: bool) -> void:
+	p.set_meta("base_db", volume_db)
+	p.set_meta("base_hz", p.attenuation_filter_cutoff_hz)
+	p.set_meta("one_shot", one_shot)
+	p.set_meta("occl", -1.0)
+	_placed.append(p)
+
+
+## Ten times a second, check whether a wall stands between each placed sound and her ear.
+func _update_occlusion(delta: float) -> void:
+	_occl_t -= delta
+	var check := _occl_t <= 0.0
+	if check:
+		_occl_t = 0.1
+	var cam := _listener()
+	var space: PhysicsDirectSpaceState3D = null
+	if check and cam and cam.is_inside_tree() and cam.get_world_3d():
+		space = cam.get_world_3d().direct_space_state
+	var ex := _exclude() if space else []
+	var keep: Array[AudioStreamPlayer3D] = []
+	for p in _placed:
+		if not is_instance_valid(p) or not p.is_inside_tree():
+			continue
+		keep.append(p)
+		var occl: float = p.get_meta("occl")
+		if space and p.playing:
+			var to := p.global_position
+			var from := cam.global_position
+			var blocked := false
+			if from.distance_to(to) < p.max_distance:
+				# Aim a hair short of the source, so the wall it is mounted on doesn't count.
+				var end := to + (from - to).normalized() * 0.35
+				blocked = not _ray(space, from, end, ex).is_empty()
+			var target := 1.0 if blocked else 0.0
+			if OS.has_environment("SEEN_AUDIO_DBG") and occl >= 0.0 and (occl > 0.5) != (target > 0.5):
+				print("AUDIO occlusion %s %s at %s" % [p.stream.resource_path.get_file(), "blocked" if blocked else "clear", to.snapped(Vector3.ONE * 0.1)])
+			occl = target if occl < 0.0 else move_toward(occl, target, 0.35)
+			p.set_meta("occl", occl)
+		if occl < 0.0:
+			continue
+		var base_hz: float = p.get_meta("base_hz")
+		p.attenuation_filter_cutoff_hz = lerpf(base_hz, OCCLUDED_HZ, occl)
+		if p.get_meta("one_shot"):
+			p.volume_db = float(p.get_meta("base_db")) + OCCLUDED_DB * occl
+	_placed = keep
