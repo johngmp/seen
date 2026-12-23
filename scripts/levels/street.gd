@@ -663,6 +663,7 @@ func _store_route() -> void:
 	# He is across the street, under the lamp, facing the shop. From now on.
 	stalker.show_at(ACROSS, Vector3(ACROSS.x, 0, 0), "Idle")
 	stalker.player = player
+	stalker.phone_out(true, true) # texting her, under the lamp
 	stalker.look_point = Vector3(ACROSS.x - 2.0, 1.5, -2.0)
 	await wait(3.5)
 	while player.global_position.distance_to(COUNTER) > 3.6 and not _sees_him():

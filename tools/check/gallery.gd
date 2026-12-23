@@ -25,7 +25,8 @@ func _ready():
 			level.player.place(level.CAR12 + Vector3(-1.2, 0, 0), -90, 0)
 			for d in level.cars["12"].doors: d.position.z = -0.76 if d == level.cars["12"].doors[0] else 0.76
 			level.stalker.show_at(level.CAR12 + Vector3(21, 0, 0), level.CAR12, "Idle")
-			level.stalker.player = level.player; level.stalker.look_at_player = true,
+			level.stalker.player = level.player; level.stalker.look_at_player = true
+			level.stalker.phone_out(true, true),
 		"stalker_close": func():
 			level.player.place(level.CARL + Vector3(6, 0, 0), -90, 4)
 			level.stalker.show_at(level.CARL + Vector3(9.0, 0, 0.6), level.CARL + Vector3(6, 0, 0), "Idle")

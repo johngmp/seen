@@ -58,6 +58,22 @@ var _stumbled := false
 var _chase_t := 0.0
 var _since_surge := 99.0
 
+# His phone (STALKER-LOOK): when he stands and watches at the moments he is texting her, he holds
+# a phone at his chest and its cold light comes up from below onto his face. Turned on by the level
+# with phone_out(true); put away whenever he moves or goes.
+var _phone_on := false
+var _phone: Node3D
+var _phone_light: SpotLight3D
+var _phone_spill: OmniLight3D
+var _phone_screen: StandardMaterial3D
+var _phone_ik: PhoneArm
+var _phone_target: Node3D
+var _phone_pole: Node3D
+var _phone_w := 0.0 # 0..1, how far the phone is up
+var _phone_pulse := 0.0
+var _phone_t := 0.0
+const PHONE_GLOW := Color(0.72, 0.84, 1.0)
+
 
 func _ready() -> void:
 	collision_layer = 16
@@ -112,6 +128,7 @@ func _make_model(kind: String) -> void:
 	look_mod.target_node = look_mod.get_path_to(look_target)
 	uncanny = UncannyPose.new()
 	skeleton.add_child(uncanny)
+	_make_phone_ik()
 	if _anim_name != "":
 		var a := _anim_name
 		_anim_name = ""
@@ -232,6 +249,7 @@ func show_at(pos: Vector3, face_point = null, animation := "Idle") -> void:
 func hide_now() -> void:
 	visible = false
 	mode = Mode.ABSENT
+	phone_out(false, true)
 	if anim.speed_scale == 0.0:
 		anim.speed_scale = 1.0
 	velocity = Vector3.ZERO
@@ -385,6 +403,7 @@ func is_seen_by(cam: Camera3D, max_dist := 60.0) -> bool:
 func _physics_process(delta: float) -> void:
 	if not visible:
 		return
+	_update_phone(delta)
 	# Head look-at
 	var want := 1.0 if (look_at_player and is_instance_valid(player)) or look_point != null else 0.0
 	if look_point != null:
@@ -488,6 +507,8 @@ func _chase_moments_step(delta: float) -> void:
 
 
 func _animate(hs: float) -> void:
+	if hs > 0.4 and _phone_on:
+		phone_out(false)
 	if stunned > 0.0 or mode == Mode.WATCH:
 		return
 	if hs < 0.15:
@@ -518,3 +539,129 @@ func _footsteps(hs: float, delta: float) -> void:
 			Audio.step("run", global_position + Vector3(0, 0.1, 0), 4.0)
 		else:
 			Audio.step("heavy", global_position, -4.0 if hs < 2.0 else 2.0)
+
+
+# ---------------------------------------------------------------- his phone
+
+## Hold the phone up at his chest, its light on his face (or put it away). `now` skips the ease.
+func phone_out(on: bool, now := false) -> void:
+	_phone_on = on
+	if now:
+		_phone_w = 1.0 if on else 0.0
+	if on:
+		var ph := _her_phone()
+		if ph and not ph.message_received.is_connected(_on_her_message):
+			ph.message_received.connect(_on_her_message)
+
+
+func is_phone_out() -> bool:
+	return _phone_on
+
+
+func _her_phone() -> Phone:
+	var p := player if is_instance_valid(player) else get_tree().get_first_node_in_group("player") as Player
+	return p.phone if p else null
+
+
+## A text from him lands on her phone: his screen flares as he sends it.
+func _on_her_message(id: String) -> void:
+	var ph := _her_phone()
+	if _phone_on and ph and ph.is_his(id):
+		_phone_pulse = 1.0
+
+
+func _make_phone_ik() -> void:
+	if _phone_target == null:
+		# Where the hand holds it, in his own space (+Z is his front, -X his right): low at the
+		# chest, a forearm's length out. The pole keeps the elbow down at his side.
+		_phone_target = Node3D.new()
+		_phone_target.position = Vector3(-0.05, 1.4, 0.3)
+		add_child(_phone_target)
+		_phone_pole = Node3D.new()
+		_phone_pole.position = Vector3(-0.45, 0.7, -0.25)
+		add_child(_phone_pole)
+		_phone = Node3D.new()
+		_phone.top_level = true
+		add_child(_phone)
+		var body := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.071, 0.148, 0.008)
+		body.mesh = bm
+		var dark := StandardMaterial3D.new()
+		dark.albedo_color = Color(0.03, 0.03, 0.035)
+		dark.roughness = 0.35
+		body.material_override = dark
+		_phone.add_child(body)
+		var scr := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.064, 0.138)
+		scr.mesh = qm
+		scr.position = Vector3(0, 0, 0.0045)
+		_phone_screen = StandardMaterial3D.new()
+		_phone_screen.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_phone_screen.albedo_color = PHONE_GLOW
+		scr.material_override = _phone_screen
+		scr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_phone.add_child(scr)
+		for m in [body, scr]:
+			m.layers = 2
+		# A narrow cone from the screen to his eyes, so it comes up from below onto his chin,
+		# nose and brow and nowhere much else (not his coat).
+		_phone_light = SpotLight3D.new()
+		_phone_light.light_color = PHONE_GLOW
+		_phone_light.spot_range = 1.0
+		_phone_light.spot_angle = 30.0
+		_phone_light.spot_angle_attenuation = 1.6
+		_phone_light.spot_attenuation = 1.2
+		_phone_light.light_specular = 0.7
+		_phone_light.shadow_enabled = false
+		# Pointing out of the screen (the phone's +Z, toward his eyes): a light points down its -Z.
+		_phone_light.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, 0.01))
+		_phone.add_child(_phone_light)
+		# And a little spill onto the glove that holds it, so the phone reads as a phone.
+		_phone_spill = OmniLight3D.new()
+		_phone_spill.light_color = PHONE_GLOW
+		_phone_spill.omni_range = 0.22
+		_phone_spill.light_specular = 0.3
+		_phone_spill.position = Vector3(0, -0.02, 0.03)
+		_phone.add_child(_phone_spill)
+		_phone.visible = false
+	_phone_ik = PhoneArm.new()
+	_phone_ik.target = _phone_target
+	_phone_ik.pole = _phone_pole
+	skeleton.add_child(_phone_ik)
+	_phone_ik.influence = _phone_w
+
+
+func _update_phone(delta: float) -> void:
+	if _phone == null:
+		return
+	_phone_w = move_toward(_phone_w, 1.0 if _phone_on else 0.0, delta / 0.6)
+	var w := smoothstep(0.0, 1.0, _phone_w)
+	if is_instance_valid(_phone_ik):
+		_phone_ik.influence = w
+	if uncanny:
+		# The arm that holds it must not be pulled back down to hang.
+		uncanny.arm_damp = minf(uncanny.arm_damp, 0.75 * (1.0 - w))
+	_phone.visible = w > 0.02
+	if not _phone.visible:
+		return
+	# The phone rides the hand (PhoneArm puts the wrist on _phone_target; bone poses read here are
+	# from before the arm is lifted, so place it from the target): held at its lower end, screen
+	# turned up to his face.
+	var fwd := global_basis.z.normalized()
+	var head := skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("Head"))
+	var pos := _phone_target.global_position + fwd * 0.04 + Vector3(0, 0.06, 0)
+	var eye := head.origin + Vector3(0, 0.07, 0) + fwd * 0.08
+	var n := (eye - pos).normalized()
+	var up := (fwd + Vector3(0, 0.25, 0)).normalized()
+	up = (up - n * up.dot(n)).normalized()
+	_phone.global_transform = Transform3D(Basis(up.cross(n), up, n), pos)
+	# A screen being read: slight, slow changes in brightness, and a flare when he sends.
+	_phone_t += delta
+	_phone_pulse = move_toward(_phone_pulse, 0.0, delta / 0.5)
+	var flick := 0.9 + 0.06 * sin(_phone_t * 1.7) + 0.04 * sin(_phone_t * 5.3)
+	var e := w * (flick + 0.7 * _phone_pulse)
+	_phone_light.light_energy = 0.9 * e
+	_phone_spill.light_energy = 0.5 * e
+	_phone_screen.albedo_color = PHONE_GLOW * (0.35 + 0.65 * e)

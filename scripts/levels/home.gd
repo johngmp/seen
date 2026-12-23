@@ -2473,6 +2473,7 @@ func _ending_window() -> void:
 	_place_facing(ESCAPE_DOWN + Vector3(-1.2, 0.0, 3.2), win, 32.0)
 	stalker.show_at(Vector3(7.6, F, -0.7), Vector3(7.6, F, 3.0), "Idle")
 	stalker.set_hood(false)
+	stalker.phone_out(true, true)
 	stalker.look_at_player = true
 	Hud.fade_in(2.0)
 	Audio.play("rain_roof", -26.0)

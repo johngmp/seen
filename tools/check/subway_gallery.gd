@@ -39,7 +39,7 @@ func _ready():
 			level.stalker.hide_now(); level.train_p1.visible = true; level.train_p1.position.x = 0.0; level.train_p1.open_doors(1.0, false); level.player.place(Vector3(4.6, -7, -37.2), 15, -4),
 		"train_in": func(): level.player.place(Vector3(-0.5, -7, -42.5), -90, 0),
 		"ride_seat": func(): ride.call(); S.call(R + Vector3(-0.5, 0, 0), R + level.SEAT); level.player.eye_override = 1.2; level.player.place(R + level.SEAT, -90, -2),
-		"ride_close": func(): ride.call(); S.call(R + Vector3(-7.35, 0, 0), R + level.SEAT); level.player.place(R + level.SEAT, -90, 0),
+		"ride_close": func(): ride.call(); S.call(R + Vector3(-7.35, 0, 0), R + level.SEAT); level.stalker.phone_out(true, true); level.player.place(R + level.SEAT, -90, 0),
 		"ride_window": func(): ride.call(); level.stalker.hide_now(); level.player.place(R + level.SEAT, -10, 0),
 		"sleeper_far": func(): ride.call(); level.stalker.hide_now(); level.player.eye_override = 1.2; level.player.place(R + level.SEAT, 75, -4),
 		"sleeper_close": func(): ride.call(); level.stalker.hide_now(); level.player.eye_override = -1.0; level.player.place(R + Vector3(Train.car_x(2) - 5.4, 0, 0.1), 105, -22),

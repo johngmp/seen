@@ -490,6 +490,7 @@ func _place_him(row: int) -> void:
 	var p := RIDE + Vector3(ROWS[row], 0.0, 0.0)
 	stalker.show_at(p, RIDE + SEAT, "Idle")
 	stalker.set_hood(true)
+	stalker.phone_out(true, true)
 	stalker.footsteps = false
 	stalker.look_at_player = true
 

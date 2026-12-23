@@ -770,6 +770,7 @@ func _wave4() -> void:
 	var far := CAR12 + Vector3(21.0, 0, 0)
 	stalker.show_at(far, CAR12, "Idle")
 	stalker.player = player
+	stalker.phone_out(true, true) # the only light on his face is his phone
 	stalker.look_at_player = true
 	await car_doors(c12, true, 1.8)
 	Audio.stop_loop("muzak", 0.05)

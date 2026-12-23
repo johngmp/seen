@@ -36,6 +36,9 @@ func _ready():
 		"lot": func(): level.stalker.hide_now(); level.player.place(Vector3(162, 0, -37), -125, 0),
 		"halden": func(): level.player.place(Vector3(186.5, 0, -19.0), 180, 0),
 		"station": func(): S.call(Vector3(184.6, 0, 2.0), Vector3(178, -2, 2)); level.player.place(Vector3(178.5, -1.9, 2.0), -90, 8),
+		"across": func():
+			S.call(level.ACROSS, Vector3(level.ACROSS.x, 0, 0)); level.stalker.phone_out(true, true)
+			level.player.place(level.ACROSS + Vector3(-3.0, 0, -6.5), -155, 6),
 		"stalker_lamp": func():
 			S.call(Vector3(43.5, 0, 7.8), Vector3(40, 0, 2)); level.player.place(Vector3(40, 0, 2.0), -148, 4)
 			await get_tree().create_timer(0.5).timeout

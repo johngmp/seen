@@ -1,6 +1,6 @@
 extends Node3D
 ## Look check for the stalker: renders Evan alone at night, the way the player meets him.
-##   -- out=DIR tag=NAME [hood=0] [anim=Idle] [t=0.4] [shots=lamp,close,back,dark]
+##   -- out=DIR tag=NAME [hood=0] [anim=Idle] [t=0.4] [phone=1] [key=10] [shots=lamp,close,back,dark]
 var args := {}
 var st: Stalker
 
@@ -54,7 +54,7 @@ func _run() -> void:
 	wall.position = Vector3(0, 3, -3.0)
 	root.add_child(wall)
 	# A street lamp just in front of him and above, and one far behind him.
-	var key := _lamp(root, Vector3(0.9, 3.6, 2.2), 10.0)
+	var key := _lamp(root, Vector3(0.9, 3.6, 2.2), float(args.get("key", "10.0")))
 	key.look_at(Vector3(0, 1.5, 0))
 	var back := _lamp(root, Vector3(-0.5, 4.0, -2.2), 6.0, Color(0.75, 0.85, 1.0), 40.0)
 
@@ -72,6 +72,8 @@ func _run() -> void:
 	if args.has("t"):
 		st.anim.seek(float(args.t), true)
 		st.anim.pause()
+	if args.get("phone", "0") == "1":
+		st.phone_out(true, true)
 	var cam := Camera3D.new()
 	cam.fov = 70.0
 	root.add_child(cam)
@@ -80,6 +82,7 @@ func _run() -> void:
 	var shots := {
 		"lamp": [Vector3(0.3, 1.62, 4.0), Vector3(0, 1.2, 0), 70.0],
 		"close": [Vector3(0.15, 1.62, 1.3), Vector3(0, 1.55, 0), 55.0],
+		"mid": [Vector3(0.2, 1.62, 2.3), Vector3(0, 1.4, 0), 55.0],
 		"side": [Vector3(2.2, 1.6, 1.6), Vector3(0, 1.2, 0), 60.0],
 		"far": [Vector3(0.5, 1.62, 11.0), Vector3(0, 1.1, 0), 70.0],
 	}
@@ -91,8 +94,13 @@ func _run() -> void:
 		st.look_target.global_position = cam.global_position
 		st.look_mod.influence = 1.0
 		for i in 20:
+			st._update_phone(1.0 / 60.0)
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
+		if args.has("dbg"):
+			var sk := st.skeleton
+			print("DBG hand ", (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("RightHand"))).origin, " lower ", (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("RightLowerArm"))).origin, " upper ", (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("RightUpperArm"))).origin, " target ", st._phone_target.global_position, " infl ", st._phone_ik.influence, " active ", st._phone_ik.active)
+			print("DBG mods ", sk.get_children().map(func(c): return c.get_class()),)
 		get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [out, tag, s])
 		print("SHOT ", s)
 	get_tree().quit()
