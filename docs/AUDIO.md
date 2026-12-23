@@ -49,3 +49,14 @@ His footsteps in the next room sound like the next room.
 Recorded sounds live in `assets/audio/sfx/` and take precedence over synthesized ones of the same
 name in `assets/audio/synth/` (made by `tools/synth_sounds.py`). Credits for every recorded sound
 are in `assets/CREDITS.md`.
+
+### What is recorded and what is still synthesized
+
+- **Recorded (60):**
+  - every footstep set: carpet, hard floor, wet street, his heavy steps, his running steps, his bare feet, the fire escape
+  - her breathing (uneasy, panicked, the gasp) and his breathing, played lower so it reads as a man's
+  - room tone and ambience: city traffic, station hall, tunnel wind, office air conditioning, vending machines and fridges, rain on the roof, the shower drip
+  - objects: deadbolt, door chain, gate chain, knocking, dropped keys, camera shutter, phone buzz, a falling plank, the shop bell, the fuse box, the lamp dying, typing
+- **Still synthesized:** the score (drones, stingers, risers, the chase pulse), phone and UI tones, and machinery no CC0 recording was found for: train, escalator, turnstiles, printer, shutters, sirens, TV, cars and the bus.
+
+Recorded loudness: footsteps get a per-surface gain in `Audio.STEP_GAIN`. Loops were mastered to about -20 LUFS and their call sites adjusted. Long recordings used as short moments (tunnel gusts, a burst of typing, rain on the window) fade out with `Audio.cut()`.
