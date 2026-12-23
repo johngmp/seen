@@ -276,7 +276,7 @@ func _wire() -> void:
 		knock_planks()
 		player.shake(0.3))
 	stock_door.locked = true
-	stock_door.locked_message = "\"Staff only, love. Not yet.\""
+	stock_door.locked_message = "\"Staff only, hon. Not yet.\""
 
 
 func _clock(h: int, mi: int) -> void:
@@ -649,7 +649,7 @@ func _store_route() -> void:
 		if p.x > STORE_X0 + 0.3 and p.x < STORE_X1 - 0.3 and p.z < -0.6:
 			_in_store = true
 		elif p.x > WORKS_X - 4.0 and p.z < ROAD_N:
-			Hud.subtitle("The pavement's closed. The shop's still open...", 2.5, "Nora")
+			Hud.subtitle("The sidewalk's closed. The shop's still open...", 2.5, "Nora")
 			await wait(3.0)
 		await get_tree().physics_frame
 	_set_objectives(2)
@@ -669,9 +669,9 @@ func _store_route() -> void:
 	while player.global_position.distance_to(COUNTER) > 3.6 and not _sees_him():
 		await get_tree().process_frame
 	await wait(0.6)
-	Hud.subtitle("Your friend's been waiting out there for you, love.", 3.0, CLERK)
+	Hud.subtitle("Your friend's been waiting out there for you, hon.", 3.0, CLERK)
 	await wait(3.1)
-	Hud.subtitle("Grey coat? He's been around here a lot lately.", 3.2, CLERK)
+	Hud.subtitle("Gray coat? He's been around here a lot lately.", 3.2, CLERK)
 	stalker.look_at_player = true
 	stalker.look_point = null
 	# Let her look. Count the time she spends watching him.
@@ -698,7 +698,7 @@ func _store_route() -> void:
 		if p.z > 0.6 and p.x > STORE_X0 - 2.0 and p.x < STORE_X1 + 2.0:
 			if not warned:
 				warned = true
-				Hud.subtitle("Not that way, love! Back door!", 2.5, CLERK)
+				Hud.subtitle("Not that way, hon! Back door!", 2.5, CLERK)
 				stalker.walk_to(Vector3(clamp(p.x, ACROSS.x - 4.0, ACROSS.x + 4.0), 0, 10.0), 1.2, false)
 				Audio.set_intensity(0.7)
 			if p.z > 2.6 and not _front_approach:

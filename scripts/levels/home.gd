@@ -30,7 +30,7 @@ const DOORWAYS := {
 	"closet": Vector3(4.6, F + 0.05, -6.4),
 	"hall": Vector3(4.4, F + 0.05, -4.4),
 }
-const EVAN_LINES := ["Nora?", "I'm not angry.", "I took my shoes off. I didn't want to wake your neighbours.", "You left the kettle on for me.", "Come out. I just want to talk."]
+const EVAN_LINES := ["Nora?", "I'm not angry.", "I took my shoes off. I didn't want to wake your neighbors.", "You left the kettle on for me.", "Come out. I just want to talk."]
 const REVEAL_LINE := "I fixed your laptop, Nora. You never even said thank you."
 
 # ---------------------------------------------------------------- state the auto tool can read
@@ -579,7 +579,7 @@ func _neighbour_below() -> void:
 		Audio.step("hard", Vector3(-8.0 + (i % 2) * 2.0, 0.5 + i * 0.3, -11.5), -12.0)
 		await wait(0.55)
 	await wait(0.6)
-	whisper("Just a neighbour.", 2.0)
+	whisper("Just a neighbor.", 2.0)
 
 
 ## The same footsteps again, closer: coming up the stairs below her while she fights the lock.

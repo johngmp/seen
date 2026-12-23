@@ -925,7 +925,7 @@ func _lobby() -> void:
 	B.cbox(geo, Vector3(0.03, 0.82, 1.32), Vector3(-4.985, 1.55, -3.25), m.oak, 0.008, false)
 	B.box(geo, Vector3(0.012, 0.74, 1.24), Vector3(-4.966, 1.55, -3.25), m.cork, false)
 	var notes := [
-		[Vector3(0, 1.75, -3.6), Vector2(0.24, 0.3), "LIFT OUT OF ORDER\n\nEngineer booked for Monday. Please use the stairs.\n\n- Management", Hud.font_bold, 0.016],
+		[Vector3(0, 1.75, -3.6), Vector2(0.24, 0.3), "ELEVATOR OUT OF ORDER\n\nRepair scheduled for Monday. Please use the stairs.\n\n- Management", Hud.font_bold, 0.016],
 		[Vector3(0, 1.72, -3.12), Vector2(0.2, 0.16), "BINS OUT\nTHURSDAY\nNIGHT", Hud.font_bold, 0.022],
 		[Vector3(0, 1.38, -3.55), Vector2(0.21, 0.24), "FIRE DOORS MUST BE KEPT CLOSED AT ALL TIMES", Hud.font_bold, 0.018],
 		[Vector3(0, 1.4, -3.05), Vector2(0.2, 0.24), "Has anyone else heard someone on the stairs late at night?\n- 2C", Hud.font_hand, 0.026],

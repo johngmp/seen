@@ -824,7 +824,7 @@ func _floor_13() -> void:
 	em.emission = Color(0.95, 0.96, 1.0)
 	em.emission_energy_multiplier = 0.9
 	guard_screen.material_override = em
-	var et := B.text(gm, "From: facilities-noreply@hp-admin.it\nTo: Marcus Hale\nSubject: Tonight\n\nMarcus,\nyour shift tonight is cancelled.\nNo cover needed. Go home.\n— Facilities", Vector3(0, 0.37, -0.012), 0.0145, 180.0, Color(0.1, 0.1, 0.15), Hud.font_regular, 0.5)
+	var et := B.text(gm, "From: facilities-noreply@hp-admin.it\nTo: Marcus Hale\nSubject: Tonight\n\nMarcus,\nyour shift tonight is canceled.\nNo cover needed. Go home.\n— Facilities", Vector3(0, 0.37, -0.012), 0.0145, 180.0, Color(0.1, 0.1, 0.15), Hud.font_regular, 0.5)
 	et.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	EvidenceSpot.create(self, "shift_email", Vector3(10.0, y + 0.79 + 0.37, 6.44), 1.8)
 	# CCTV wall: 2 rows of 3 monitors on the wall behind the desk

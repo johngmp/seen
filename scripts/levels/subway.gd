@@ -948,7 +948,7 @@ func _get_out() -> void:
 	Audio.play("switch_01", -18.0)
 	await wait(1.6)
 	Audio.stinger(-4.0)
-	whisper("That's my flat.", 2.0)
+	whisper("That's my apartment.", 2.0)
 	await wait(2.2)
 	whisper("I left the light off.", 2.6)
 	await wait(3.0)

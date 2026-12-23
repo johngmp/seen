@@ -157,9 +157,9 @@ Story time runs faster than play time between chapters. The phone clock always s
 |---|---|
 | Prologue texts | 9:51–9:58 PM |
 | Chapter 1 start / printer photo / CCTV / leaves the lobby | 9:58 / 10:09 / 10:17 / 10:31 PM |
-| Chapter 2 start / store / Chase 1 | 10:32 / 10:44 / 10:51 PM |
-| Chapter 3 platform / train / Marlowe Park | 10:58 / 11:04 / 11:19 PM |
-| Chapter 4 lobby / door locked / closet / **lights out** | 11:24 / 11:27 / 11:41 / **11:42 PM** |
+| Chapter 2 start / store / Chase 1 | 10:38 / 10:44 / 10:53 PM |
+| Chapter 3 platform / train / Marlowe Park | 11:02 / 11:09 / 11:21 PM |
+| Chapter 4 lobby / home / wrong details / **lights out** | 11:31 / 11:34 / 11:40 / **11:42 PM** |
 | Police arrive (all endings) | 11:51 PM |
 
 ### Tension curve (target)

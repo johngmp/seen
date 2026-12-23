@@ -537,7 +537,7 @@ func _render_lost_cat() -> Texture2D:
 		cat.position = Vector2(110, 140)
 		cat.size = Vector2(80, 90)
 		root.add_child(cat)
-		var items := [["LOST CAT", 46, Hud.font_bold, 18.0], ["PEPPER", 30, Hud.font_bold, 250.0], ["Grey tabby, very shy.\nLast seen near Marlowe Park.\nPlease call — reward.", 17, Hud.font_regular, 300.0]]
+		var items := [["LOST CAT", 46, Hud.font_bold, 18.0], ["PEPPER", 30, Hud.font_bold, 250.0], ["Gray tabby, very shy.\nLast seen near Marlowe Park.\nPlease call — reward.", 17, Hud.font_regular, 300.0]]
 		for it in items:
 			var l := Label.new()
 			l.text = it[0]
