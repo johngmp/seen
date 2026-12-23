@@ -49,13 +49,16 @@ const _RAY_DIRS := [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vecto
 # Occlusion: world-placed sounds and how muffled each is now (0 open .. 1 behind a wall).
 var _placed: Array[AudioStreamPlayer3D] = []
 var _occl_t := 0.0
+## Collision layer of ceilings and other broad plates nobody stands on: seen only by audio rays.
+const AUDIO_LAYER := 512
 const OCCLUDED_HZ := 900.0
 const OCCLUDED_DB := -7.0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for bus in ["Music", "SFX", "Ambience", "Stinger", "Phone", "Voice"]:
+	# Body: her heartbeat and breath, inside her head. No room reverb and no muffle.
+	for bus in ["Music", "SFX", "Ambience", "Stinger", "Phone", "Voice", "Body"]:
 		if AudioServer.get_bus_index(bus) == -1:
 			AudioServer.add_bus()
 			var i := AudioServer.bus_count - 1
@@ -93,9 +96,16 @@ func _ready() -> void:
 		var elp := AudioEffectLowPassFilter.new()
 		elp.cutoff_hz = 20000
 		AudioServer.add_bus_effect(e, elp)
+	# The "inner" low-pass on the world's buses (holding her breath: the world goes far away while
+	# her heartbeat, on Body, stays close).
+	for bus in ["SFX", "Ambience", "Music"]:
+		var bi := AudioServer.get_bus_index(bus)
+		var inner := AudioEffectLowPassFilter.new()
+		inner.cutoff_hz = 20500.0
+		inner.resource_name = "inner"
+		AudioServer.add_bus_effect(bi, inner)
 	# Master: a gentle compressor so quiet tension and loud scares sit in one range on laptop
-	# speakers, the "inner" low-pass (holding her breath: the world goes far away and close at
-	# once), then a limiter so stingers, thunder and rain can't clip together.
+	# speakers, then a limiter so stingers, thunder and rain can't clip together.
 	if AudioServer.get_bus_effect_count(0) == 0:
 		var comp := AudioEffectCompressor.new()
 		comp.threshold = -14.0
@@ -104,9 +114,6 @@ func _ready() -> void:
 		comp.release_ms = 220.0
 		comp.gain = 1.5
 		AudioServer.add_bus_effect(0, comp)
-		var inner := AudioEffectLowPassFilter.new()
-		inner.cutoff_hz = 20500.0
-		AudioServer.add_bus_effect(0, inner)
 		var lim := AudioEffectHardLimiter.new()
 		lim.ceiling_db = -0.5
 		AudioServer.add_bus_effect(0, lim)
@@ -190,7 +197,6 @@ func play_at(name: String, pos: Vector3, volume_db := 0.0, pitch_var := 0.05, ma
 	p.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
 	p.bus = bus
 	p.attenuation_filter_cutoff_hz = 9000
-	p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP
 	parent.add_child(p)
 	p.global_position = pos
 	_track(p, volume_db, true)
@@ -219,11 +225,16 @@ func push_world_back(db := -9.0, back := 2.0) -> void:
 
 ## Holding her breath (or another moment inside her head): the world muffles and recedes.
 func set_inner(on: bool, time := 0.5) -> void:
-	var f := AudioServer.get_bus_effect(0, 1) as AudioEffectLowPassFilter
-	if f == null:
-		return
-	var tw := create_tween()
-	tw.tween_property(f, "cutoff_hz", 1600.0 if on else 20500.0, time).set_trans(Tween.TRANS_SINE)
+	for bus in ["SFX", "Ambience", "Music"]:
+		var bi := AudioServer.get_bus_index(bus)
+		for k in AudioServer.get_bus_effect_count(bi):
+			var f := AudioServer.get_bus_effect(bi, k)
+			if f is AudioEffectLowPassFilter and f.resource_name == "inner":
+				var tw := create_tween()
+				tw.tween_property(f, "cutoff_hz", 1400.0 if on else 20500.0, time).set_trans(Tween.TRANS_SINE)
+	var body := AudioServer.get_bus_index("Body")
+	var tb := create_tween()
+	tb.tween_method(func(v): AudioServer.set_bus_volume_db(body, v), AudioServer.get_bus_volume_db(body), 4.0 if on else 0.0, time)
 
 
 func step(surface: String, pos = null, volume_db := 0.0) -> void:
@@ -368,8 +379,8 @@ func _listener() -> Camera3D:
 	return vp.get_camera_3d() if vp else null
 
 
-func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, exclude: Array) -> Dictionary:
-	var q := PhysicsRayQueryParameters3D.create(from, to, 1, exclude)
+func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, exclude: Array, mask := 1) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(from, to, mask, exclude)
 	q.hit_back_faces = false
 	return space.intersect_ray(q)
 
@@ -403,12 +414,15 @@ func _update_space(delta: float) -> void:
 		return
 	var ex := _exclude()
 	var o := cam.global_position
-	var up := _ray(space, o, o + Vector3(0, 30, 0), ex)
+	var up := _ray(space, o, o + Vector3(0, 30, 0), ex, 1 | AUDIO_LAYER)
 	var dists: Array[float] = []
 	var soft := 0
 	var hits := 0
+	var up_miss := 0
 	for d in _RAY_DIRS:
-		var h := _ray(space, o, o + d * 40.0, ex)
+		var h := _ray(space, o, o + d * 40.0, ex, 1 | AUDIO_LAYER)
+		if h.is_empty() and d.y > 0.5:
+			up_miss += 1
 		if h:
 			dists.append(o.distance_to(h.position))
 			hits += 1
@@ -425,7 +439,9 @@ func _update_space(delta: float) -> void:
 		hi = maxf(hi, x)
 	mean /= dists.size()
 	var open := 1.0 - float(hits) / _RAY_DIRS.size()
-	if up.is_empty():
+	# No roof; or a roof with open air on several sides; or only a canopy overhead (the angled
+	# rays up see sky past its edges): outdoors.
+	if up.is_empty() or open >= 0.3 or up_miss >= 2:
 		# Open sky. Some slap back off the buildings on a street, almost none in the open.
 		var walls := clampf(1.0 - open, 0.0, 1.0)
 		_space_target = {"room": 0.3 + 0.2 * walls, "damp": 0.8, "wet": 0.03 + 0.05 * walls, "pre": 35.0}
@@ -434,6 +450,13 @@ func _update_space(delta: float) -> void:
 		space_name = "outdoors"
 		return
 	var size := clampf((mean - 1.5) / 16.0, 0.0, 1.0)
+	# Width across the narrowest pair of opposite rays: a corridor, a covered walkway or a
+	# train carriage is long but narrow, and sounds like a corridor, not a hall.
+	var width := 99.0
+	for i in range(0, 8, 2):
+		width = minf(width, dists[i] + dists[i + 1])
+	if width < 4.0:
+		size = minf(size, 0.42)
 	var softness := float(soft) / maxf(1.0, hits)
 	var wet := lerpf(0.06, 0.3, size) * (1.0 - 0.45 * softness)
 	# A narrow corridor or stairwell rings more than its size says.
@@ -447,7 +470,7 @@ func _update_space(delta: float) -> void:
 	}
 	var nm := "hall" if size > 0.6 else ("room" if size > 0.2 else "small room")
 	if nm != space_name and OS.has_environment("SEEN_AUDIO_DBG"):
-		print("AUDIO space %s mean %.1f soft %.2f room %.2f wet %.2f" % [nm, mean, softness, _space_target.room, _space_target.wet])
+		print("AUDIO space %s mean %.1f open %.2f soft %.2f room %.2f wet %.2f at %s" % [nm, mean, open, softness, _space_target.room, _space_target.wet, o.snapped(Vector3.ONE)])
 	space_name = nm
 
 

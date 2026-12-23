@@ -890,7 +890,7 @@ func _reach_station() -> void:
 	stalker.face(player.global_position)
 	await wait(1.5)
 	player.adrenaline = false
-	Audio.play("breathing_heavy", -6.0)
+	Audio.play("breathing_heavy", -6.0, 0.04, "Body")
 	await wait(2.5)
 	phone.receive("unknown", "Run faster next time.", null, 1.0)
 	await wait(4.0)

@@ -1362,8 +1362,8 @@ func _hunt() -> void:
 	door_4b.interact.enabled = true
 	phone.offer_reply("emergency", "Call 911")
 	_set_objectives()
-	Audio.loop("hb_slow", "heartbeat_slow", -60.0, 0.0, "SFX")
-	Audio.loop("hb_fast", "heartbeat_fast", -60.0, 0.0, "SFX")
+	Audio.loop("hb_slow", "heartbeat_slow", -60.0, 0.0, "Body")
+	Audio.loop("hb_fast", "heartbeat_fast", -60.0, 0.0, "Body")
 	Audio.loop("near_breath", "breathing_heavy", -60.0, 0.0, "SFX")
 	_music_db = AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music"))
 	stalker.footsteps = false # bare feet: _tick_bare_steps plays his steps from here on

@@ -630,7 +630,7 @@ func _wave3() -> void:
 	Game.set_clock(22, 17)
 	await _cctv_zoom()
 	whisper("He's at my desk. He's at my desk.", 3.0)
-	Audio.loop("heartbeat", "heartbeat_fast", -8.0, 1.0, "SFX")
+	Audio.loop("heartbeat", "heartbeat_fast", -8.0, 1.0, "Body")
 	# Nothing chases. The panic is the player's own.
 	jess_photo.rotation_degrees.x = -88.0
 	jess_photo.position.y -= 0.05

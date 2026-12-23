@@ -83,7 +83,6 @@ func drive(x0: float, x1: float, z: float, speed := 11.0, y := 0.0) -> void:
 		_sound = AudioStreamPlayer3D.new()
 		_sound.bus = "SFX"
 		_sound.max_distance = 80.0
-		_sound.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_PHYSICS_STEP
 		_sound.unit_size = 6.0
 		add_child(_sound)
 	_sound.stream = Audio._make_looping(Audio.stream("bus_loop" if kind == "bus" else "car_loop"))
@@ -91,6 +90,7 @@ func drive(x0: float, x1: float, z: float, speed := 11.0, y := 0.0) -> void:
 	var tw := create_tween()
 	tw.tween_property(self, "position:x", x1, t)
 	_sound.play()
+	_doppler_on()
 	await tw.finished
 	_sound.stop()
 	visible = false
@@ -108,11 +108,11 @@ func drive_path(points: Array, speed := 10.0, y := 0.0) -> void:
 		_sound = AudioStreamPlayer3D.new()
 		_sound.bus = "SFX"
 		_sound.max_distance = 80.0
-		_sound.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_PHYSICS_STEP
 		_sound.unit_size = 6.0
 		add_child(_sound)
 	_sound.stream = Audio._make_looping(Audio.stream("bus_loop" if kind == "bus" else "car_loop"))
 	_sound.play()
+	_doppler_on()
 	for i in range(1, points.size()):
 		var a: Vector3 = position
 		var b := Vector3(points[i].x, y, points[i].z)
@@ -127,3 +127,13 @@ func drive_path(points: Array, speed := 10.0, y := 0.0) -> void:
 	_sound.stop()
 	visible = false
 	driving = false
+
+
+## The engine note bends as the car passes. Switched on a couple of frames after the car is
+## placed at its start, so the jump there doesn't count as speed.
+func _doppler_on() -> void:
+	_sound.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_instance_valid(_sound):
+		_sound.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP

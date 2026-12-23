@@ -88,7 +88,6 @@ func _ready() -> void:
 	head.position.y = STAND_EYE
 	add_child(head)
 	cam = Camera3D.new()
-	cam.doppler_tracking = Camera3D.DOPPLER_TRACKING_PHYSICS_STEP # passing cars and the bus
 	cam.near = 0.03
 	cam.far = 400.0
 	cam.fov = Game.settings.fov
@@ -338,7 +337,7 @@ func stumble() -> void:
 	_stumble = 0.5
 	_dip = 0.6
 	pitch = clamp(pitch - deg_to_rad(6.0), deg_to_rad(-85), deg_to_rad(85))
-	Audio.play("gasp", -4.0, 0.06)
+	Audio.play("gasp", -4.0, 0.06, "Body")
 	Audio.step(_floor_surface(), null, 0.0)
 	shake(0.25)
 
@@ -406,7 +405,7 @@ func _breath_fear(delta: float) -> void:
 		var p = _fear_breath[i]
 		if vols[i] > -79.0:
 			if p == null or not is_instance_valid(p):
-				p = Audio.loop("fear_breath_%d" % i, names[i], -60.0, 0.0, "SFX")
+				p = Audio.loop("fear_breath_%d" % i, names[i], -60.0, 0.0, "Body")
 				_fear_breath[i] = p
 			if p:
 				p.volume_db = move_toward(p.volume_db, vols[i], delta * 12.0)
@@ -423,7 +422,7 @@ func _breath_and_hurt(delta: float) -> void:
 	if heavy != _breathing_heavy:
 		_breathing_heavy = heavy
 		if heavy:
-			Audio.loop("player_breath", "breathing_heavy", -10.0, 0.6, "SFX")
+			Audio.loop("player_breath", "breathing_heavy", -10.0, 0.6, "Body")
 		else:
 			Audio.stop_loop("player_breath", 2.5)
 	if hurt_time > 0.0:
@@ -444,7 +443,7 @@ func _breath_and_hurt(delta: float) -> void:
 			holding_breath = false
 			Audio.unduck_all(0.5)
 			Audio.set_inner(false, 0.2)
-			Audio.play("breathing_heavy", 0.0)
+			Audio.play("breathing_heavy", 0.0, 0.04, "Body")
 			noise.emit(global_position, 8.0)
 	else:
 		if holding_breath:
@@ -473,7 +472,7 @@ func look_toward(point: Vector3, time := 0.8) -> void:
 
 func set_hurt(seconds := 15.0) -> void:
 	hurt_time = seconds
-	Audio.loop("heartbeat", "heartbeat_fast", -6.0, 0.3, "SFX")
+	Audio.loop("heartbeat", "heartbeat_fast", -6.0, 0.3, "Body")
 
 
 ## First catch in an encounter (§11): alternate two keys (or hold) to break free.
