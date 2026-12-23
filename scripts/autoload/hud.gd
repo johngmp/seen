@@ -25,7 +25,14 @@ var crosshair: Control
 var prompt_label: Label
 var prompt_progress := 0.0
 var prompt_ring: Control
-var subtitle_label: Label
+var sub_layer: CanvasLayer
+var subtitle_box: PanelContainer
+var subtitle_rt: RichTextLabel
+var caption_rt: RichTextLabel
+var _caption_timer := 0.0
+var _sub_t := 0.0
+var _sub_fade: Tween
+var font_italic: FontVariation
 var notif_panel: PanelContainer
 var notif_title: Label
 var notif_body: Label
@@ -58,6 +65,8 @@ func _ready() -> void:
 	font_bold = _font(INTER, 650)
 	font_light = _font(INTER, 250)
 	font_hand = _font(CAVEAT, 500)
+	font_italic = _font(INTER, 400)
+	font_italic.variation_transform = Transform2D(Vector2(1, 0.2), Vector2(0, 1), Vector2.ZERO) # slanted: her own voice
 	_build()
 
 
@@ -79,6 +88,17 @@ func _process(delta: float) -> void:
 	if prompt_ring:
 		prompt_ring.queue_redraw()
 	# Subtitles
+	if sub_layer:
+		sub_layer.visible = not get_tree().paused # don't sit over the pause menu
+		if get_tree().paused:
+			return
+	_sub_t += delta
+	SubtitleFX.t = _sub_t if bool(Game.settings.get("subtitle_anim", true)) else 99.0
+	if _caption_timer > 0.0:
+		_caption_timer -= delta
+		if _caption_timer <= 0.0:
+			var tc := create_tween()
+			tc.tween_property(caption_rt, "modulate:a", 0.0, 0.5)
 	if _subtitle_timer > 0.0:
 		_subtitle_timer -= delta
 		if _subtitle_timer <= 0.0:
@@ -159,16 +179,38 @@ func _build() -> void:
 	prompt_label.add_theme_constant_override("shadow_offset_y", 2)
 	root.add_child(prompt_label)
 
-	subtitle_label = _label("", 30, font_regular)
-	subtitle_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	subtitle_label.position = Vector2(-700, -170)
-	subtitle_label.size = Vector2(1400, 100)
-	subtitle_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
-	subtitle_label.add_theme_constant_override("shadow_offset_y", 2)
-	subtitle_label.add_theme_constant_override("shadow_outline_size", 6)
-	root.add_child(subtitle_label)
+	# Subtitles: animated text, no voices. A bottom-centred box that grows with the line, and a
+	# separate line above it for sound captions so [footsteps] never hold up what is said.
+	# Above the black fade (lines heard in darkness still read), below title cards.
+	sub_layer = CanvasLayer.new()
+	sub_layer.layer = 105
+	add_child(sub_layer)
+	var sub_root := Control.new()
+	sub_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sub_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sub_layer.add_child(sub_root)
+	var sub_anchor := Control.new()
+	sub_anchor.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	sub_anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sub_root.add_child(sub_anchor)
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_END
+	col.add_theme_constant_override("separation", 10)
+	col.position = Vector2(-760, -330)
+	col.size = Vector2(1520, 210)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sub_anchor.add_child(col)
+	caption_rt = _subtitle_rt()
+	caption_rt.modulate.a = 0.0
+	col.add_child(caption_rt)
+	subtitle_box = PanelContainer.new()
+	subtitle_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	subtitle_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	subtitle_box.modulate.a = 0.0
+	col.add_child(subtitle_box)
+	subtitle_rt = _subtitle_rt()
+	subtitle_box.add_child(subtitle_rt)
+	_style_subtitles()
 
 	# Phone notification banner (top right), styled like a lock-screen notification.
 	notif_panel = PanelContainer.new()
@@ -331,31 +373,158 @@ func set_prompt(text: String, progress := 0.0, highlight := false) -> void:
 
 func subtitle(text: String, duration := 3.0, speaker := "") -> void:
 	subtitled.emit(text)
-	if not Game.settings.subtitles and not text.begins_with("["):
-		return
 	if not Game.settings.subtitles:
 		return
-	var line := text if speaker == "" else "%s: %s" % [speaker, text]
-	_subtitle_queue.append([line, duration])
+	if text.begins_with("[") and text.ends_with("]") and speaker == "":
+		_show_caption(text.substr(1, text.length() - 2), duration)
+		return
+	var line := _format_line(text, speaker)
+	_subtitle_queue.append([line[0], maxf(duration, line[1])])
 	if _subtitle_timer <= 0.0:
 		_next_subtitle()
 
 
 func caption(text: String, duration := 2.5) -> void:
-	# Sound captions like "[footsteps stop]".
+	# Sound captions like "[footsteps stop]": their own line, above what is said.
 	subtitle("[" + text + "]", duration)
 
 
+## Drop everything queued and clear the screen (a cut, a death, a chapter end).
+func clear_subtitles() -> void:
+	_subtitle_queue.clear()
+	_subtitle_timer = 0.0
+	subtitle_box.modulate.a = 0.0
+	caption_rt.modulate.a = 0.0
+	_caption_timer = 0.0
+
+
+const SPEAKER_COLORS := {
+	"Evan": Color(0.72, 0.82, 1.0), "???": Color(0.72, 0.82, 1.0),
+	"Clerk": Color(1.0, 0.78, 0.5), "Dispatcher": Color(0.62, 0.9, 0.78),
+	"Officer": Color(0.62, 0.86, 1.0), "Mr. Lindqvist": Color(0.92, 0.84, 0.7),
+}
+
+
+## Turn a line into BBCode with its delivery, and say how long it needs on screen.
+func _format_line(text: String, speaker: String) -> Array:
+	var size := _sub_size()
+	var t := text
+	var hushed := false
+	if t.begins_with("(whispering) "):
+		t = t.substr(13)
+		hushed = true
+	var shout := t.ends_with("!") or t.ends_with("!\"")
+	var trailing := t.ends_with("...") or t.ends_with("—") or t.begins_with("...")
+	var speed := 46.0
+	var order := 0
+	var jit := 0.0
+	var jolt := 0.0
+	var color := Color(1, 1, 1)
+	var head := ""
+	var font_tag := ""
+	if speaker == "Nora" or speaker == "":
+		# Her own voice: no name, slanted, warm. Muttered lines are quieter and type slower.
+		color = Color(1.0, 0.95, 0.88)
+		font_tag = "i"
+		if hushed or trailing:
+			speed = 30.0
+			color.a = 0.82
+		if shout:
+			speed = 75.0
+			jolt = 2.6
+		if t.contains("No—") or t.begins_with("No.") or t.ends_with("Go!"):
+			jit = 0.35 # her voice shaking
+	else:
+		var sc: Color = SPEAKER_COLORS.get(speaker, Color(0.85, 0.85, 0.85))
+		head = "[font_size=%d][color=#%s][b]%s[/b][/color][/font_size]\n" % [int(size * 0.72), sc.to_html(false), speaker.to_upper()]
+		if shout:
+			speed = 75.0
+			jolt = 2.0
+		if speaker == "Evan" or speaker == "???":
+			# Him: pale, slow, the letters surfacing out of order with a faint tremor.
+			color = Color(0.86, 0.9, 1.0)
+			speed = 24.0
+			order = 1
+			jit = 0.45
+	var body := t.replace("[", "[lb]")
+	if font_tag != "":
+		body = "[%s]%s[/%s]" % [font_tag, body, font_tag]
+	if hushed:
+		body = "[font_size=%d]%s[/font_size]" % [int(size * 0.85), body]
+	var bb := "[center]%s[color=#%s][reveal speed=%.0f order=%d drift=7 jit=%.2f jolt=%.1f]%s[/reveal][/color][/center]" % [
+		head, color.to_html(true), speed, order, jit, jolt, body]
+	var need := float(t.length()) / speed + 1.0 + t.length() * 0.012
+	return [bb, need]
+
+
 func _next_subtitle() -> void:
+	if _sub_fade:
+		_sub_fade.kill()
 	if _subtitle_queue.is_empty():
-		var tw := create_tween()
-		tw.tween_property(subtitle_label, "modulate:a", 0.0, 0.3)
+		_sub_fade = create_tween()
+		_sub_fade.tween_property(subtitle_box, "modulate:a", 0.0, 0.45)
 		_subtitle_timer = 0.0
 		return
 	var item = _subtitle_queue.pop_front()
-	subtitle_label.text = item[0]
-	subtitle_label.modulate.a = 1.0
+	subtitle_rt.text = item[0]
+	_style_subtitles()
+	_sub_t = 0.0
+	subtitle_box.modulate.a = 1.0
 	_subtitle_timer = item[1]
+
+
+func _show_caption(text: String, duration: float) -> void:
+	var size := _sub_size()
+	caption_rt.add_theme_font_size_override("italics_font_size", int(size * 0.78))
+	caption_rt.add_theme_font_size_override("normal_font_size", int(size * 0.78))
+	caption_rt.text = "[center][color=#c9cdd4b8][i][lb] %s [rb][/i][/color][/center]" % text.replace("[", "")
+	var tw := create_tween()
+	tw.tween_property(caption_rt, "modulate:a", 1.0, 0.35)
+	_caption_timer = maxf(duration, 1.5)
+
+
+func _sub_size() -> int:
+	return int(round(30.0 * float(Game.settings.get("subtitle_scale", 1.0))))
+
+
+func _subtitle_rt() -> RichTextLabel:
+	var r := RichTextLabel.new()
+	r.bbcode_enabled = true
+	r.fit_content = true
+	r.scroll_active = false
+	r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	r.custom_minimum_size = Vector2(0, 0)
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.install_effect(SubtitleFX.new())
+	r.add_theme_font_override("normal_font", font_regular)
+	r.add_theme_font_override("italics_font", font_italic)
+	r.add_theme_font_override("bold_font", font_bold)
+	r.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
+	r.add_theme_constant_override("shadow_offset_y", 2)
+	r.add_theme_constant_override("shadow_outline_size", 7)
+	r.add_theme_constant_override("line_separation", 4)
+	return r
+
+
+## Size and backing follow the settings (Subtitle size, Subtitle background).
+func _style_subtitles() -> void:
+	var size := _sub_size()
+	for k in ["normal_font_size", "italics_font_size", "bold_font_size"]:
+		subtitle_rt.add_theme_font_size_override(k, size)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0, 0, 0, 0.55 if bool(Game.settings.get("subtitle_bg", false)) else 0.0)
+	bg.set_corner_radius_all(6)
+	bg.content_margin_left = 22
+	bg.content_margin_right = 22
+	bg.content_margin_top = 8
+	bg.content_margin_bottom = 10
+	subtitle_box.add_theme_stylebox_override("panel", bg)
+	# The box hugs the line instead of spanning the screen.
+	var w := 0.0
+	for part in subtitle_rt.get_parsed_text().split("\n"):
+		w = maxf(w, font_regular.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+	subtitle_rt.custom_minimum_size.x = clampf(w * 1.06 + 12.0, 120.0, 1400.0)
 
 
 func notify(title: String, body: String) -> void:

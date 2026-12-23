@@ -36,6 +36,9 @@ func _build() -> void:
 	_slider(list, "Jump-scare stingers", "stinger_volume", 0.0, 1.0, 0.05)
 	_section(list, "Accessibility")
 	_toggle(list, "Subtitles and sound captions", "subtitles")
+	_option(list, "Subtitle size", "subtitle_scale", ["Small", "Medium", "Large", "Largest"], [0.8, 1.0, 1.25, 1.55])
+	_toggle(list, "Dark box behind subtitles", "subtitle_bg")
+	_toggle(list, "Animated subtitles (letters type in)", "subtitle_anim")
 	_toggle(list, "Photosensitivity mode (less flicker)", "photosensitive")
 	_toggle(list, "Chase assist after repeated catches", "chase_assist")
 	_toggle(list, "Evidence photo prompts", "evidence_prompts")
@@ -100,7 +103,13 @@ func _option(list: Control, text: String, key: String, names: Array, values: Arr
 	for n in names:
 		o.add_item(n)
 	var cur = Game.settings.get(key, 0)
-	o.selected = maxi(0, values.find(int(cur))) if values.size() > 0 else int(cur)
+	var sel := int(cur)
+	if values.size() > 0:
+		sel = 0
+		for i in values.size():
+			if is_equal_approx(float(values[i]), float(cur)):
+				sel = i
+	o.selected = sel
 	o.add_theme_font_size_override("font_size", 22)
 	o.item_selected.connect(func(i): Game.set_setting(key, values[i] if values.size() > 0 else i))
 	list.add_child(_row(text, o))

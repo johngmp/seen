@@ -43,6 +43,7 @@ func _ready() -> void:
 	_on_settings()
 	stalker.caught_player.connect(func(): Playtest.caught(player.global_position))
 	Playtest.chapter_loaded.call_deferred()
+	Hud.clear_subtitles() # nothing said before a restart carries over
 	_start.call_deferred()
 
 
