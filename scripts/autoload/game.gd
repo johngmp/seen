@@ -30,6 +30,7 @@ var settings := {
 	"subtitle_scale": 1.0,
 	"subtitle_bg": false,
 	"subtitle_anim": true,
+	"chapters_reached": [],
 	"photosensitive": false,
 	"master_volume": 1.0,
 	"music_volume": 0.8,
@@ -358,3 +359,40 @@ func _mouse(action: String, button: int) -> void:
 	var e := InputEventMouseButton.new()
 	e.button_index = button
 	InputMap.action_add_event(action, e)
+
+
+# ---------------------------------------------------------------- chapter select
+
+## Chapters in order: id, first checkpoint, number, title (as on the title cards).
+const CHAPTERS := [
+	["office", "prologue", "Chapter 1", "Overtime"],
+	["street", "c2_start", "Chapter 2", "The Walk"],
+	["subway", "c3_start", "Chapter 3", "Last Train"],
+	["home", "c4_start", "Chapter 4", "Home"],
+]
+
+
+## Remember (in settings, across new games) that the player has reached this chapter.
+func mark_chapter_reached(ch: String) -> void:
+	var reached: Array = settings.get("chapters_reached", [])
+	if not reached.has(ch):
+		reached.append(ch)
+		set_setting("chapters_reached", reached)
+
+
+func chapter_reached(ch: String) -> bool:
+	return ch == "office" or (settings.get("chapters_reached", []) as Array).has(ch)
+
+
+## Start a chapter from its beginning. Evidence starts empty, as on a fresh run.
+func start_chapter(ch: String) -> void:
+	for c in CHAPTERS:
+		if c[0] == ch:
+			new_game()
+			chapter = ch
+			checkpoint = c[1]
+			flags["from_chapter_select"] = true
+			save_game()
+			Playtest.event("chapter select: " + ch)
+			go_to(chapter_scene(ch))
+			return

@@ -113,6 +113,10 @@ func _build_ui() -> void:
 	var newg := UIStyle.button("New game")
 	newg.pressed.connect(_new_game)
 	_main.add_child(newg)
+	if Game.chapter_reached("street"):
+		var chs := UIStyle.button("Chapters")
+		chs.pressed.connect(func(): _show_page(_make_chapters()))
+		_main.add_child(chs)
 	var sett := UIStyle.button("Settings")
 	sett.pressed.connect(func(): _show_page(_settings))
 	_main.add_child(sett)
@@ -181,6 +185,37 @@ func _page(title: String, body: String) -> Control:
 	return v
 
 
+## Replay any chapter already reached (remembered across new games).
+func _make_chapters() -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	v.add_child(UIStyle.label("Chapters", 40, "light", 1.0))
+	var first: Button = null
+	for c in Game.CHAPTERS:
+		var open := Game.chapter_reached(c[0])
+		var b := UIStyle.button("%s   ·   %s" % [c[2], c[3]] if open else "%s   ·   ———" % c[2], 28)
+		b.disabled = not open
+		if not open:
+			b.modulate.a = 0.35
+		var ch: String = c[0]
+		b.pressed.connect(func(): _start_chapter(ch))
+		v.add_child(b)
+		if open and first == null:
+			first = b
+	var note := UIStyle.label("Starting a chapter replaces your current save. Evidence starts empty.", 18, "regular", 0.5)
+	v.add_child(note)
+	var back := UIStyle.button("Back", 26)
+	back.pressed.connect(func(): _show_page(null))
+	v.add_child(back)
+	(first if first else back).grab_focus.call_deferred()
+	return v
+
+
+func _start_chapter(ch: String) -> void:
+	Audio.stop_all_loops(1.0)
+	Game.start_chapter(ch)
+
+
 func _make_support() -> Control:
 	return _page("Support", """SEEN is fiction, but stalking is not. If someone is following, watching or contacting you when you don't want them to, [b]you are not overreacting[/b], and it is not your fault.
 
@@ -195,11 +230,12 @@ func _make_support() -> Control:
 
 
 func _make_credits() -> Control:
-	return _page("Credits", """[b]SEEN[/b] · a short psychological horror game made with Godot Engine (MIT licence).
+	return _page("Credits", """[b]SEEN[/b] · a short psychological horror game made with Godot Engine (MIT license).
 
-[b]3D models, textures and lighting[/b] · Poly Haven (CC0)
-[b]Characters and animation[/b] · Universal Animation Library by Quaternius (CC0)
-[b]Sound effects[/b] · OpenGameArt contributors (CC0); other sounds synthesized for this game
+[b]3D models, textures and skies[/b] · Poly Haven and ambientCG (CC0)
+[b]People[/b] · made with MakeHuman and its CC0 assets
+[b]Animation[/b] · Universal Animation Library by Quaternius (CC0)
+[b]Sound effects[/b] · OpenGameArt contributors, including OwlishMedia, rubberduck, Kenney, IgnasD, qubodup and LEGIT Audio (CC0); other sounds synthesized for this game
 [b]Fonts[/b] · Inter by Rasmus Andersson, Caveat by Impallari Type (SIL Open Font License)
 
 The full list of assets and their sources is in assets/CREDITS.md.""")
