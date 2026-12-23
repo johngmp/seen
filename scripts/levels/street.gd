@@ -693,9 +693,11 @@ func _store_route() -> void:
 	_set_objectives(3)
 	# Leave by the back. If she goes out the front instead, he starts across the road.
 	var warned := false
+	var returning := false
 	while player.global_position.z > -12.4:
 		var p := player.global_position
 		if p.z > 0.6 and p.x > STORE_X0 - 2.0 and p.x < STORE_X1 + 2.0:
+			returning = false
 			if not warned:
 				warned = true
 				Hud.subtitle("Not that way, love! Back door!", 2.5, CLERK)
@@ -704,10 +706,20 @@ func _store_route() -> void:
 			if p.z > 2.6 and not _front_approach:
 				_front_approach = true
 				stalker.approach(player, 2.4)
+		elif warned and p.z < -0.6:
+			# She went back inside. He won't come into a lit shop with a witness: he goes back to
+			# his lamp across the road and watches from there.
+			warned = false
+			_front_approach = false
+			returning = true
+			stalker.look_at_player = true
+			stalker.walk_to(ACROSS, 1.2, false) # straight back the way he came (the far side isn't on the nav mesh)
+			Audio.set_intensity(0.0)
+		elif returning and stalker.mode == Stalker.Mode.IDLE:
+			returning = false
+			stalker.face(Vector3(ACROSS.x, 0, 0))
 		await get_tree().physics_frame
-	if _front_approach:
-		# She went back inside: he returns to his lamp.
-		_front_approach = false
+	_front_approach = false
 	stalker.hide_now()
 	director.safe_room = false
 	_cars_on = false
