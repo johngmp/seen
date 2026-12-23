@@ -48,6 +48,27 @@ func _build() -> void:
 	q.add_theme_font_size_override("font_size", 22)
 	q.item_selected.connect(func(i): Game.set_setting("quality", i))
 	list.add_child(_row("Quality preset (High adds real-time global illumination)", q))
+	_slider(list, "Render resolution (lower runs faster; upscaled with FSR)", "render_scale", 0.5, 1.0, 0.05)
+	_option(list, "Display", "window_mode", ["Fullscreen", "Borderless window", "Windowed"])
+	_toggle(list, "VSync", "vsync")
+	_option(list, "Frame-rate cap", "fps_cap", ["None", "30", "60", "120"], [0, 30, 60, 120])
+	_toggle(list, "Show frame rate", "show_fps")
+	_section(list, "Help and playtesting")
+	var reset := UIStyle.button("Show control hints again", 22)
+	reset.pressed.connect(func():
+		Game.set_setting("hints_seen", [])
+		reset.text = "Control hints will show again")
+	list.add_child(_row("First-time control hints", reset))
+	_toggle(list, "Record a playtest log", "playtest_log")
+	var open := UIStyle.button("Open log folder", 22)
+	open.pressed.connect(func():
+		DirAccess.make_dir_recursive_absolute(Playtest.DIR)
+		OS.shell_open(Playtest.folder()))
+	list.add_child(_row("Playtest logs (one file per session)", open))
+	var where := UIStyle.label(Playtest.folder().replace(OS.get_environment("HOME"), "~"), 17, "regular", 0.5)
+	where.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	where.custom_minimum_size.x = 780
+	list.add_child(where)
 
 	var back := UIStyle.button("Back", 30)
 	back.pressed.connect(func(): closed.emit())
@@ -72,6 +93,17 @@ func _row(text: String, control: Control) -> HBoxContainer:
 	control.custom_minimum_size.x = max(control.custom_minimum_size.x, 240)
 	h.add_child(control)
 	return h
+
+
+func _option(list: Control, text: String, key: String, names: Array, values: Array = []) -> void:
+	var o := OptionButton.new()
+	for n in names:
+		o.add_item(n)
+	var cur = Game.settings.get(key, 0)
+	o.selected = maxi(0, values.find(int(cur))) if values.size() > 0 else int(cur)
+	o.add_theme_font_size_override("font_size", 22)
+	o.item_selected.connect(func(i): Game.set_setting(key, values[i] if values.size() > 0 else i))
+	list.add_child(_row(text, o))
 
 
 func _toggle(list: Control, text: String, key: String) -> void:

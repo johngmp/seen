@@ -37,3 +37,4 @@ textures/default_filters/anisotropic_filtering_level=3
 Game="*res://scripts/autoload/game.gd"
 Audio="*res://scripts/autoload/audio.gd"
 Hud="*res://scripts/autoload/hud.gd"
+Playtest="*res://scripts/autoload/playtest.gd"

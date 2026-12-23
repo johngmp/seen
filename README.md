@@ -52,3 +52,11 @@ The full story and design are in [DESIGN.md](DESIGN.md). Asset sources and licen
 - `scripts/world/`: interactables, doors, light zones, evidence spots, reflective shop windows (`mirror.gd`), traffic (`vehicle.gd`)
 - `shaders/`: post-processing, rain on glass, CCTV, city windows, ceiling tiles
 - `tools/`: asset download and import scripts, plus headless checks (`tools/check/`). These are not part of the exported game.
+
+## Playtest logs
+
+Each play session writes a plain-text log: the machine, a table per chapter (time played,
+times caught, restarts, average and worst frame rate, hitches) and a timed list of events
+(checkpoints, catches, evidence, the ending). Settings → Help and playtesting has the folder
+button and an off switch. On a Mac the files are in
+`~/Library/Application Support/Godot/app_userdata/SEEN/playtest/`.

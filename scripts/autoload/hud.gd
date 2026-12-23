@@ -48,6 +48,7 @@ var fear := 0.0
 ## The director's menace gauge, 0–1 (1 in a chase). Drives her breath and her shaking hands.
 var menace := 0.0
 var post_enabled := true
+var fps_label: Label
 var pause_menu: Control
 
 
@@ -68,6 +69,10 @@ func _font(base: Font, weight: int) -> FontVariation:
 
 
 func _process(delta: float) -> void:
+	if fps_label:
+		fps_label.visible = bool(Game.settings.get("show_fps", false))
+		if fps_label.visible:
+			fps_label.text = "%d fps" % Engine.get_frames_per_second()
 	if post_mat:
 		post_mat.set_shader_parameter("hurt", hurt)
 		post_mat.set_shader_parameter("fear", fear)
@@ -291,6 +296,16 @@ func _build() -> void:
 	pause_menu = preload("res://scripts/ui/pause_menu.gd").new()
 	pause_menu.visible = false
 	pm_layer.add_child(pause_menu)
+	fps_label = _label("", 16, font_regular, Color(1, 1, 1, 0.6))
+	fps_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	fps_label.position = Vector2(-120, 12)
+	fps_label.size = Vector2(108, 24)
+	fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	fps_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fps_layer := CanvasLayer.new()
+	fps_layer.layer = 60
+	add_child(fps_layer)
+	fps_layer.add_child(fps_label)
 	set_gameplay_hud(false)
 
 
@@ -403,6 +418,19 @@ func hint(text: String, duration := 6.0) -> void:
 	tw.tween_property(hint_label, "modulate:a", 1.0, 0.4)
 	tw.tween_interval(duration)
 	tw.tween_property(hint_label, "modulate:a", 0.0, 0.8)
+
+
+## A first-time control hint: shown once ever (Settings can reset them). `pad` is the same hint
+## for a controller, used when the last input came from one. Returns whether it was shown.
+func hint_once(key: String, keys: String, pad := "", duration := 5.0) -> bool:
+	var seen: Array = Game.settings.get("hints_seen", [])
+	if seen.has(key):
+		return false
+	seen = seen.duplicate()
+	seen.append(key)
+	Game.set_setting("hints_seen", seen)
+	hint(pad if Game.using_pad and pad != "" else keys, duration)
+	return true
 
 
 func show_saving() -> void:

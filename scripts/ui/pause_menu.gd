@@ -28,9 +28,13 @@ func _ready() -> void:
 	var settings := UIStyle.button("Settings")
 	settings.pressed.connect(_open_settings)
 	_main.add_child(settings)
+	var controls := UIStyle.button("Controls")
+	controls.pressed.connect(_open_controls)
+	_main.add_child(controls)
 	var restart := UIStyle.button("Restart from checkpoint")
 	restart.pressed.connect(func():
 		Hud.toggle_pause()
+		Playtest.restarted("pause menu")
 		Game.go_to(Game.chapter_scene(Game.chapter), 0.6))
 	_main.add_child(restart)
 	var quit := UIStyle.button("Quit to main menu")
@@ -63,6 +67,35 @@ func opened() -> void:
 	_main.get_child(1).grab_focus()
 
 
+func _open_controls() -> void:
+	_main.get_parent().visible = false
+	var v := VBoxContainer.new()
+	v.name = "Controls"
+	v.add_theme_constant_override("separation", 16)
+	v.add_child(UIStyle.label("Controls", 44, "light", 1.0))
+	var rt := RichTextLabel.new()
+	rt.bbcode_enabled = true
+	rt.fit_content = true
+	rt.custom_minimum_size = Vector2(900, 0)
+	rt.add_theme_font_override("normal_font", Hud.font_regular)
+	rt.add_theme_font_override("bold_font", Hud.font_bold)
+	rt.add_theme_font_size_override("normal_font_size", 20)
+	rt.add_theme_font_size_override("bold_font_size", 20)
+	rt.add_theme_color_override("default_color", Color(1, 1, 1, 0.82))
+	rt.add_theme_constant_override("table_h_separation", 22)
+	rt.add_theme_constant_override("table_v_separation", 4)
+	rt.text = HelpText.CONTROLS
+	v.add_child(rt)
+	var back := UIStyle.button("Back", 26)
+	back.pressed.connect(func():
+		v.queue_free()
+		_main.get_parent().visible = true
+		_main.get_child(1).grab_focus())
+	v.add_child(back)
+	_main.get_parent().get_parent().add_child(v)
+	back.grab_focus.call_deferred()
+
+
 func _open_settings() -> void:
 	_main.get_parent().visible = false
 	_settings.visible = true
@@ -70,4 +103,7 @@ func _open_settings() -> void:
 
 func _close_settings() -> void:
 	_settings.visible = false
+	var c := _main.get_parent().get_parent().get_node_or_null("Controls")
+	if c:
+		c.queue_free()
 	_main.get_parent().visible = true

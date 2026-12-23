@@ -285,6 +285,7 @@ func chase(p: Player, gap := 6.0) -> void:
 	player = p
 	chase_gap = gap
 	mode = Mode.CHASE
+	Hud.hint_once("run", "Shift to run.   Hold Q to look behind you.", "Left trigger to run.   Click the right stick to look behind you.", 4.0)
 
 
 func stop() -> void:

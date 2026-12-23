@@ -38,7 +38,17 @@ var settings := {
 	"content_note_seen": false,
 	"brightness": 1.0,
 	"brightness_set": false,
+	"window_mode": 0, # 0 fullscreen, 1 borderless window, 2 windowed
+	"vsync": true,
+	"fps_cap": 0, # 0 = none
+	"render_scale": 1.0,
+	"show_fps": false,
+	"playtest_log": true,
+	"hints_seen": [],
 }
+
+## Last device used: control hints name the controller's buttons when it's a gamepad.
+var using_pad := false
 
 var chapter := ""
 var checkpoint := ""
@@ -56,6 +66,14 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
 	load_settings()
+	apply_display(true)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		using_pad = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		using_pad = false
 
 
 func _process(delta: float) -> void:
@@ -92,6 +110,7 @@ func add_evidence(id: String) -> bool:
 	if evidence.has(id):
 		return false
 	evidence[id] = true
+	Playtest.event("evidence " + id)
 	evidence_added.emit(id, evidence.size())
 	save_game()
 	return true
@@ -118,6 +137,7 @@ func reach_checkpoint(id: String) -> void:
 	checkpoint = id
 	save_game()
 	Hud.show_saving()
+	Playtest.checkpoint(id)
 
 
 func save_game() -> void:
@@ -170,6 +190,7 @@ func continue_game() -> void:
 ## Restart the current level from the last checkpoint (used after being caught).
 func restart_from_checkpoint() -> void:
 	catches_here += 1
+	Playtest.restarted("caught")
 	go_to(chapter_scene(chapter), 0.4)
 
 
@@ -188,7 +209,34 @@ func set_setting(key: String, value) -> void:
 	settings[key] = value
 	save_settings()
 	apply_audio_settings()
+	if key in ["window_mode", "vsync", "fps_cap"]:
+		apply_display()
 	settings_changed.emit()
+
+
+## Window mode, vsync and frame-rate cap (render scale goes with the quality preset).
+func apply_display(startup := false) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	# At startup the project already opens fullscreen; only a changed choice needs applying.
+	var wm := int(settings.get("window_mode", 0))
+	if startup and wm == 0:
+		wm = -1
+	match wm:
+		-1:
+			pass
+		0:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+		1:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		_:
+			if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+				var s := DisplayServer.screen_get_size()
+				DisplayServer.window_set_size(Vector2i(int(s.x * 0.75), int(s.y * 0.75)))
+				DisplayServer.window_set_position((s - DisplayServer.window_get_size()) / 2)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if settings.get("vsync", true) else DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = int(settings.get("fps_cap", 0))
 
 
 func save_settings() -> void:
@@ -231,7 +279,10 @@ func apply_quality(env: Environment, allow_sdfgi := true) -> void:
 	var vp := get_viewport()
 	vp.use_taa = q >= 1
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
-	vp.scaling_3d_scale = 0.77 if q == 0 else 1.0
+	# Render resolution: the biggest single lever on frame rate. Below 100% it's upscaled with FSR.
+	var rs := clampf(float(settings.get("render_scale", 1.0)), 0.5, 1.0)
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if rs < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = rs
 	RenderingServer.directional_shadow_atlas_set_size(2048 if q == 0 else 4096, true)
 	vp.positional_shadow_atlas_size = 2048 if q == 0 else 4096
 

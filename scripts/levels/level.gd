@@ -41,6 +41,8 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Game.settings_changed.connect(_on_settings)
 	_on_settings()
+	stalker.caught_player.connect(func(): Playtest.caught(player.global_position))
+	Playtest.chapter_loaded.call_deferred()
 	_start.call_deferred()
 
 

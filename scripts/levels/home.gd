@@ -1378,6 +1378,9 @@ func _hunt() -> void:
 		_go_patrol()
 	if not call_made:
 		Hud.hint("He can't see you everywhere. Find his cameras, hide, and get out.", 6.0)
+		get_tree().create_timer(7.5, false).timeout.connect(func():
+			if is_inside_tree() and not ended:
+				Hud.hint_once("sneak", "Ctrl to walk quietly.   C to crouch.", "Click the left stick to walk quietly.   B to crouch.", 5.0))
 
 
 ## Presence before contact: she hears him before she sees him.
@@ -2340,6 +2343,7 @@ func _finish(e: String) -> void:
 	ending = e
 	Game.flags["ending"] = e
 	Game.flags["ending_saved"] = e
+	Playtest.event("ending " + str(e))
 	_log("ENDING " + e)
 	_stop_ringing_if_any()
 	if _silence_tw:

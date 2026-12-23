@@ -413,7 +413,10 @@ func _wave1_and_2() -> void:
 		laptop_ui.progress.value = 94.0 + 6.0 * clamp(f, 0.0, 1.0)
 		laptop_ui.status.text = "%d%% complete" % int(laptop_ui.progress.value))
 	_typing_watch()
-	Hud.hint("Hold E on the laptop to finish the report", 8.0)
+	if Hud.hint_once("move", "W A S D to move, mouse to look.   Esc pauses (and lists the controls).",
+			"Left stick to move, right stick to look.   Start pauses (and lists the controls).", 5.0):
+		await wait(5.5)
+	Hud.hint("Hold E on the laptop to finish the report" if not Game.using_pad else "Hold A on the laptop to finish the report", 8.0)
 	await interact.laptop.used
 	Audio.stop_loop("typing", 0.1)
 	laptop_ui.progress.value = 100
