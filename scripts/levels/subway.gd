@@ -1040,6 +1040,5 @@ func _end_card() -> void:
 	Audio.stop_all_loops(1.5)
 	# On to Chapter 4: her building, across the road.
 	Game.chapter = "home"
-	Game.checkpoint = "c4_start"
-	Game.save_game()
+	Game.reach_checkpoint("c4_start")
 	Game.go_to(Game.chapter_scene("home"), 1.0)
