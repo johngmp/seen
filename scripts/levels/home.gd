@@ -3123,7 +3123,9 @@ func _tick_his_breath(delta: float) -> void:
 	if not player.hidden and stalker.is_seen_by(player.cam, 3.0):
 		return
 	_breath_cd = randf_range(5.5, 7.5)
-	Audio.play_at("breath_slow", stalker.global_position + Vector3(0, 1.62, 0), -5.0, 0.03, 9.0)
+	var br := Audio.play_at("breath_slow", stalker.global_position + Vector3(0, 1.62, 0), -4.0, 0.0, 9.0)
+	if br:
+		br.pitch_scale = randf_range(0.8, 0.86) # deeper and slower: a man, close
 
 
 ## His bare feet on her floor: soft and sticky, nothing like her shoes.
