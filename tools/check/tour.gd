@@ -32,6 +32,8 @@ func _run() -> void:
 	if args.get("phone", "0") == "1":
 		var ph = inst.get("player").phone
 		ph.raise()
+	if args.get("phone", "0") == "1" or args.get("struggle", "0") == "1":
+		await get_tree().create_timer(1.2).timeout # let the raise / reach animation finish
 	var out: String = args.get("out", "/tmp")
 	var tag: String = args.get("tag", "t")
 	var i := 0

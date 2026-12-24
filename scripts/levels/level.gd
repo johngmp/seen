@@ -75,10 +75,6 @@ func _on_phone_raised(raised: bool) -> void:
 
 # ---------------------------------------------------------------- reflections
 
-## Reflection probes, placed automatically: without them every glossy floor, window and tap
-## reflects the dark sky instead of the room it's in. Points sampled across the walkable floor cast
-## rays to the walls and ceiling; each distinct room gets one box-projected probe fitted to it (so
-## reflections line up with the walls), and open spaces get a looser outdoor probe.
 ## Bounce light for an interior on the highest quality: a VoxelGI volume over `box`, baked from
 ## the level's geometry a moment after it loads. Its lighting stays live, so lamps and power cuts
 ## still change how light spills round the room.
@@ -92,14 +88,10 @@ func add_bounce_light(box: AABB) -> void:
 	add_child(vg)
 	vg.global_position = box.get_center()
 	voxel_gis.append(vg)
-	_bake_bounce.call_deferred(vg)
+	_bake_bounce(vg) # now, inside the load, not as a freeze after the first frame
 
 
 func _bake_bounce(vg: VoxelGI) -> void:
-	for _i in 3:
-		await get_tree().process_frame
-	if not is_instance_valid(vg):
-		return
 	var t := Time.get_ticks_msec()
 	vg.bake(geo if geo else self)
 	if vg.data:
@@ -109,6 +101,10 @@ func _bake_bounce(vg: VoxelGI) -> void:
 	print("VOXELGI baked in %d ms" % (Time.get_ticks_msec() - t))
 
 
+## Reflection probes, placed automatically: without them every glossy floor, window and tap
+## reflects the dark sky instead of the room it's in. Points sampled across the walkable floor cast
+## rays to the walls and ceiling; each distinct room gets one box-projected probe fitted to it (so
+## reflections line up with the walls), and open spaces get a looser outdoor probe.
 var probes: Array[ReflectionProbe] = []
 const PROBE_CELL := 5.0
 const PROBE_MAX := 56
