@@ -362,6 +362,7 @@ func _process(delta: float) -> void:
 	elif station_under:
 		center = Vector3(180.0, 0, 22.0)
 	rain_follow(center)
+	Hud.rain_lens(not indoor and not station_under and Audio.space_name == "outdoors")
 	var muffle := indoor or station_under
 	if muffle != _muffled:
 		_muffled = muffle

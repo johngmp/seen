@@ -61,6 +61,7 @@ func _build() -> void:
 	OfficeDressing.build(self)
 	_city()
 	_renders()
+	add_bounce_light(AABB(Vector3(-0.3, -0.2, -0.3), Vector3(40.6, H + 0.5, 24.6))) # floor 14
 
 
 # ---------------------------------------------------------------- materials
@@ -302,9 +303,14 @@ func _office_chair(p: Vector3, facing: float) -> Node3D:
 		leg.position = Vector3(sin(TAU * i / 5.0), 0, cos(TAU * i / 5.0)) * 0.15 + Vector3(0, 0.07, 0)
 		B.cylinder(n, 0.025, 0.05, Vector3(sin(TAU * i / 5.0) * 0.3, 0.025, cos(TAU * i / 5.0) * 0.3), m.black_plastic)
 	B.cylinder(n, 0.025, 0.36, Vector3(0, 0.26, 0), m.brushed)
-	B.box(n, Vector3(0.5, 0.08, 0.48), Vector3(0, 0.47, 0), m.leather, false)
-	var back := B.box(n, Vector3(0.46, 0.58, 0.06), Vector3(0, 0.84, 0.25), m.fabric, false)
-	back.rotation.x = deg_to_rad(-8)
+	B.box(n, Vector3(0.44, 0.03, 0.42), Vector3(0, 0.43, 0), m.black_plastic, false)
+	B.cushion(n, Vector3(0.5, 0.09, 0.48), Vector3(0, 0.48, 0), m.fabric, 0.3)
+	# A padded back on a curved plastic shell.
+	var back := B.cushion(n, Vector3(0.46, 0.08, 0.6), Vector3(0, 0.86, 0.25), m.fabric, 0.35)
+	back.rotation.x = deg_to_rad(90.0 - 8.0)
+	var shell := B.cbox(n, Vector3(0.44, 0.56, 0.025), Vector3(0, 0.86, 0.29), m.black_plastic, 0.012, false)
+	shell.rotation.x = deg_to_rad(-8)
+	B.box(n, Vector3(0.05, 0.3, 0.03), Vector3(0, 0.58, 0.27), m.black_plastic, false)
 	for s in [-1, 1]:
 		B.box(n, Vector3(0.04, 0.03, 0.28), Vector3(s * 0.26, 0.68, 0.02), m.black_plastic, false)
 		B.box(n, Vector3(0.03, 0.2, 0.03), Vector3(s * 0.26, 0.58, 0.1), m.black_plastic, false)
@@ -1151,41 +1157,18 @@ func _ground_lobby() -> void:
 			B.spot(self, p - Vector3(0, 0.1, 0), Color(1.0, 0.9, 0.78), 7.0, 9.0, 65.0, i == 1)
 	B.omni(self, Vector3(x0 + 10.0, 3.0, o.z), Color(1.0, 0.9, 0.8), 1.2, 16.0)
 	# Outside: wet street, a streetlight, rain
-	B.slab(geo, x1, z0 - 20, x1 + 30, z1 + 20, -0.15, 0.3, B.mat("concrete_floor_worn_001", 0.3, Color(0.25, 0.25, 0.27), 0.25), "concrete")
+	B.slab(geo, x1, z0 - 20, x1 + 30, z1 + 20, -0.15, 0.3, B.wet("concrete_pavers", 0.5, Color(0.55, 0.55, 0.57), 0.3, 7.0), "concrete")
 	var street := B.spot(self, Vector3(x1 + 6.0, 6.0, o.z - 3.0), Color(1.0, 0.62, 0.3), 6.0, 16.0, 55.0, true)
 	street.name = "Streetlamp"
 	B.cylinder(geo, 0.08, 6.0, Vector3(x1 + 6.4, 3.0, o.z - 3.0), m.dark_metal)
-	var rain := _rain(Vector3(x1 + 6.0, 6.0, o.z), Vector3(10, 1, 22))
+	var rain := _rain(Vector3(x1 + 11.5, 6.0, o.z), Vector3(10, 1, 22))
 	rain.name = "LobbyRain"
 
 
-func _rain(center: Vector3, extents: Vector3) -> GPUParticles3D:
-	var p := GPUParticles3D.new()
-	p.amount = 3000
-	p.lifetime = 1.0
-	p.visibility_aabb = AABB(-extents - Vector3(0, 8, 0), extents * 2.0 + Vector3(0, 10, 0))
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = extents
-	pm.direction = Vector3(0.05, -1, 0)
-	pm.spread = 2.0
-	pm.initial_velocity_min = 9.0
-	pm.initial_velocity_max = 11.0
-	pm.gravity = Vector3(0, -2, 0)
-	p.process_material = pm
-	var qm := QuadMesh.new()
-	qm.size = Vector2(0.008, 0.35)
-	var sm := StandardMaterial3D.new()
-	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	sm.albedo_color = Color(0.75, 0.8, 0.9, 0.25)
-	qm.material = sm
-	p.draw_pass_1 = qm
-	add_child(p)
+func _rain(center: Vector3, extents: Vector3, splashes := true) -> GPUParticles3D:
+	var p := B.rain(self, extents, 4000, center.y + 0.15, 1.0, splashes)
 	p.position = center
 	return p
-
 
 # ---------------------------------------------------------------- the city outside
 
@@ -1204,15 +1187,12 @@ func _city() -> void:
 		var hgt := rng.randf_range(25.0, 140.0) * (1.4 if dist > 200 else 1.0)
 		var w := rng.randf_range(16, 40)
 		var d := rng.randf_range(16, 40)
-		var mat := B.shader_mat("res://shaders/city_building.gdshader", {"seed": rng.randf() * 10.0, "lit_fraction": rng.randf_range(0.06, 0.26)})
-		var b := B.box(geo, Vector3(w, hgt, d), Vector3(c.x, ground + hgt * 0.5, c.z), mat, false)
-		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		# Aircraft warning light on tall ones
-		if hgt > 110:
-			B.box(geo, Vector3(0.8, 0.8, 0.8), Vector3(c.x, ground + hgt + 1.0, c.z), B.emissive(Color(1, 0.1, 0.05), 8.0), false)
+		var tr := RandomNumberGenerator.new()
+		tr.seed = rng.randi()
+		B.tower(geo, c, w, d, hgt, ground, tr, rng.randf_range(0.06, 0.26))
 	# Rain just outside the north and east windows
-	_rain(Vector3(23, 1.5, -4.0), Vector3(20, 4, 3))
-	_rain(Vector3(44, 1.5, 6.0), Vector3(3, 4, 8))
+	_rain(Vector3(23, 1.5, -4.0), Vector3(20, 4, 3), false)
+	_rain(Vector3(44, 1.5, 6.0), Vector3(3, 4, 8), false)
 	# The street far below: lines of sodium lights
 	for i in 30:
 		var x := -100.0 + i * 12.0

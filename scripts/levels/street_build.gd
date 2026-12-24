@@ -115,11 +115,12 @@ func _bake_nav() -> void:
 
 
 func _materials() -> void:
-	m.road = B.mat("asphalt_02", 0.22, Color(0.62, 0.62, 0.64), 0.42)
-	m.pave = B.mat("concrete_pavers", 0.5, Color(0.7, 0.7, 0.72), 0.55)
+	m.road = B.wet("asphalt_02", 0.22, Color(0.62, 0.62, 0.64), 0.34, 1.0)
+	m.pave = B.wet("concrete_pavers", 0.5, Color(0.7, 0.7, 0.72), 0.22, 2.0)
+	m.crossing = B.shader_mat("res://shaders/worn_paint.gdshader", {"wear": 0.42})
 	m.kerb = B.mat("rough_concrete", 0.6, Color(0.6, 0.6, 0.6), 0.7)
-	m.brick = B.mat("red_brick_03", 0.45, Color(0.8, 0.75, 0.72))
-	m.dark_brick = B.mat("dark_brick_wall", 0.4, Color(0.8, 0.8, 0.82))
+	m.brick = B.mat("red_brick_03", 0.95, Color(0.8, 0.75, 0.72))
+	m.dark_brick = B.mat("dark_brick_wall", 1.1, Color(0.8, 0.8, 0.82))
 	m.concrete = B.mat("concrete_wall_008", 0.35, Color(0.75, 0.75, 0.76))
 	m.bay_floor = B.mat("rough_concrete", 0.3, Color(0.5, 0.5, 0.52), 0.5)
 	m.shutter = B.mat("painted_metal_shutter", 0.6, Color(0.7, 0.72, 0.75))
@@ -166,7 +167,7 @@ func _ground() -> void:
 		x += 9.0
 	# Pedestrian crossing near the bus shelter.
 	for i in 6:
-		B.box(geo, Vector3(0.5, 0.01, 9.0), Vector3(71.0 + i, -ROAD_DROP + 0.006, 9.0), m.white_paint, false)
+		B.box(geo, Vector3(0.5, 0.01, 9.0), Vector3(71.0 + i, -ROAD_DROP + 0.006, 9.0), m.crossing, false)
 	# Puddles on the road and pavements: glossy black, they pick up the street lights.
 	for i in 70:
 		var px := rng.randf_range(x0 + 2, x1 - 2)
@@ -245,6 +246,17 @@ func building(o: Vector3, cols: int, storeys: int, rot_y: float, depth: float, s
 				var win_name := wall_name.substr(5) # "window_..._0N"
 				B.piece(b, KIT, win_name, ref, pos)
 				_window_interior(b, Vector3(c * 3.0 + 1.5, 3.0 + s * 3.0 + 1.3, -0.45))
+	# Weather: dirty water runs down from sills and the cornice, darker at the base of the wall.
+	var wr := RandomNumberGenerator.new()
+	wr.seed = int(o.x * 31.0 + o.z * 17.0)
+	var leaks := ["leak_012a_grime", "leak_013a_grime", "leak_014a_grime", "leak_016a_grime", "leak_017a_grime", "leak_019a_grime"]
+	for s in storeys:
+		for c in cols:
+			if wr.randf() < 0.4:
+				var lp := Vector3(c * 3.0 + 1.5 + wr.randf_range(-0.6, 0.6), 3.0 + s * 3.0 + 0.4, 0.1)
+				var dcl := B.decal(b, leaks[wr.randi() % leaks.size()], lp, Vector3(wr.randf_range(0.8, 1.6), 0.6, wr.randf_range(1.4, 2.6)), Vector3.BACK, Color(1, 1, 1, wr.randf_range(0.45, 0.8)))
+				dcl.cull_mask = 1
+	B.decal(b, "leak_019a_grime", Vector3(w * 0.5, top - 0.6, 0.1), Vector3(w, 0.6, 1.6), Vector3.BACK, Color(1, 1, 1, 0.5))
 	# Cornice over the shops and a crown at the roof line.
 	for c in cols:
 		var ca := B.piece_aabb(KIT, "cornice_standard_standard_01")
@@ -304,15 +316,8 @@ func _pier(b: Node3D, x: float) -> void:
 ## Behind a window: a room, mostly dark, sometimes a warm lamp or a TV's blue flicker.
 func _window_interior(b: Node3D, p: Vector3) -> void:
 	var r := rng.randf()
-	var mat: Material
-	if r < 0.16:
-		mat = B.emissive(Color(1.0, 0.72, 0.42).lerp(Color(1, 0.9, 0.75), rng.randf()), rng.randf_range(0.35, 0.9))
-	elif r < 0.21:
-		mat = B.emissive(Color(0.45, 0.6, 1.0), 0.45)
-	else:
-		mat = B.color(Color(0.012, 0.012, 0.014), 0.9)
-	var q := B.box(b, Vector3(2.4, 2.2, 0.02), p, mat, false)
-	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lit := 1 if r < 0.2 else (2 if r < 0.25 else 0)
+	B.window_room(b, Vector2(2.4, 2.2), p, lit, rng.randf() * 100.0)
 
 
 func filler(o: Vector3, w: float, h: float, rot_y: float, depth: float) -> void:
@@ -686,7 +691,7 @@ func _store() -> void:
 	Audio.loop_at("store_radio", "muzak", COUNTER + Vector3(-0.4, 1.4, 1.4), -16.0, 12.0)
 	# Stockroom: boxes, a mop bucket, one buzzing tube.
 	var sz0 := -18.0
-	B.slab(geo, x0, sz0, x1, zb, 0.0, 0.2, m.bay_floor, "hard")
+	B.slab(geo, x0, sz0, x1, zb, 0.0, 0.2, B.mat("concrete_floor_worn_001", 0.4, Color(0.62, 0.62, 0.63), 0.7), "hard")
 	B.slab(geo, x0, sz0, x1, zb, 3.0, 0.2, m.concrete, "hard", false)
 	B.box(geo, Vector3(0.3, 3.0, 6.3), Vector3(x0 - 0.15, 1.5, (sz0 + zb) * 0.5), m.concrete, true)
 	B.box(geo, Vector3(0.3, 3.0, 6.3), Vector3(x1 + 0.15, 1.5, (sz0 + zb) * 0.5), m.concrete, true)
@@ -706,13 +711,10 @@ func _store() -> void:
 	for k in 3:
 		B.box(geo, Vector3(1.2, 0.1, 0.1), pal + Vector3(0, 0.07, -0.45 + k * 0.45), slat, false)
 	B.blocker(geo, Vector3(1.25, 1.2, 1.05), pal + Vector3(0, 0.6, 0))
-	var wrap := B.color(Color(0.9, 0.92, 0.95, 0.35), 0.15)
-	wrap.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	for lx in 3:
 		for lz in 2:
 			for ly in (3 if lx < 2 else 1):
 				B.prop(geo, "cardboard_box_01", pal + Vector3(-0.38 + lx * 0.38, 0.16 + ly * 0.33, -0.25 + lz * 0.5), (lx + lz) * 7.0, 1.55, false)
-	B.box(geo, Vector3(0.82, 1.02, 1.04), pal + Vector3(-0.19, 0.67, 0), wrap, false)
 	B.prop(geo, "hand_truck", pal + Vector3(1.2, 0, 0.7), 60.0, 1.0, true)
 	for i in 4:
 		var bp := Vector3(x0 + 7.2 + rng.randf_range(-0.4, 0.4), 0, sz0 + 1.2 + i * 1.1)
@@ -740,7 +742,7 @@ func _store() -> void:
 	B.text(geo, "NO SMOKING", Vector3(BACK_DOOR.x - 1.3, 1.65, sz0 + 0.15), 0.03, 0.0, Color(0.6, 0.08, 0.06), Hud.font_bold)
 	B.prop(geo, "clipboard", Vector3(x1 - 0.13, 1.45, -13.4), -90.0, 1.0, false)
 	# Damp: tide marks down the concrete and a dark wet patch spreading from under the racking.
-	B.decal(geo, "leak_013a_grime", Vector3(x0 + 2.0, 1.6, sz0 + 0.12), Vector3(1.6, 0.4, 3.0), Vector3.FORWARD, Color(1, 1, 1, 0.8))
+	B.decal(geo, "leak_013a_grime", Vector3(x0 + 2.0, 1.6, sz0 + 0.12), Vector3(1.6, 0.4, 3.0), Vector3.BACK, Color(1, 1, 1, 0.8))
 	B.decal(geo, "leak_017a_grime", Vector3(x1 - 0.12, 1.8, -13.0), Vector3(1.4, 0.4, 2.6), Vector3.LEFT, Color(1, 1, 1, 0.7))
 	B.decal(geo, "leak_012a_grime", Vector3(x0 + 5.5, 0.0, zb - 1.0), Vector3(2.4, 0.4, 1.8), Vector3.UP, Color(0.6, 0.6, 0.6, 0.6), 0.6)
 	# Two fluorescent fittings: one steady, one dying in the corner.
@@ -831,7 +833,7 @@ func _shelf_run(p: Vector3, length: float) -> void:
 
 func _alley() -> void:
 	# The shortcut: 3 m wide between buildings, then east to the loading bay. Barely lit.
-	var floor_m := B.mat("asphalt_02", 0.3, Color(0.4, 0.4, 0.42), 0.45)
+	var floor_m := B.wet("asphalt_02", 0.3, Color(0.4, 0.4, 0.42), 0.4, 3.0)
 	B.slab(geo, ALLEY_X0, ALLEY_TURN_Z - 3.0, ALLEY_X1, 0.0, 0.0, 0.2, floor_m, "wet")
 	B.slab(geo, ALLEY_X1, ALLEY_TURN_Z - 3.0, 100.0, ALLEY_TURN_Z, 0.0, 0.2, floor_m, "wet")
 	# Walls: the two buildings' sides go back 18 m, then yard walls.
@@ -958,7 +960,7 @@ func _factory_row(o: Vector3, cols: int) -> void:
 
 func _lot_and_passage() -> void:
 	# The fenced lot (x 160..185): gate chained shut, a gap low in the fence near the north end.
-	B.slab(geo, FENCE_X, -44.0, HALDEN_X, -20.0, 0.0, 0.2, B.mat("asphalt_02", 0.25, Color(0.45, 0.45, 0.47), 0.5), "wet")
+	B.slab(geo, FENCE_X, -44.0, HALDEN_X, -20.0, 0.0, 0.2, B.wet("asphalt_02", 0.25, Color(0.45, 0.45, 0.47), 0.4, 4.0), "wet")
 	_fence_line(Vector3(FENCE_X, 0, -43.8), Vector3(FENCE_X, 0, GAP_Z - 0.7))
 	_fence_line(Vector3(FENCE_X, 0, GAP_Z + 0.7), Vector3(FENCE_X, 0, GATE_Z - 1.0))
 	_fence_line(Vector3(FENCE_X, 0, GATE_Z + 1.0), Vector3(FENCE_X, 0, -18.2))
@@ -1318,36 +1320,11 @@ func _city_backdrop() -> void:
 			continue # keep Arbor St clear where it runs west into the fog
 		var hgt := r.randf_range(30.0, 120.0)
 		var w := r.randf_range(18, 40)
-		var mat := B.shader_mat("res://shaders/city_building.gdshader", {"seed": r.randf() * 10.0, "lit_fraction": r.randf_range(0.05, 0.2)})
-		var bb := B.box(geo, Vector3(w, hgt, w), Vector3(c.x, hgt * 0.5 - 2.0, c.z), mat, false)
-		bb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		B.tower(geo, c, w, w * r.randf_range(0.7, 1.2), hgt, -2.0, r, r.randf_range(0.05, 0.2))
 
 
 func _rain_and_steam() -> void:
-	rain = GPUParticles3D.new()
-	rain.amount = 5000
-	rain.lifetime = 1.1
-	rain.local_coords = false
-	rain.visibility_aabb = AABB(Vector3(-30, -14, -30), Vector3(60, 24, 60))
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(18, 1, 18)
-	pm.direction = Vector3(0.06, -1, 0.02)
-	pm.spread = 2.0
-	pm.initial_velocity_min = 10.0
-	pm.initial_velocity_max = 12.0
-	pm.gravity = Vector3(0, -2, 0)
-	rain.process_material = pm
-	var qm := QuadMesh.new()
-	qm.size = Vector2(0.008, 0.4)
-	var sm := StandardMaterial3D.new()
-	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	sm.albedo_color = Color(0.7, 0.75, 0.85, 0.22)
-	qm.material = sm
-	rain.draw_pass_1 = qm
-	add_child(rain)
+	rain = B.rain(self, Vector3(18, 1, 18), 7000, 9.0)
 	rain.position = START + Vector3(0, 9, 0)
 	# Steam from two grates.
 	for p in [Vector3(64, -ROAD_DROP, 7.0), Vector3(193, -ROAD_DROP, -12.0)]:

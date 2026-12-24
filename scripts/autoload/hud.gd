@@ -133,6 +133,18 @@ func _label(text: String, size: int, font: Font = null, color := Color(1, 1, 1))
 
 
 func _build() -> void:
+	# Raindrops on the lens, under the film grain and grade.
+	var lens_layer := CanvasLayer.new()
+	lens_layer.layer = 1
+	add_child(lens_layer)
+	_lens_rect = ColorRect.new()
+	_lens_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_lens_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lens_mat = ShaderMaterial.new()
+	_lens_mat.shader = load("res://shaders/rain_lens.gdshader")
+	_lens_rect.material = _lens_mat
+	_lens_rect.visible = false
+	lens_layer.add_child(_lens_rect)
 	post_layer = CanvasLayer.new()
 	post_layer.layer = 1
 	add_child(post_layer)
@@ -711,3 +723,22 @@ func toggle_pause() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+var _lens_rect: ColorRect
+var _lens_mat: ShaderMaterial
+var _lens_on := false
+var _lens_tw: Tween
+
+## Raindrops gather on the view while Nora is out in the rain and dry off under cover.
+func rain_lens(on: bool) -> void:
+	if on == _lens_on or _lens_mat == null:
+		return
+	_lens_on = on
+	if _lens_tw:
+		_lens_tw.kill()
+	_lens_rect.visible = true
+	_lens_tw = create_tween()
+	_lens_tw.tween_property(_lens_mat, "shader_parameter/amount", 1.0 if on else 0.0, 2.5 if on else 4.0)
+	if not on:
+		_lens_tw.tween_callback(func(): _lens_rect.visible = false)

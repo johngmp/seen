@@ -159,9 +159,9 @@ func _materials() -> void:
 	m.old_wall = B.mat("rounded_square_tiled_wall", 0.45, Color(0.86, 0.88, 0.7), 0.8)
 	m.green_metal = B.mat("green_metal_rust", 0.45)
 	m.shutter = B.mat("painted_metal_shutter", 0.6, Color(0.62, 0.64, 0.66))
-	m.brick = B.mat("dark_brick_wall", 0.4, Color(0.75, 0.72, 0.7))
-	m.pave = B.mat("concrete_pavers", 0.5, Color(0.6, 0.6, 0.62), 0.5)
-	m.road = B.mat("asphalt_02", 0.22, Color(0.5, 0.5, 0.52), 0.4)
+	m.brick = B.mat("dark_brick_wall", 1.1, Color(0.75, 0.72, 0.7))
+	m.pave = B.wet("concrete_pavers", 0.5, Color(0.6, 0.6, 0.62), 0.18, 8.0, 0.7)
+	m.road = B.wet("asphalt_02", 0.22, Color(0.5, 0.5, 0.52), 0.3, 9.0, 0.7)
 	m.soffit = B.mat("concrete_wall_008", 0.3, Color(0.5, 0.51, 0.52), 1.0)
 	m.beam = B.mat("concrete_wall_006", 0.35, Color(0.42, 0.42, 0.43), 1.0)
 	m.mat = B.mat("rubber_tiles", 1.2, Color(0.2, 0.2, 0.22), 1.0)
@@ -1501,6 +1501,18 @@ func _tunnel_segment(i: int) -> Node3D:
 		B.box(s, Vector3(0.05, 0.4, 0.06), Vector3(L * 0.25, 1.1, z - sign(z) * 0.03), m.dark, false)
 	B.box(s, Vector3(L, 0.3, 5.2), Vector3(0, 3.35, 0), m.tun_wall, false)
 	B.box(s, Vector3(L, 0.2, 4.6), Vector3(0, -1.55, 0), m.tun_bed, false)
+	# Cast-iron lining rings every metre: they strobe past the windows and sell the speed.
+	var rib := B.color(Color(0.07, 0.07, 0.075), 0.7, 0.3)
+	for k in int(L):
+		var rx := -L * 0.5 + k + 0.5
+		for z in [-2.3, 2.3]:
+			var rb := B.box(s, Vector3(0.12, 5.0, 0.1), Vector3(rx, 0.8, z - sign(z) * 0.01), rib, false)
+			rb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var rt := B.box(s, Vector3(0.12, 0.1, 4.6), Vector3(rx, 3.19, 0), rib, false)
+		rt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Water seeping through the lining, here and there.
+	if i % 3 == 0:
+		B.decal(s, "leak_016a_rust" if i % 2 == 0 else "leak_013a_grime", Vector3(L * 0.1, 1.4, -2.15), Vector3(1.6, 0.5, 3.2), Vector3.BACK, Color(1, 1, 1, 0.75))
 	var sl := BoxMesh.new()
 	sl.size = Vector3(0.24, 0.14, 2.4)
 	for k in int(L / 0.7):

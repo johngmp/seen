@@ -37,6 +37,7 @@ var lights_on := true
 var _body: StandardMaterial3D
 var _stripe: StandardMaterial3D
 var _dark: StandardMaterial3D
+var _grime: StandardMaterial3D
 var _metal: StandardMaterial3D
 var _glass: StandardMaterial3D
 var _floor: Material
@@ -71,9 +72,37 @@ static func car_x(i: int, n := 3) -> float:
 
 
 func _materials() -> void:
-	_body = B.color(Color(0.5, 0.52, 0.55), 0.48, 0.8)
+	# Brushed stainless: fine horizontal grain in the roughness, so lights smear along the car.
+	var grain := NoiseTexture2D.new()
+	var gn := FastNoiseLite.new()
+	gn.frequency = 0.08
+	grain.noise = gn
+	grain.seamless = true
+	grain.width = 256
+	grain.height = 256
+	var body := StandardMaterial3D.new()
+	body.albedo_color = Color(0.62, 0.63, 0.65)
+	body.metallic = 0.9
+	body.roughness = 0.55
+	body.roughness_texture = grain
+	body.uv1_triplanar = true
+	body.uv1_scale = Vector3(0.25, 14.0, 0.25)
+	_body = body
 	_stripe = B.color(Color(0.02, 0.36, 0.38), 0.4, 0.3)
 	_dark = B.color(Color(0.03, 0.03, 0.035), 0.7, 0.2)
+	var gg := Gradient.new()
+	gg.set_color(0, Color(0.06, 0.05, 0.04, 0.0))
+	gg.set_color(1, Color(0.06, 0.05, 0.04, 0.75))
+	var gt := GradientTexture2D.new()
+	gt.gradient = gg
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	gt.width = 4
+	gt.height = 64
+	_grime = StandardMaterial3D.new()
+	_grime.albedo_texture = gt
+	_grime.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_grime.roughness = 0.9
 	_metal = B.color(Color(0.72, 0.73, 0.75), 0.22, 0.95)
 	_glass = B.glass_mat(Color(0.25, 0.3, 0.32, 0.18), 0.04)
 	_floor = B.mat("rubber_tiles", 0.9, Color(0.55, 0.55, 0.58), 1.0, true, false)
@@ -147,6 +176,13 @@ func _car(i: int, interiors: bool) -> void:
 		B.box(c, Vector3(CAR_LEN, 0.04, 0.02), Vector3(0, ROOF - 0.32, z + side * 0.045), _dark, false)
 		for d in DOOR_X:
 			_door_pair(c, d, z, side)
+		# Road grime thrown up from the track darkens the lower body, and the car number by the ends.
+		for sp in band_spans:
+			var gw: float = sp[1] - sp[0]
+			var gm := B.box(c, Vector3(gw, -SKIRT + 0.35, 0.005), Vector3((sp[0] + sp[1]) * 0.5, (SKIRT + 0.35) * 0.5, z + side * 0.05), _grime, false)
+			gm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for ex in [-h + 0.9, h - 0.9]:
+			B.text(c, "%d" % (3401 + i * 2 + (1 if ex > 0 else 0)), Vector3(ex, 0.95, z + side * 0.055), 0.06, 0.0 if side > 0 else 180.0, Color(0.1, 0.1, 0.1), Hud.font_bold)
 	# Interior
 	if interiors:
 		_interior(c, i)

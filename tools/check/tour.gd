@@ -25,6 +25,9 @@ func _frames(n: int) -> void:
 func _run() -> void:
 	await _frames(int(args.get("first", "240")))
 	Hud.black(false)
+	if args.get("phone", "0") == "1":
+		var ph = inst.get("player").phone
+		ph.raise()
 	var out: String = args.get("out", "/tmp")
 	var tag: String = args.get("tag", "t")
 	var i := 0

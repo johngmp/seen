@@ -135,6 +135,7 @@ func _build() -> void:
 	_patrol()
 	_make_rain()
 	_environment_tweaks()
+	add_bounce_light(AABB(Vector3(0.0, F - 0.2, -8.7), Vector3(11.3, CEIL + 0.5, 9.0))) # flat 4B
 	for i in lamps.size():
 		set_lamp(i, false)
 
@@ -166,7 +167,7 @@ func set_power(on: bool) -> void:
 		for wl in window_lights:
 			_spill_colors.append(wl.light_color)
 	for wi in window_lights.size():
-		window_lights[wi].light_color = _spill_colors[wi] * (1.0 if on else 0.4)
+		window_lights[wi].light_color = _spill_colors[wi] * (1.0 if on else 0.7) # the street lights stay on
 	env.ambient_light_energy = 0.07 if on else 0.03
 
 
@@ -247,12 +248,12 @@ func rain_follow() -> void:
 # ---------------------------------------------------------------- materials and small helpers
 
 func _materials() -> void:
-	m.road = B.mat("asphalt_02", 0.22, Color(0.5, 0.5, 0.52), 0.38)
-	m.pave = B.mat("concrete_pavers", 0.5, Color(0.62, 0.62, 0.64), 0.5)
+	m.road = B.wet("asphalt_02", 0.22, Color(0.5, 0.5, 0.52), 0.34, 5.0)
+	m.pave = B.wet("concrete_pavers", 0.5, Color(0.62, 0.62, 0.64), 0.22, 6.0)
 	m.kerb = B.mat("rough_concrete", 0.6, Color(0.58, 0.58, 0.58), 0.7)
-	m.brick = B.mat("red_brick_03", 0.45, Color(0.72, 0.62, 0.56))
-	m.dark_brick = B.mat("dark_brick_wall", 0.4, Color(0.8, 0.8, 0.82))
-	m.n_brick = B.mat("red_brick_03", 0.45, Color(0.36, 0.32, 0.31))
+	m.brick = B.mat("red_brick_03", 0.95, Color(0.72, 0.62, 0.56))
+	m.dark_brick = B.mat("dark_brick_wall", 1.1, Color(0.8, 0.8, 0.82))
+	m.n_brick = B.mat("red_brick_03", 0.95, Color(0.36, 0.32, 0.31))
 	m.stone = B.mat("concrete_wall_008", 0.5, Color(0.78, 0.76, 0.72))
 	m.concrete = B.mat("concrete_wall_006", 0.4, Color(0.62, 0.62, 0.62))
 	m.shutter = B.mat("painted_metal_shutter", 0.6, Color(0.6, 0.62, 0.65))
@@ -551,9 +552,7 @@ func _street() -> void:
 		var c := Vector3(cos(ang), 0, sin(ang)) * dist
 		var hgt := r.randf_range(25.0, 95.0)
 		var w := r.randf_range(16, 36)
-		var mat := B.shader_mat("res://shaders/city_building.gdshader", {"seed": r.randf() * 10.0, "lit_fraction": r.randf_range(0.05, 0.2)})
-		var bb := B.box(geo, Vector3(w, hgt, w), Vector3(c.x, hgt * 0.5 - 2.0, c.z), mat, false)
-		bb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		B.tower(geo, c, w, w * r.randf_range(0.7, 1.2), hgt, -2.0, r, r.randf_range(0.05, 0.2))
 
 
 func _lamp(p: Vector3, rot_y: float, shadow: bool) -> void:
@@ -2107,7 +2106,8 @@ func _living() -> void:
 
 func _bedroom() -> void:
 	# A linen drum pendant.
-	_rod(geo, Vector3(8.6, F + CEIL, -3.4), Vector3(8.6, F + 2.25, -3.4), 0.004, m.black)
+	# (no shadow: the lamp below it would throw the cord up onto the ceiling as a dark smudge)
+	_rod(geo, Vector3(8.6, F + CEIL, -3.4), Vector3(8.6, F + 2.25, -3.4), 0.004, m.black).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var dshade := _glow(Color(1.0, 0.85, 0.66), 1.2, apt_emissives)
 	dshade.albedo_color = Color(0.85, 0.82, 0.75)
 	dshade.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -2407,6 +2407,7 @@ func _windows_4b() -> void:
 		l.shadow_normal_bias = 2.0 # no saw-tooth edges on the window reveals
 		l.light_volumetric_fog_energy = 0.3
 		l.light_specular = 0.4
+		l.light_projector = _window_cookie()
 		geo.add_child(l)
 		l.position = sp[0]
 		l.look_at(sp[1], Vector3.UP)
@@ -2431,6 +2432,63 @@ func _windows_4b() -> void:
 	hb.shadow_enabled = true
 	hb.set_meta("flash_scale", 0.11)
 	lightning_lights.append(hb)
+
+
+## The shape a street light makes coming through a rainy window: the frame and its glazing bars
+## in shadow, and the glass broken up by darker runs and beads of water.
+var _cookie: ImageTexture
+func _window_cookie() -> ImageTexture:
+	if _cookie:
+		return _cookie
+	var n := 192
+	var img := Image.create(n, n, false, Image.FORMAT_L8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 77
+	var val := PackedFloat32Array()
+	val.resize(n * n)
+	val.fill(1.0)
+	# Rain on the glass: wavering runs and beads that dim the light a little.
+	for k in 70:
+		var x := r.randf_range(0, n)
+		var y := r.randf_range(0, n * 0.6)
+		var length := r.randf_range(10, 70)
+		var w := r.randf_range(1.0, 2.6)
+		for s in int(length):
+			x += r.randf_range(-0.6, 0.6)
+			var yy := int(y + s)
+			for dx in range(-3, 4):
+				var xx := int(x) + dx
+				if xx < 0 or xx >= n or yy >= n:
+					continue
+				var f := exp(-float(dx * dx) / (w * w))
+				val[yy * n + xx] = minf(val[yy * n + xx], 1.0 - 0.35 * f)
+	for k in 160:
+		var cx := r.randf_range(0, n)
+		var cy := r.randf_range(0, n)
+		var rad := r.randf_range(1.0, 3.0)
+		for dy in range(-4, 5):
+			for dx in range(-4, 5):
+				var xx := int(cx) + dx
+				var yy := int(cy) + dy
+				if xx < 0 or yy < 0 or xx >= n or yy >= n:
+					continue
+				var d := sqrt(float(dx * dx + dy * dy)) / rad
+				if d < 1.0:
+					val[yy * n + xx] = minf(val[yy * n + xx], 0.6 + 0.4 * d)
+	for y in n:
+		for x in n:
+			var v := val[y * n + x]
+			# frame, a centre bar and a transom a third of the way down
+			var fx := float(x) / n
+			var fy := float(y) / n
+			var frame := fx < 0.06 or fx > 0.94 or fy < 0.06 or fy > 0.94
+			var bar := absf(fx - 0.5) < 0.018 or absf(fy - 0.36) < 0.016
+			if frame or bar:
+				v = 0.03
+			img.set_pixel(x, y, Color(v, v, v))
+	img.generate_mipmaps()
+	_cookie = ImageTexture.create_from_image(img)
+	return _cookie
 
 
 # ---------------------------------------------------------------- balcony and fire escape
@@ -2667,32 +2725,8 @@ func _patrol() -> void:
 
 
 func _make_rain() -> void:
-	rain = GPUParticles3D.new()
-	rain.amount = 4000
-	rain.lifetime = 1.4
-	rain.local_coords = false
-	rain.visibility_aabb = AABB(Vector3(-30, -24, -30), Vector3(60, 34, 60))
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(18, 1, 7)
-	pm.direction = Vector3(0.06, -1, 0.02)
-	pm.spread = 2.0
-	pm.initial_velocity_min = 10.0
-	pm.initial_velocity_max = 12.0
-	pm.gravity = Vector3(0, -2, 0)
-	rain.process_material = pm
-	var qm := QuadMesh.new()
-	qm.size = Vector2(0.008, 0.4)
-	var sm := StandardMaterial3D.new()
-	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	sm.albedo_color = Color(0.7, 0.75, 0.85, 0.22)
-	qm.material = sm
-	rain.draw_pass_1 = qm
-	add_child(rain)
+	rain = B.rain(self, Vector3(18, 1, 7), 5500, 9.0, 1.4)
 	rain.position = Vector3(START.x, 9.0, 7.5)
-
 
 func _environment_tweaks() -> void:
 	env.fog_density = 0.006

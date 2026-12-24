@@ -24,6 +24,7 @@ static func build(owner: OfficeBuild) -> void:
 	_elevator_lobby()
 	_corridor_12()
 	_ground_lobby()
+	_wear()
 
 
 # ---------------------------------------------------------------- desks
@@ -366,6 +367,23 @@ static func _kitchen() -> void:
 	B.cylinder(o.geo, 0.18, 0.55, Vector3(5.15, 0.275, 15.6), B.color(Color(0.2, 0.2, 0.21), 0.5), true, 18)
 
 
+## Wear: water stains on a few ceiling tiles, a coffee drip down the kitchen cupboards and the
+## darker carpet where everyone walks between the lifts, the kitchen and the desks.
+static func _wear() -> void:
+	var down := Vector3.DOWN
+	for p in [Vector3(12.6, OfficeBuild.H, 3.4), Vector3(27.5, OfficeBuild.H, 11.2), Vector3(3.2, OfficeBuild.H, 12.4), Vector3(34.0, OfficeBuild.H, 2.2)]:
+		B.decal(o.geo, ["leak_014a_rust", "leak_019a_grime", "leak_012a_rust"][r.randi_range(0, 2)], p, Vector3(r.randf_range(0.5, 0.9), 0.3, r.randf_range(0.5, 0.9)), down, Color(0.8, 0.75, 0.6, 0.55), r.randf() * TAU)
+	B.decal(o.geo, "leak_017a_grime", Vector3(0.8, 0.55, 11.6), Vector3(0.5, 0.2, 0.7), Vector3.RIGHT, Color(0.45, 0.3, 0.18, 0.5))
+	# Traffic paths in the carpet: broad, faint, darker.
+	for seg in [[Vector3(4.0, 0, 17.0), Vector3(4.0, 0, 9.0)], [Vector3(4.0, 0, 7.5), Vector3(20.0, 0, 7.5)], [Vector3(8.0, 0, 18.5), Vector3(8.0, 0, 15.0)]]:
+		var a: Vector3 = seg[0]
+		var b: Vector3 = seg[1]
+		var mid := (a + b) * 0.5
+		var length := a.distance_to(b)
+		var dcl := B.decal(o.geo, "leak_013a_grime", mid + Vector3(0, 0.1, 0), Vector3(1.3, 0.4, length), Vector3.UP, Color(0.5, 0.5, 0.5, 0.22), atan2(b.x - a.x, b.z - a.z))
+		dcl.upper_fade = 0.6
+
+
 static func _meeting_rooms() -> void:
 	for i in 3:
 		var x0 := 14.0 + i * 6.0
@@ -437,7 +455,7 @@ static func _ground_lobby() -> void:
 	# chairs and a sofa round a low table, a tall plant at the end.
 	var ix := x0 + 9.5
 	var iz := c.z - 3.6
-	B.box(o.geo, Vector3(4.2, 0.012, 2.8), Vector3(ix, 0.006, iz), B.mat("moquette", 0.6, Color(0.32, 0.3, 0.28), 1.0, false), false)
+	B.box(o.geo, Vector3(4.2, 0.012, 2.8), Vector3(ix, 0.006, iz), B.mat("quatrefoil_jacquard_fabric", 1.2, Color(0.4, 0.36, 0.33), 1.0), false)
 	B.prop(o.geo, "sofa_03", Vector3(ix, 0, iz - 1.0), 0.0, 1.0, true)
 	B.prop(o.geo, "mid_century_lounge_chair", Vector3(ix - 1.6, 0, iz + 0.6), 120.0, 1.0, true)
 	B.prop(o.geo, "mid_century_lounge_chair", Vector3(ix + 1.6, 0, iz + 0.6), -120.0, 1.0, true)

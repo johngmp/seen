@@ -640,6 +640,9 @@ static func decal(parent: Node3D, name: String, pos: Vector3, size: Vector3, fac
 	d.upper_fade = 0.2
 	d.lower_fade = 0.2
 	d.cull_mask = 1
+	d.distance_fade_enabled = true # cheap at a distance, and too small to see there anyway
+	d.distance_fade_begin = 45.0
+	d.distance_fade_length = 15.0
 	parent.add_child(d)
 	d.position = pos
 	if facing.is_equal_approx(Vector3.UP):
@@ -901,3 +904,180 @@ static func _tube(path: Callable, hw: Callable, hd: Callable, fold: Callable, ri
 		for a in around:
 			st.add_index(tip); st.add_index(a); st.add_index(a + 1)
 	return _finish(st)
+
+
+## A rain-soaked ground material from a texture set: darkened, glossy, puddled and rippled
+## (shaders/wet_ground.gdshader). `scale` is texture repeats per metre in world XZ.
+static func wet(slug: String, scale := 0.22, tint := Color(1, 1, 1), puddles := 0.3, seed := 0.0, wetness := 0.85) -> ShaderMaterial:
+	var key := "wet|%s|%s|%s|%s|%s|%s" % [slug, scale, tint, puddles, seed, wetness]
+	if _mats.has(key):
+		return _mats[key]
+	var base := "res://assets/textures/%s/%s_" % [slug, slug]
+	var sm := shader_mat("res://shaders/wet_ground.gdshader", {
+		"albedo_tex": load(base + "albedo.jpg"), "normal_tex": load(base + "normal.jpg"), "arm_tex": load(base + "arm.jpg"),
+		"scale": scale, "tint": tint, "puddle_amount": puddles, "seed": seed, "wetness": wetness})
+	_mats[key] = sm
+	return sm
+
+
+## A thin box with a room behind its glass (shaders/window_room.gdshader). `lit` 0 dark,
+## 1 lamp-lit, 2 television only.
+static func window_room(parent: Node3D, size: Vector2, pos: Vector3, lit: int, seed: float, rot_y := 0.0) -> MeshInstance3D:
+	var key := "winroom|%s" % size
+	if not _mats.has(key):
+		_mats[key] = shader_mat("res://shaders/window_room.gdshader", {"size": size})
+	var q := box(parent, Vector3(size.x, size.y, 0.02), pos, _mats[key], false, "hard", rot_y)
+	q.set_instance_shader_parameter("seed", seed)
+	q.set_instance_shader_parameter("lit", float(lit))
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return q
+
+
+## Rain: thin streaks of varied length that the street lights catch (lit, not glowing), drifting a
+## little on the wind, and small splashes bouncing off the ground `ground_drop` below the emitter.
+static func rain(parent: Node3D, extents: Vector3, amount: int, ground_drop: float, lifetime := 1.1, splashes := true) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = lifetime
+	p.local_coords = false
+	p.visibility_aabb = AABB(Vector3(-extents.x - 4, -ground_drop - 4, -extents.z - 4), Vector3(extents.x * 2 + 8, ground_drop + 8, extents.z * 2 + 8))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = extents
+	pm.direction = Vector3(0.14, -1, 0.05)
+	pm.spread = 3.0
+	pm.initial_velocity_min = 9.5
+	pm.initial_velocity_max = 12.5
+	pm.gravity = Vector3(0.4, -2, 0.1)
+	pm.scale_min = 0.6
+	pm.scale_max = 1.5
+	p.process_material = pm
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.007, 0.42)
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 0.0))
+	g.add_point(0.35, Color(1, 1, 1, 1.0))
+	g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0.15))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	gt.width = 4
+	gt.height = 64
+	var sm := StandardMaterial3D.new()
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	sm.albedo_texture = gt
+	sm.albedo_color = Color(0.85, 0.88, 0.95, 0.4)
+	sm.roughness = 0.2
+	sm.emission_enabled = true
+	sm.emission = Color(0.1, 0.11, 0.14)
+	sm.emission_energy_multiplier = 0.6
+	sm.disable_receive_shadows = true
+	qm.material = sm
+	p.draw_pass_1 = qm
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(p)
+	if not splashes:
+		return p
+	# Splashes: tiny crowns of spray where the drops land.
+	var s := GPUParticles3D.new()
+	s.amount = int(amount * 0.3)
+	s.lifetime = 0.25
+	s.local_coords = false
+	s.visibility_aabb = AABB(Vector3(-extents.x - 2, -2, -extents.z - 2), Vector3(extents.x * 2 + 4, 4, extents.z * 2 + 4))
+	var spm := ParticleProcessMaterial.new()
+	spm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	spm.emission_box_extents = Vector3(extents.x * 0.6, 0.01, extents.z * 0.6)
+	spm.direction = Vector3(0, 1, 0)
+	spm.spread = 35.0
+	spm.initial_velocity_min = 0.6
+	spm.initial_velocity_max = 1.3
+	spm.gravity = Vector3(0, -7, 0)
+	spm.scale_min = 0.5
+	spm.scale_max = 1.2
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 0.3))
+	curve.add_point(Vector2(1, 1.0))
+	var ct := CurveTexture.new()
+	ct.curve = curve
+	spm.scale_curve = ct
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1, 1, 1, 0.5))
+	ramp.set_color(1, Color(1, 1, 1, 0.0))
+	var rt := GradientTexture1D.new()
+	rt.gradient = ramp
+	spm.color_ramp = rt
+	s.process_material = spm
+	var sq := QuadMesh.new()
+	sq.size = Vector2(0.05, 0.035)
+	var dot := Gradient.new()
+	dot.set_color(0, Color(1, 1, 1, 1))
+	dot.set_color(1, Color(1, 1, 1, 0))
+	var dt := GradientTexture2D.new()
+	dt.gradient = dot
+	dt.fill = GradientTexture2D.FILL_RADIAL
+	dt.fill_from = Vector2(0.5, 0.5)
+	dt.fill_to = Vector2(1.0, 0.5)
+	dt.width = 32
+	dt.height = 32
+	var ssm := StandardMaterial3D.new()
+	ssm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ssm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	ssm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	ssm.vertex_color_use_as_albedo = true
+	ssm.albedo_texture = dt
+	ssm.albedo_color = Color(0.85, 0.88, 0.95, 0.6)
+	ssm.emission_enabled = true
+	ssm.emission = Color(0.08, 0.09, 0.11)
+	ssm.disable_receive_shadows = true
+	sq.material = ssm
+	s.draw_pass_1 = sq
+	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.add_child(s)
+	s.position = Vector3(0, -ground_drop + 0.03, 0)
+	return p
+
+
+## A distant tower for a night skyline: lit-window facade (shaders/city_building.gdshader), and
+## on top a parapet, plant rooms, sometimes a setback upper block, and on tall ones a blinking
+## aircraft warning light. `base` is the ground height; `c` its centre (x, z).
+static func tower(parent: Node3D, c: Vector3, w: float, d: float, hgt: float, base: float, rng: RandomNumberGenerator, lit_fraction: float) -> void:
+	var mat := shader_mat("res://shaders/city_building.gdshader", {"seed": rng.randf() * 10.0, "lit_fraction": lit_fraction})
+	var main_h := hgt
+	var setback := hgt > 60.0 and rng.randf() < 0.45
+	if setback:
+		main_h = hgt * rng.randf_range(0.6, 0.75)
+	var b := box(parent, Vector3(w, main_h, d), Vector3(c.x, base + main_h * 0.5, c.z), mat, false)
+	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var roof_y := base + main_h
+	var top_w := w
+	var top_d := d
+	if setback:
+		top_w = w * rng.randf_range(0.5, 0.7)
+		top_d = d * rng.randf_range(0.5, 0.7)
+		var up := box(parent, Vector3(top_w, hgt - main_h, top_d), Vector3(c.x, roof_y + (hgt - main_h) * 0.5, c.z), mat, false)
+		up.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		roof_y = base + hgt
+	var dark := color(Color(0.03, 0.032, 0.036), 0.85)
+	# Parapet and rooftop plant: a lift overrun, a cooling box or a water tank.
+	box(parent, Vector3(top_w + 0.4, 1.2, top_d + 0.4), Vector3(c.x, roof_y + 0.6, c.z), dark, false).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in rng.randi_range(1, 3):
+		var pw := rng.randf_range(3.0, 7.0)
+		var ph := rng.randf_range(2.0, 5.0)
+		var px := c.x + rng.randf_range(-top_w * 0.3, top_w * 0.3)
+		var pz := c.z + rng.randf_range(-top_d * 0.3, top_d * 0.3)
+		if rng.randf() < 0.3:
+			cylinder(parent, pw * 0.4, ph, Vector3(px, roof_y + 1.2 + ph * 0.5, pz), dark, false, 12)
+		else:
+			box(parent, Vector3(pw, ph, pw * 0.8), Vector3(px, roof_y + 1.2 + ph * 0.5, pz), dark, false).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if hgt > 70.0:
+		var key := "beacon"
+		if not _mats.has(key):
+			_mats[key] = shader_mat("res://shaders/beacon.gdshader")
+		for corner in ([Vector2(-1, -1), Vector2(1, 1)] if hgt > 100.0 else [Vector2(0, 0)]):
+			var bp := Vector3(c.x + corner.x * top_w * 0.45, roof_y + 1.6, c.z + corner.y * top_d * 0.45)
+			var s := box(parent, Vector3(0.6, 0.6, 0.6), bp, _mats[key], false)
+			s.set_instance_shader_parameter("seed", rng.randf())
+			s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
