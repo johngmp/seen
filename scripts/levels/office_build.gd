@@ -61,7 +61,7 @@ func _build() -> void:
 	OfficeDressing.build(self)
 	_city()
 	_renders()
-	add_bounce_light(AABB(Vector3(-0.3, -0.2, -0.3), Vector3(40.6, H + 0.5, 24.6))) # floor 14
+	add_bounce_light(AABB(Vector3(-0.3, -0.2, -0.3), Vector3(40.6, H + 0.5, 24.6)), "office_14") # floor 14
 
 
 # ---------------------------------------------------------------- materials

@@ -137,6 +137,29 @@ Effort: **S** about half a day, **M** one to two days, **L** three or more days.
 - **Batch 4:** items 3 and 6 (hands, and bounce lighting).
 - **Afterwards:** test everything again and make a new build.
 
+## Status: all items built (visual pass, December 2026)
+
+Renders are in `docs/visual-pass/`.
+
+| # | Item | What was done |
+|---|------|---------------|
+| 1 | Reflection probes | Placed automatically from the nav mesh (or level seed points) in every space, box-projected per room. |
+| 2 | Weak spaces | Lobby (marble, security desk, art, seating, coffered ceiling), cubicles (capped partitions, laminate desks, pedestals, keyboards, padded chairs), stockroom (racking, pallet, cleaning corner, flickering tube), hall coats and the bed (quilted duvet, sheet, pillows, throw). |
+| 3 | Hands | Nora's right hand round the phone and Evan's gloved hands in a struggle, both posed cuts of their own models (`tools/make_hand.py`). Phone held lower right with a tilt, a wallpaper behind the thread. |
+| 4 | Rain | Wet ground shader with puddles and ripples, lit streaks angled by wind, ground splashes, drops on the lens outdoors. |
+| 5 | City view | Towers with lit rooms (mullions, blinds, parallax), setbacks, roof plant and red beacons. |
+| 6 | Interior light | VoxelGI bounce light in the 14th floor and flat 4B on High, baked ahead (`tools/check/bake_gi.tscn`, saved in `assets/gi/`). |
+| 7 | Hunt darkness | Window light cookies (frame bars, rain runs) on the walls during the blackout. |
+| 8 | Upscaling | FSR 2.2 on Windows, MetalFX on Mac. |
+| 9 | Wear | Ceiling water stains, coffee drip, carpet traffic paths, grime runs on facades, gum, cigarette ends and oil on the sidewalks, worn crosswalk paint, bricks at real scale, sills and storey ledges. |
+| 10 | Train exterior | Brushed stainless, grime, car numbers; tunnel ribs and leak stains (the ride already moves real tunnel geometry past the windows). |
+| 11 | Phone focus | Far depth of field while the phone is up. |
+| 12 | Small fixes | 120/240 V fuse box, struggle prompt with key icons and a grip meter, interaction prompt below the crosshair. |
+| 13 | Evan's feet | `FootPlant`: hips drop for the lower foot, two-bone leg solve onto each step; stride speed checked against the walk cycle. |
+| 14 | Interaction | The view leans toward whatever Nora reaches for. |
+| 15 | Signs of life | Figures cross some lit windows, their shadows on the blinds; TV flicker; cars and pedestrians already on the street. |
+| 16 | Lens | Slight barrel distortion and lens dirt that lights up round bright lamps. |
+
 ## Sources
 
 - [Godot docs: Introduction to global illumination (4.7)](https://docs.godotengine.org/en/4.7/tutorials/3d/global_illumination/introduction_to_global_illumination.html)

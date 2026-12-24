@@ -17,8 +17,8 @@ const RAISED_ROT := Vector3(6.0, -10.0, -4.0)
 const LOWERED_POS := Vector3(0.17, -0.42, -0.25)
 const LOWERED_ROT := Vector3(-55.0, -15.0, 10.0)
 
-const HAND_POS := Vector3(0.045, -0.085, -0.03) # the wrist, below and right of the phone
-const HAND_FINGERS := Vector3(-0.42, 1.0, 0.0)
+const HAND_POS := Vector3(0.058, -0.06, -0.022) # the wrist, low on the right behind the phone
+const HAND_FINGERS := Vector3(-1.0, 0.45, 0.0) # across the back, to curl round the left edge
 var _hand: Node3D
 
 const BLUE := Color(0.13, 0.48, 1.0)
@@ -189,7 +189,8 @@ func _build_mesh() -> void:
 	_mesh_root.set_meta("screen", screen)
 	# Her right hand round the phone's back: the palm against it, fingers running up and left to
 	# curl over the far edge, thumb along the near one, the coat cuff at the wrist. A posed cut of
-	# her own model (tools/make_hand.py), exported in a wrist frame: x thumb side, y fingers, z palm.
+	# her own model (tools/make_hand.py), exported in a wrist frame that glTF turns Y-up: in Godot
+	# x is the thumb side, -z the fingers, +y the palm.
 	var hs: PackedScene = load("res://assets/characters/people/nora_hand.glb")
 	if hs:
 		var hand: Node3D = hs.instantiate()
@@ -197,7 +198,7 @@ func _build_mesh() -> void:
 		var fingers := HAND_FINGERS.normalized()
 		var palm := Vector3(0, 0, 1) # facing the phone's back, toward her
 		palm = (palm - fingers * palm.dot(fingers)).normalized()
-		hand.basis = Basis(fingers.cross(palm), fingers, palm)
+		hand.basis = Basis(fingers.cross(palm), palm, -fingers)
 		hand.position = HAND_POS
 		for mi in hand.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).layers = 4

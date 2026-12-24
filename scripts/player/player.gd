@@ -510,8 +510,8 @@ func struggle() -> void:
 
 
 ## His gloved hands come up into her view and clutch at her while she fights him off (a posed
-## cut of his own model, tools/make_hand.py: x thumb side, y fingers, z palm). The left is the
-## right one mirrored.
+## cut of his own model, tools/make_hand.py; in Godot x is the thumb side, -z the fingers, +y the
+## palm). The left is the right one mirrored.
 var _hands: Array[Node3D] = []
 func _grab_hands(on: bool) -> void:
 	if not on:
@@ -525,11 +525,11 @@ func _grab_hands(on: bool) -> void:
 	var hs: PackedScene = load("res://assets/characters/people/evan_hand.glb")
 	if hs == null:
 		return
-	var fingers := Vector3(-0.55, 0.55, -0.62).normalized()
+	var fingers := Vector3(-0.5, 0.7, -0.5).normalized() # in, up and away: the forearm leaves the frame low
 	var palm := Vector3(0.1, 0.0, 1.0) # toward her
 	palm = (palm - fingers * palm.dot(fingers)).normalized()
-	var b := Basis(fingers.cross(palm), fingers, palm)
-	var wrist := Vector3(0.26, -0.3, -0.32)
+	var b := Basis(fingers.cross(palm), palm, -fingers)
+	var wrist := Vector3(0.27, -0.26, -0.34)
 	var mirror := Basis.from_scale(Vector3(-1, 1, 1))
 	for side in [1, -1]:
 		var h: Node3D = hs.instantiate()

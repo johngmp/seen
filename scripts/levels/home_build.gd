@@ -135,7 +135,7 @@ func _build() -> void:
 	_patrol()
 	_make_rain()
 	_environment_tweaks()
-	add_bounce_light(AABB(Vector3(0.0, F - 0.2, -8.7), Vector3(11.3, CEIL + 0.5, 9.0))) # flat 4B
+	add_bounce_light(AABB(Vector3(0.0, F - 0.2, -8.7), Vector3(11.3, CEIL + 0.5, 9.0)), "home_4b") # flat 4B
 	for i in lamps.size():
 		set_lamp(i, false)
 

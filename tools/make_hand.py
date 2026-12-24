@@ -1,5 +1,5 @@
 # Cuts Nora's right hand and coat cuff out of her model, posed gripping a phone, and exports it in a
-# wrist frame (x: index side, y: toward the fingers, z: out of the back of the hand) for the phone.
+# wrist frame (Blender: x thumb side, y fingers, z palm; glTF makes that x, -z, +y in Godot).
 #   blender --background --python tools/make_hand.py [-- evan]
 #   (no argument: Nora's hand round her phone; "evan": his gloved hand, clawed, for the catch)
 import bpy, math, sys, bmesh, os
@@ -48,8 +48,8 @@ inv = frame.inverted()
 print("FRAME x", tuple(round(c, 3) for c in x), "y", tuple(round(c, 3) for c in y), "z", tuple(round(c, 3) for c in z))
 keep = {"Human_x": 0.26, "Human.punkduck_winter_coat_x": 0.24}
 if WHO == "evan":
-    keep = {"Human_x": 0.55, "Human.punkduck_winter_coat_x": 0.55, "Human.toigo_gloves_short_x": 0.3,
-            "Human.mindfront_knitted_sweater_01_x": 0.55}
+    keep = {"Human_x": 0.3, "Human.punkduck_winter_coat_x": 0.3, "Human.toigo_gloves_short_x": 0.3,
+            "Human.mindfront_knitted_sweater_01_x": 0.3}
 for o in list(bpy.data.objects):
     if o.type == "MESH" and o.name not in keep:
         bpy.data.objects.remove(o, do_unlink=True)
@@ -66,7 +66,7 @@ for o in [o for o in bpy.data.objects if o.type == "MESH"]:
     bm = bmesh.new()
     bm.from_mesh(me)
     lim = keep[o.name]
-    gone = [v for v in bm.verts if (v.co - wrist).length > lim or v.co.x > wrist.x + (0.4 if WHO == "evan" else 0.12)]
+    gone = [v for v in bm.verts if (v.co - wrist).length > lim or v.co.x > wrist.x + (0.2 if WHO == "evan" else 0.12)]
     bmesh.ops.delete(bm, geom=gone, context="VERTS")
     bm.to_mesh(me)
     bm.free()

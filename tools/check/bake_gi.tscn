@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/check/bake_gi.gd" id="1"]
+
+[node name="BakeGI" type="Node"]
+script = ExtResource("1")

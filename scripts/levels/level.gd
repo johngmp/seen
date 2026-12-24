@@ -79,16 +79,24 @@ func _on_phone_raised(raised: bool) -> void:
 ## the level's geometry a moment after it loads. Its lighting stays live, so lamps and power cuts
 ## still change how light spills round the room.
 var voxel_gis: Array[VoxelGI] = []
-func add_bounce_light(box: AABB) -> void:
-	if int(Game.settings.quality) < 2:
+## The bake is shipped (assets/gi/<key>.res, made by tools/check/bake_gi.tscn), so loading costs
+## nothing; without the file it bakes here, inside the load. Re-bake after changing the room.
+func add_bounce_light(box: AABB, key: String) -> void:
+	if int(Game.settings.quality) < 2 and not OS.get_cmdline_user_args().has("bake_gi"):
 		return
 	var vg := VoxelGI.new()
 	vg.size = box.size
 	vg.subdiv = VoxelGI.SUBDIV_128
+	vg.name = "Bounce_" + key
 	add_child(vg)
 	vg.global_position = box.get_center()
+	vg.set_meta("key", key)
 	voxel_gis.append(vg)
-	_bake_bounce(vg) # now, inside the load, not as a freeze after the first frame
+	var path := "res://assets/gi/%s.res" % key
+	if ResourceLoader.exists(path) and not OS.get_cmdline_user_args().has("bake_gi"):
+		vg.data = load(path)
+		return
+	_bake_bounce(vg)
 
 
 func _bake_bounce(vg: VoxelGI) -> void:
