@@ -541,6 +541,15 @@ func _grab_hands(on: bool) -> void:
 		for mi in h.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).layers = 4
 			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# As dark as he looks in the world: black leather gloves, charcoal wool.
+			var glove := String(mi.name).to_lower().contains("glove")
+			for si in (mi as MeshInstance3D).mesh.get_surface_count():
+				var src := (mi as MeshInstance3D).mesh.surface_get_material(si) as StandardMaterial3D
+				if src:
+					var dm := src.duplicate() as StandardMaterial3D
+					dm.albedo_color = src.albedo_color * Color(0.22, 0.22, 0.24) if glove else src.albedo_color * Color(0.4, 0.4, 0.42)
+					dm.roughness = 0.42 if glove else 0.9
+					(mi as MeshInstance3D).set_surface_override_material(si, dm)
 		var tw := h.create_tween()
 		tw.tween_property(h, "position", p, 0.12 + 0.05 * float(side < 0)).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 		_hands.append(h)
