@@ -114,9 +114,11 @@ func _place_probes() -> void:
 		return
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	# A level that bakes its nav mesh on a thread (the subway) isn't ready yet: wait for it.
+	# A level that bakes its nav mesh on a thread isn't ready yet: wait for it (a level with its
+	# own seed points, the subway, whose nav mesh only covers the ride, doesn't need it).
+	var extra := probe_seeds()
 	for _w in 600:
-		if nav.navigation_mesh != null and nav.navigation_mesh.get_polygon_count() > 0 and not nav.is_baking():
+		if not extra.is_empty() or (nav.navigation_mesh != null and nav.navigation_mesh.get_polygon_count() > 0 and not nav.is_baking()):
 			break
 		await get_tree().process_frame
 	var nm := nav.navigation_mesh
@@ -125,6 +127,11 @@ func _place_probes() -> void:
 	var verts := nm.get_vertices()
 	var seen := {}
 	var seeds: Array[Vector3] = []
+	for c in extra:
+		var key := Vector3i(floori(c.x / PROBE_CELL), floori(c.y / 2.5), floori(c.z / PROBE_CELL))
+		if not seen.has(key):
+			seen[key] = true
+			seeds.append(c + Vector3(0, 1.4, 0))
 	for i in nm.get_polygon_count():
 		var poly := nm.get_polygon(i)
 		var c := Vector3.ZERO
@@ -207,6 +214,11 @@ func _build() -> void:
 ## Override: run the chapter from Game.checkpoint.
 func _start() -> void:
 	pass
+
+
+## Floor points for reflection probes, for a level whose nav mesh doesn't cover its rooms.
+func probe_seeds() -> Array[Vector3]:
+	return []
 
 
 func _on_settings() -> void:

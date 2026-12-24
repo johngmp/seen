@@ -2157,3 +2157,23 @@ func marlowe_mood() -> void:
 	env.volumetric_fog_albedo = Color(0.9, 0.86, 0.78)
 	env.ambient_light_energy = 0.035
 	env.adjustment_saturation = 0.75
+
+
+## Reflection probe seeds (the nav mesh only covers the ride): a grid over the ticket hall and
+## both platforms, kept where there is a floor below and a ceiling above.
+func probe_seeds() -> Array[Vector3]:
+	var pts: Array[Vector3] = []
+	var cand: Array[Vector3] = []
+	for x in range(-14, 15, 4):
+		for z in range(-18, 1, 4):
+			cand.append(Vector3(x, HALL_Y, z))
+	for x in range(-42, 43, 6):
+		for z in [(P1_Z0 + P1_Z1) * 0.5, (P2_Z0 + P2_Z1) * 0.5]:
+			cand.append(Vector3(x, LOW_Y, z))
+	var space := get_world_3d().direct_space_state
+	for c in cand:
+		var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(c + Vector3(0, 1.0, 0), c + Vector3(0, -0.6, 0), 1))
+		var up := space.intersect_ray(PhysicsRayQueryParameters3D.create(c + Vector3(0, 1.0, 0), c + Vector3(0, 8.0, 0), 1 | Audio.AUDIO_LAYER))
+		if not down.is_empty() and not up.is_empty():
+			pts.append(down.position)
+	return pts
