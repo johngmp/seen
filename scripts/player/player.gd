@@ -319,7 +319,12 @@ func _camera_feel(delta: float) -> void:
 	# A stumble: the view drops and comes back up (gentler with camera shake off).
 	_dip = move_toward(_dip, 0.0, delta * 0.5)
 	bob.y -= sin(clampf(_dip / 0.6, 0.0, 1.0) * PI) * (0.14 if Game.settings.camera_shake else 0.05)
-	head.position = Vector3(0, _eye, 0) + bob + _shake_offset
+	_reach_t = move_toward(_reach_t, 0.0, delta * 1.6)
+	head.position = Vector3(0, _eye, 0) + bob + _shake_offset + _reach * sin(_reach_t * PI)
+
+
+var _reach := Vector3.ZERO
+var _reach_t := 0.0
 
 
 func shake(amount := 0.6) -> void:
@@ -383,6 +388,13 @@ func _interaction(delta: float) -> void:
 
 
 func _use(t: Interactable) -> void:
+	# She leans in to what she reaches for: the view dips a little toward it and back.
+	var to := t.global_position - head.global_position
+	var flat := Vector3(to.x, 0.0, to.z)
+	if flat.length() > 0.05:
+		_reach = (global_basis.inverse() * flat.normalized()) * 0.07
+		_reach.y = clampf(to.y, -0.6, 0.2) * 0.08
+		_reach_t = 1.0
 	t.use(self)
 	interacted.emit(t)
 	if t.one_shot or not t.enabled:
@@ -489,10 +501,49 @@ func struggle() -> void:
 	Audio.loop("struggle_breath", "breathing_heavy", 0.0, 0.1, "SFX")
 	var keys := "Hold  E" if Game.settings.struggle_hold else "Mash  A  /  D"
 	Hud.show_struggle(true, keys, 0.0)
+	_grab_hands(true)
 	await struggle_finished
+	_grab_hands(false)
 	Hud.show_struggle(false)
 	Audio.stop_loop("struggle_breath", 1.5)
 	set_hurt(15.0)
+
+
+## His gloved hands come up into her view and clutch at her while she fights him off (a posed
+## cut of his own model, tools/make_hand.py: x thumb side, y fingers, z palm). The left is the
+## right one mirrored.
+var _hands: Array[Node3D] = []
+func _grab_hands(on: bool) -> void:
+	if not on:
+		for h in _hands:
+			if is_instance_valid(h):
+				var tw := h.create_tween()
+				tw.tween_property(h, "position", h.position + Vector3(0, -0.35, 0.1), 0.25).set_ease(Tween.EASE_IN)
+				tw.tween_callback(h.queue_free)
+		_hands.clear()
+		return
+	var hs: PackedScene = load("res://assets/characters/people/evan_hand.glb")
+	if hs == null:
+		return
+	var fingers := Vector3(-0.55, 0.55, -0.62).normalized()
+	var palm := Vector3(0.1, 0.0, 1.0) # toward her
+	palm = (palm - fingers * palm.dot(fingers)).normalized()
+	var b := Basis(fingers.cross(palm), fingers, palm)
+	var wrist := Vector3(0.26, -0.3, -0.32)
+	var mirror := Basis.from_scale(Vector3(-1, 1, 1))
+	for side in [1, -1]:
+		var h: Node3D = hs.instantiate()
+		cam.add_child(h)
+		h.basis = b if side == 1 else mirror * b
+		var p := wrist if side == 1 else mirror * wrist
+		h.position = p + Vector3(0, -0.3, 0.1)
+		h.set_meta("rest", p)
+		for mi in h.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).layers = 4
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var tw := h.create_tween()
+		tw.tween_property(h, "position", p, 0.12 + 0.05 * float(side < 0)).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+		_hands.append(h)
 
 
 func _struggle_input(event: InputEvent) -> void:
@@ -510,6 +561,14 @@ func _struggle_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	if _struggling:
+		var t := Time.get_ticks_msec() * 0.001
+		for i in _hands.size():
+			var h := _hands[i]
+			if is_instance_valid(h) and h.has_meta("rest"):
+				var pull := (1.0 - _struggle_progress) * 0.05 # he lets go as she wins
+				var rest: Vector3 = h.get_meta("rest")
+				h.position = h.position.lerp(rest + Vector3(sin(t * 23.0 + i * 2.0) * 0.012, cos(t * 19.0 + i) * 0.01 + pull * sin(t * 7.0 + i), -pull), clampf(delta * 18.0, 0.0, 1.0))
 	if _struggling and Game.settings.struggle_hold:
 		if Input.is_action_pressed("interact"):
 			_struggle_progress += delta / 2.0

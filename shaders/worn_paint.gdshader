@@ -3,7 +3,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque;
 
 uniform vec4 paint : source_color = vec4(0.82, 0.82, 0.78, 1.0);
-uniform float wear = 0.45;
+uniform float wear = 0.3;
 
 varying vec3 wpos;
 
@@ -24,10 +24,11 @@ float fbm(vec2 p) {
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 void fragment() {
-	float n = fbm(wpos.xz * 3.0);
+	// Broad worn patches with a crumbly edge; most of the paint is still there.
+	float n = fbm(wpos.xz * 1.4) * 0.75 + fbm(wpos.xz * 11.0) * 0.25;
 	// Tyre tracks wear two bands along the lane harder than the rest.
 	float tracks = smoothstep(0.6, 0.0, abs(fract(wpos.z / 3.4) - 0.5) * 4.0 - 0.6);
-	float keep = smoothstep(wear + tracks * 0.2, wear + tracks * 0.2 + 0.08, n);
+	float keep = smoothstep(wear + tracks * 0.1, wear + tracks * 0.1 + 0.05, n);
 	float grit = fbm(wpos.xz * 22.0);
 	vec3 c = paint.rgb * mix(0.55, 1.0, grit) * mix(0.6, 1.0, fbm(wpos.xz * 0.8));
 	ALBEDO = c * 0.6;

@@ -12,6 +12,8 @@ func _ready():
 	Game.chapter = args.get("chapter", Game.chapter)
 	Game.checkpoint = args.get("checkpoint", "prologue")
 	Game.settings.content_note_seen = true
+	if args.has("quality"):
+		Game.settings.quality = int(args["quality"])
 	Game.settings.hints_seen = ["move", "run", "sneak", "laptop", "phone", "hide", "camera", "look_back"]
 	inst = load(args.scene).instantiate()
 	get_tree().root.add_child.call_deferred(inst)
@@ -25,6 +27,8 @@ func _frames(n: int) -> void:
 func _run() -> void:
 	await _frames(int(args.get("first", "240")))
 	Hud.black(false)
+	if args.get("struggle", "0") == "1":
+		inst.get("player").struggle()
 	if args.get("phone", "0") == "1":
 		var ph = inst.get("player").phone
 		ph.raise()

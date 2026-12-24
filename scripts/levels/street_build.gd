@@ -117,8 +117,9 @@ func _bake_nav() -> void:
 func _materials() -> void:
 	m.road = B.wet("asphalt_02", 0.22, Color(0.62, 0.62, 0.64), 0.34, 1.0)
 	m.pave = B.wet("concrete_pavers", 0.5, Color(0.7, 0.7, 0.72), 0.22, 2.0)
-	m.crossing = B.shader_mat("res://shaders/worn_paint.gdshader", {"wear": 0.42})
+	m.crossing = B.shader_mat("res://shaders/worn_paint.gdshader", {"wear": 0.36})
 	m.kerb = B.mat("rough_concrete", 0.6, Color(0.6, 0.6, 0.6), 0.7)
+	m.sill = B.mat("rough_concrete", 1.5, Color(0.72, 0.7, 0.66), 0.75)
 	m.brick = B.mat("red_brick_03", 0.95, Color(0.8, 0.75, 0.72))
 	m.dark_brick = B.mat("dark_brick_wall", 1.1, Color(0.8, 0.8, 0.82))
 	m.concrete = B.mat("concrete_wall_008", 0.35, Color(0.75, 0.75, 0.76))
@@ -195,6 +196,31 @@ func _pave_rect(x0: float, z0: float, x1: float, z1: float) -> void:
 	if x1 - x0 < 0.01 or z1 - z0 < 0.01:
 		return
 	B.slab(geo, x0, z0, x1, z1, 0.0, 0.2, m.pave, "wet")
+	_litter(x0, z0, x1, z1)
+
+
+## Old gum flattened into the paving, the odd cigarette end and a darker oil patch: a few per
+## sidewalk rectangle, more where people stand.
+func _litter(x0: float, z0: float, x1: float, z1: float) -> void:
+	var area := (x1 - x0) * (z1 - z0)
+	var lr := RandomNumberGenerator.new()
+	lr.seed = int(x0 * 13.0 + z0 * 7.0 + x1)
+	for i in int(area / 6.0):
+		var p := Vector3(lr.randf_range(x0 + 0.2, x1 - 0.2), 0.05, lr.randf_range(z0 + 0.2, z1 - 0.2))
+		var sz := lr.randf_range(0.05, 0.09)
+		B.decal(geo, "gum_00%d" % (1 + i % 2), p, Vector3(sz, 0.1, sz), Vector3.UP, Color(0.55, 0.53, 0.5, 0.9), lr.randf() * TAU)
+	var butt := B.color(Color(0.85, 0.8, 0.7), 0.8)
+	var filt := B.color(Color(0.75, 0.5, 0.25), 0.8)
+	for i in int(area / 25.0):
+		var p := Vector3(lr.randf_range(x0 + 0.2, x1 - 0.2), 0.0055, lr.randf_range(z0 + 0.2, z1 - 0.2))
+		var c := B.cylinder(geo, 0.0045, 0.03, p, butt, false, 6)
+		c.rotation = Vector3(0, lr.randf() * TAU, PI * 0.5)
+		var f := B.cylinder(c, 0.0047, 0.012, Vector3(0, 0.02, 0), filt, false, 6)
+		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in int(area / 60.0):
+		var p := Vector3(lr.randf_range(x0 + 0.5, x1 - 0.5), 0.1, lr.randf_range(z0 + 0.5, z1 - 0.5))
+		B.decal(geo, "leak_016a_grime", p, Vector3(lr.randf_range(0.6, 1.2), 0.3, lr.randf_range(0.5, 1.0)), Vector3.UP, Color(0.3, 0.3, 0.32, 0.45), lr.randf() * TAU)
 
 
 # ---------------------------------------------------------------- buildings
@@ -246,6 +272,13 @@ func building(o: Vector3, cols: int, storeys: int, rot_y: float, depth: float, s
 				var win_name := wall_name.substr(5) # "window_..._0N"
 				B.piece(b, KIT, win_name, ref, pos)
 				_window_interior(b, Vector3(c * 3.0 + 1.5, 3.0 + s * 3.0 + 1.3, -0.45))
+				# A stone sill that sticks out and catches the light.
+				var wa := B.piece_aabb(KIT, win_name)
+				var sw: float = clampf(wa.size.x + 0.2, 1.0, 2.6) if wa.size != Vector3.ZERO else 1.7
+				var sy: float = (wa.position.y - a.position.y) if wa.size != Vector3.ZERO else 0.5
+				B.box(b, Vector3(sw, 0.07, 0.16), Vector3(c * 3.0 + 1.5, 3.0 + s * 3.0 + sy - 0.035, 0.08), m.sill, false)
+		# A ledge between storeys.
+		B.box(b, Vector3(w, 0.14, 0.1), Vector3(w * 0.5, 3.0 + s * 3.0, 0.05), m.sill, false)
 	# Weather: dirty water runs down from sills and the cornice, darker at the base of the wall.
 	var wr := RandomNumberGenerator.new()
 	wr.seed = int(o.x * 31.0 + o.z * 17.0)

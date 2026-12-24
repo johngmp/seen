@@ -17,8 +17,8 @@ const RAISED_ROT := Vector3(4.0, -6.0, 1.5)
 const LOWERED_POS := Vector3(0.17, -0.42, -0.25)
 const LOWERED_ROT := Vector3(-55.0, -15.0, 10.0)
 
-const HAND_POS := Vector3(0.05, -0.062, -0.03)
-const HAND_TILT := 0.35
+const HAND_POS := Vector3(0.045, -0.085, -0.03) # the wrist, below and right of the phone
+const HAND_FINGERS := Vector3(-0.42, 1.0, 0.0)
 var _hand: Node3D
 
 const BLUE := Color(0.13, 0.48, 1.0)
@@ -187,18 +187,17 @@ func _build_mesh() -> void:
 		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_mesh_root.add_child(f)
 	_mesh_root.set_meta("screen", screen)
-	# Her right hand round the phone's back: fingers curling over the far edge, the coat cuff at
-	# the wrist (a posed cut of her own model, tools/make_hand.py). Hand frame: fingers -Z,
-	# palm +Y, index side +X.
+	# Her right hand round the phone's back: the palm against it, fingers running up and left to
+	# curl over the far edge, thumb along the near one, the coat cuff at the wrist. A posed cut of
+	# her own model (tools/make_hand.py), exported in a wrist frame: x thumb side, y fingers, z palm.
 	var hs: PackedScene = load("res://assets/characters/people/nora_hand.glb")
 	if hs:
 		var hand: Node3D = hs.instantiate()
 		_mesh_root.add_child(hand)
-		var palm := Vector3(0, 0, 1)
-		var fingers := Vector3(-1.0, HAND_TILT, 0).normalized()
-		var zh := -fingers
-		var xh := palm.cross(zh)
-		hand.basis = Basis(xh, palm, zh)
+		var fingers := HAND_FINGERS.normalized()
+		var palm := Vector3(0, 0, 1) # facing the phone's back, toward her
+		palm = (palm - fingers * palm.dot(fingers)).normalized()
+		hand.basis = Basis(fingers.cross(palm), fingers, palm)
 		hand.position = HAND_POS
 		for mi in hand.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).layers = 4
