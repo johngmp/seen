@@ -144,6 +144,8 @@ func _build() -> void:
 ## Every light in 4B and the corridor off or on. The street, the window spill, the TV's standby LED,
 ## the exit sign and the light under 4C's door stay as they are.
 func set_power(on: bool) -> void:
+	if on != power_on:
+		refresh_probes.call_deferred() # reflections follow the lights
 	power_on = on
 	for l in apt_lights:
 		var li := lamps.find(l)
@@ -1218,8 +1220,19 @@ func _flat_4c() -> void:
 	# Coat stand with his coat and hat, an umbrella stand, a little table and its lamp.
 	B.cylinder(geo, 0.015, 1.75, Vector3(3.8, F + 0.875, -10.5), m.oak)
 	B.cylinder(geo, 0.15, 0.02, Vector3(3.8, F + 0.01, -10.5), m.oak)
-	B.cbox(geo, Vector3(0.16, 0.8, 0.42), Vector3(3.84, F + 1.25, -10.55), B.mat("wool_boucle", 2.0, Color(0.3, 0.27, 0.22)), 0.06, false)
-	_cone(geo, 0.1, 0.13, 0.08, Vector3(3.8, F + 1.8, -10.5), B.color(Color(0.2, 0.18, 0.15), 0.8))
+	_coat(geo, Vector3(3.86, F + 1.68, -10.5), 0.44, 1.0, B.mat("wool_boucle", 2.0, Color(0.3, 0.27, 0.22)), 0.0, 0.16)
+	# His felt hat on the top peg: crown, pinched top, ribbon band, a soft brim.
+	var felt := B.mat("velour_velvet", 3.0, Color(0.16, 0.14, 0.12), 1.3)
+	var hat := Node3D.new()
+	geo.add_child(hat)
+	hat.position = Vector3(3.8, F + 1.76, -10.5)
+	hat.rotation = Vector3(0.12, 0.4, -0.08)
+	var crown := _soft_cyl(hat, 0.075, 0.088, 0.11, Vector3(0, 0.07, 0), felt)
+	crown.scale = Vector3(1.0, 1.0, 1.15)
+	B.cushion(hat, Vector3(0.15, 0.03, 0.18), Vector3(0, 0.122, 0), felt, 0.6)
+	var band := _soft_cyl(hat, 0.089, 0.09, 0.025, Vector3(0, 0.028, 0), B.color(Color(0.05, 0.045, 0.04), 0.5))
+	band.scale = Vector3(1.0, 1.0, 1.15)
+	B.cushion(hat, Vector3(0.34, 0.012, 0.38), Vector3(0, 0.012, 0), felt, 0.9)
 	B.cylinder(geo, 0.09, 0.45, Vector3(5.0, F + 0.225, -10.5), m.brass)
 	_rod(geo, Vector3(4.98, F + 0.1, -10.5), Vector3(5.05, F + 0.85, -10.45), 0.012, m.black)
 	B.cbox(geo, Vector3(0.32, 0.03, 0.5), Vector3(5.02, F + 0.78, -11.2), m.oak, 0.008, false)
@@ -1273,28 +1286,10 @@ func _top_of(n: Node3D) -> float:
 ## A coat on a hanger or hook: a shaped cloth silhouette, `width` across, hanging from `top`.
 ## `yaw` is the direction its front faces.
 func _coat(parent: Node3D, top: Vector3, width: float, length: float, mat: Material, yaw := 90.0, thick := 0.14) -> Node3D:
-	var r := Node3D.new()
-	parent.add_child(r)
-	r.position = top
-	r.rotation.y = deg_to_rad(yaw - 90.0)
-	var cm := _cloth(mat)
-	var hw := width * 0.5
-	var flat := thick / width # squash round shapes into a coat's depth
-	# A hanging loop, rounded shoulders, and a soft tapering body that flares towards the hem.
-	_rod(r, Vector3(0, 0.0, 0), Vector3(0, -0.07, 0), 0.006, cm)
-	var sh := _soft_cyl(r, hw * 0.55, hw * 0.55, width * 0.9, Vector3(0, -0.12, 0), cm)
-	sh.rotation.x = PI * 0.5
-	sh.scale = Vector3(flat * 1.6, 1.0, 1.0)
-	var body := _soft_cyl(r, hw * 0.86, hw * 1.04, length - 0.12, Vector3(0, -0.12 - (length - 0.12) * 0.5, 0), cm)
-	body.scale = Vector3(flat * 1.1, 1.0, 1.0)
-	# A collar folded over at the neck and sleeves hanging by the sides.
-	var col := _soft_cyl(r, 0.06, 0.085, 0.09, Vector3(0, -0.07, 0), cm)
-	col.scale = Vector3(1.0, 1.0, 1.2)
-	for sz: float in [-1.0, 1.0]:
-		var sl := _soft_cyl(r, 0.045, 0.055, length * 0.6, Vector3(thick * 0.1, -0.15 - length * 0.3, sz * (hw - 0.02)), cm)
-		sl.rotation.x = sz * 0.06
-	# The button line down the front.
-	B.box(r, Vector3(0.004, length * 0.7, 0.008), Vector3(thick * 0.55 + 0.004, -0.17 - length * 0.36, 0.0), B.color(Color(0.03, 0.03, 0.03), 0.8), false)
+	var r := B.garment(parent, top, width, length, thick, mat, yaw - 90.0, int(top.z * 100.0))
+	# The hanging loop and the button line down the front.
+	_rod(r, Vector3(0, 0.0, 0), Vector3(0, -0.06, 0), 0.006, mat)
+	B.box(r, Vector3(0.004, length * 0.72, 0.008), Vector3(thick * 0.5 + 0.004, -0.15 - length * 0.36, 0.0), B.color(Color(0.03, 0.03, 0.03), 0.8), false)
 	return r
 
 
@@ -1488,7 +1483,7 @@ func _hall() -> void:
 	fuse_door.position = Vector3(5.024, F + 1.55, -8.085)
 	B.cbox(fuse_door, Vector3(0.015, 0.47, 0.37), Vector3(-0.006, 0, 0.185), B.color(Color(0.8, 0.8, 0.76), 0.45), 0.006, false)
 	B.box(fuse_door, Vector3(0.012, 0.06, 0.02), Vector3(-0.018, 0.0, 0.34), m.grey_plastic, false)
-	B.text(fuse_door, "DANGER\n230V", Vector3(-0.015, 0.12, 0.185), 0.018, -90.0, Color(0.7, 0.1, 0.05), Hud.font_bold)
+	B.text(fuse_door, "DANGER\n120/240V", Vector3(-0.015, 0.12, 0.185), 0.018, -90.0, Color(0.7, 0.1, 0.05), Hud.font_bold)
 	# The front door's inside: deadbolts, the chain, a peephole cover, a doormat.
 	var lb := door_4b.body
 	for ly in [1.08, 1.42]:
@@ -2138,41 +2133,45 @@ func _bedroom() -> void:
 	B.cbox(geo, Vector3(2.0, 0.22, 1.52), Vector3(9.94, F + 0.61, -4.4), m.linen, 0.05, false)
 	# The far (north) half of the bedding never changes. bed_made is the rest as she left it;
 	# bed_slept (wave 2) has the duvet turned back off the near half and someone's shape in it.
-	var drape_n := B.cbox(geo, Vector3(1.5, 0.16, 0.04), Vector3(9.68, F + 0.66, -5.22), _cloth(m.duvet), 0.02, false)
-	drape_n.rotation.x = -0.08
-	var pil_n := B.cbox(geo, Vector3(0.34, 0.13, 0.62), Vector3(10.7, F + 0.8, -4.82), _cloth(m.linen), 0.06, false)
-	pil_n.rotation.z = 0.35
-	B.cbox(geo, Vector3(0.3, 0.1, 0.42), Vector3(10.5, F + 0.82, -4.4), _cloth(m.velvet), 0.05, false).rotation.z = 0.3
+	# Mattress top is at F + 0.72, from x 8.94 (foot) to 10.94 (head), z -5.16 to -3.64.
+	var top := F + 0.722
+	# Her pillows and the cushion on the far side never change.
+	B.cushion(geo, Vector3(0.42, 0.15, 0.64), Vector3(10.66, top + 0.1, -4.8), _cloth(m.linen), 0.32).rotation.z = 0.42
+	B.cushion(geo, Vector3(0.38, 0.13, 0.6), Vector3(10.48, top + 0.1, -4.72), _cloth(m.linen), 0.32).rotation = Vector3(0.0, 0.1, 0.28)
+	B.cushion(geo, Vector3(0.3, 0.12, 0.42), Vector3(10.3, top + 0.1, -4.4), _cloth(m.velvet), 0.4).rotation = Vector3(0.05, -0.2, 0.32)
 	bed_made = Node3D.new()
 	geo.add_child(bed_made)
-	var duv := B.cbox(bed_made, Vector3(1.5, 0.09, 1.66), Vector3(9.68, F + 0.75, -4.4), _cloth(m.duvet), 0.045, false)
-	duv.rotation.z = 0.01
-	var drape := B.cbox(bed_made, Vector3(1.5, 0.16, 0.04), Vector3(9.68, F + 0.66, -3.58), _cloth(m.duvet), 0.02, false)
-	drape.rotation.x = 0.08
-	var fold := B.cbox(bed_made, Vector3(0.36, 0.11, 1.66), Vector3(10.38, F + 0.77, -4.4), _cloth(m.linen), 0.05, false)
-	fold.rotation.z = -0.04
-	var pil := B.cbox(bed_made, Vector3(0.34, 0.13, 0.62), Vector3(10.7, F + 0.8, -3.98), _cloth(m.linen), 0.06, false)
-	pil.rotation.z = 0.35
-	B.cbox(bed_made, Vector3(0.45, 0.04, 1.66), Vector3(9.15, F + 0.81, -4.4), _cloth(m.throw), 0.018, false)
+	# The duvet, quilted in squares, drapes down both sides and over the foot; the top sheet is
+	# folded back over it at the head end.
+	B.quilt(bed_made, 8.94, -5.16, 10.32, -3.64, top, Vector4(0.24, 0.0, 0.22, 0.22), m.duvet, 0.035, 0.34, 3)
+	B.quilt(bed_made, 10.16, -5.16, 10.44, -3.64, top + 0.05, Vector4(0.0, 0.0, 0.2, 0.2), m.linen, 0.012, 0.5, 5)
+	B.cushion(bed_made, Vector3(0.42, 0.15, 0.64), Vector3(10.66, top + 0.1, -3.98), _cloth(m.linen), 0.32).rotation.z = 0.42
+	B.quilt(bed_made, 8.98, -5.16, 9.42, -3.64, top + 0.075, Vector4(0.0, 0.0, 0.18, 0.18), m.throw, 0.008, 0.6, 7)
 	bed_slept = Node3D.new()
 	geo.add_child(bed_slept)
-	var half := B.cbox(bed_slept, Vector3(1.5, 0.09, 0.86), Vector3(9.68, F + 0.75, -4.8), _cloth(m.duvet), 0.045, false)
-	half.rotation.z = 0.01
-	# The turned-back part: folded over on itself, a thick soft roll down the middle of the bed.
-	var roll := B.cbox(bed_slept, Vector3(1.42, 0.1, 0.4), Vector3(9.72, F + 0.82, -4.4), _cloth(m.duvet), 0.045, false)
-	roll.rotation = Vector3(0.16, 0.04, 0.02)
-	var fold_n := B.cbox(bed_slept, Vector3(0.36, 0.11, 0.84), Vector3(10.38, F + 0.77, -4.8), _cloth(m.linen), 0.05, false)
-	fold_n.rotation.z = -0.04
+	# The duvet thrown back off the near half: it covers the far half and is turned over on itself
+	# in a soft roll down the middle.
+	B.quilt(bed_slept, 8.94, -5.16, 10.32, -4.55, top, Vector4(0.24, 0.0, 0.22, 0.0), m.duvet, 0.035, 0.34, 3)
+	B.quilt(bed_slept, 10.16, -5.16, 10.44, -4.55, top + 0.05, Vector4(0.0, 0.0, 0.2, 0.0), m.linen, 0.012, 0.5, 5)
+	var roll := MeshInstance3D.new()
+	var rc := CapsuleMesh.new()
+	rc.radius = 0.09
+	rc.height = 1.5
+	rc.radial_segments = 24
+	roll.mesh = rc
+	roll.material_override = _cloth(m.duvet)
+	bed_slept.add_child(roll)
+	roll.position = Vector3(9.66, top + 0.07, -4.48)
+	roll.rotation = Vector3(0.0, 0.04, PI * 0.5)
+	roll.scale = Vector3(0.75, 1.0, 1.25)
 	# Her pillow, dented, and the long hollow of a body in the bottom sheet.
-	var pil_d := B.cbox(bed_slept, Vector3(0.36, 0.1, 0.6), Vector3(10.66, F + 0.78, -3.98), _cloth(m.linen), 0.05, false)
-	pil_d.rotation = Vector3(0.05, 0.12, 0.22)
-	bed_slept.add_child(_hollow(Vector3(10.64, F + 0.84, -3.98), Vector2(0.34, 0.3), 0.8, -0.22))
+	B.cushion(bed_slept, Vector3(0.42, 0.11, 0.62), Vector3(10.64, top + 0.07, -3.98), _cloth(m.linen), 0.32).rotation = Vector3(0.05, 0.12, 0.3)
+	bed_slept.add_child(_hollow(Vector3(10.6, F + 0.84, -3.98), Vector2(0.34, 0.3), 0.8, -0.22))
 	# Shoulders, hips, legs: a body's length of hollows in the bottom sheet.
 	bed_slept.add_child(_hollow(Vector3(10.05, F + 0.7225, -3.98), Vector2(0.7, 0.55), 0.85, 0.0))
 	bed_slept.add_child(_hollow(Vector3(9.55, F + 0.723, -3.97), Vector2(0.75, 0.5), 0.8, 0.05))
 	bed_slept.add_child(_hollow(Vector3(9.05, F + 0.7235, -3.93), Vector2(0.8, 0.36), 0.65, 0.08))
-	var thr2 := B.cbox(bed_slept, Vector3(0.45, 0.04, 0.9), Vector3(9.15, F + 0.81, -4.85), _cloth(m.throw), 0.018, false)
-	thr2.rotation.y = 0.05
+	B.quilt(bed_slept, 8.98, -5.16, 9.42, -4.6, top + 0.075, Vector4(0.0, 0.0, 0.18, 0.0), m.throw, 0.008, 0.6, 7)
 	bed_slept.visible = false
 	B.cbox(geo, Vector3(0.08, 1.2, 1.72), Vector3(10.93, F + 0.75, -4.4), m.velvet_head, 0.04, false)
 	for bz in [-5.17, -3.63]:

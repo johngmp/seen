@@ -423,12 +423,36 @@ static func _ground_lobby() -> void:
 	var z1 := c.z + 8.0
 	for z in [c.z - 6.6, c.z + 6.6, c.z - 2.6, c.z + 2.6]:
 		B.prop(o.geo, "potted_plant_01", Vector3(x1 - 0.9, 0, z), r.randf() * 360.0, 1.5, true)
-	# Art on the panelled walls, big enough for a 5 m room, each lit by a little spot.
+	# Big color-field canvases on the panelled walls, each washed by its own picture light.
+	var seed := 3
 	for x in [x0 + 4.5, x0 + 10.0, x0 + 15.5]:
-		B.prop(o.geo, "hanging_picture_frame_02", Vector3(x, 2.1, z1 - 0.1), 180.0, 2.2, false)
-		B.prop(o.geo, "hanging_picture_frame_02", Vector3(x, 2.1, z0 + 0.1), 0.0, 2.2, false)
-		var sp := B.spot(o, Vector3(x, 3.6, z1 - 0.6), Color(1.0, 0.88, 0.7), 1.2, 3.0, 35.0, false)
-		sp.rotation_degrees.x = -60
+		for side in [1, -1]:
+			var zw: float = (z1 - 0.12) if side == 1 else (z0 + 0.12)
+			B.painting(o.geo, Vector3(x, 2.25, zw), Vector2(1.6, 2.0), 180.0 if side == 1 else 0.0, seed)
+			seed += 1
+			var sp := B.spot(o, Vector3(x, 3.7, zw - side * 0.9), Color(1.0, 0.88, 0.72), 1.6, 3.5, 32.0, false)
+			sp.rotation_degrees.x = -58
+			sp.rotation_degrees.y = 0.0 if side == 1 else 180.0
+	# A seating island halfway along so the long room isn't an empty runway: a rug, two lounge
+	# chairs and a sofa round a low table, a tall plant at the end.
+	var ix := x0 + 9.5
+	var iz := c.z - 3.6
+	B.box(o.geo, Vector3(4.2, 0.012, 2.8), Vector3(ix, 0.006, iz), B.mat("moquette", 0.6, Color(0.32, 0.3, 0.28), 1.0, false), false)
+	B.prop(o.geo, "sofa_03", Vector3(ix, 0, iz - 1.0), 0.0, 1.0, true)
+	B.prop(o.geo, "mid_century_lounge_chair", Vector3(ix - 1.6, 0, iz + 0.6), 120.0, 1.0, true)
+	B.prop(o.geo, "mid_century_lounge_chair", Vector3(ix + 1.6, 0, iz + 0.6), -120.0, 1.0, true)
+	B.prop(o.geo, "modern_coffee_table_01", Vector3(ix, 0, iz + 0.15), 0.0, 1.0, true)
+	B.prop(o.geo, "pachira_aquatica_01", Vector3(ix + 2.6, 0, iz - 1.1), 40.0, 1.2, true)
+	# Tenant directory by the elevators: dark glass, white lettering.
+	var dirp := Vector3(x0 + 0.14, 1.55, c.z + 2.4)
+	B.box(o.geo, Vector3(0.04, 1.3, 0.9), dirp, B.color(Color(0.02, 0.02, 0.025), 0.12, 0.2), false)
+	B.text(o.geo, "DIRECTORY\n\n14  Halvorsen & Pike Insurance\n12  Marlow Legal LLP\n11  Brightline Dental Group\n8   Arden Capital\n3   Building Management\nG   Security", dirp + Vector3(0.03, 0.05, 0.0), 0.045, 90.0, Color(0.9, 0.9, 0.88), Hud.font_light, 0.8)
+	# Ceiling: deep coffers between dark beams, so the plaster isn't one flat slab.
+	var beam := B.color(Color(0.14, 0.13, 0.12), 0.6)
+	for k in 6:
+		B.box(o.geo, Vector3(0.25, 0.35, z1 - z0), Vector3(x0 + 1.25 + k * 3.5, 5.0 - 0.175, c.z), beam, false)
+	for k in 3:
+		B.box(o.geo, Vector3(x1 - x0, 0.35, 0.25), Vector3((x0 + x1) * 0.5, 5.0 - 0.175, c.z - 5.3 + k * 5.3), beam, false)
 	# Entrance mat, a coffee table between the armchairs, a directory stand.
 	B.box(o.geo, Vector3(2.0, 0.012, 3.0), Vector3(x1 - 1.6, 0.006, c.z), B.color(Color(0.06, 0.06, 0.07), 0.95), false)
 	var tb := B.box(o.geo, Vector3(0.9, 0.04, 0.5), Vector3(x0 + 6.7, 0.42, z0 + 2.0), B.mat("marble_tiles", 0.8, Color(0.25, 0.25, 0.26), 0.4), true)

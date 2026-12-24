@@ -648,3 +648,256 @@ static func decal(parent: Node3D, name: String, pos: Vector3, size: Vector3, fac
 		var yaw := atan2(facing.x, facing.z)
 		d.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, spin)
 	return d
+
+
+## A framed painting: a soft color-field canvas (two or three hazy blocks of muted color, the kind
+## that hangs in every corporate lobby) in a thin dark frame. Facing +Z before rot_y.
+static func painting(parent: Node3D, pos: Vector3, size: Vector2, rot_y := 0.0, seed := 0) -> Node3D:
+	var root := Node3D.new()
+	parent.add_child(root)
+	root.position = pos
+	root.rotation.y = deg_to_rad(rot_y)
+	var key := "painting|%d" % seed
+	var tex: ImageTexture = _mats.get(key)
+	if tex == null:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed * 7919 + 17
+		var w := 192
+		var h := int(192.0 * size.y / size.x)
+		var palettes := [
+			[Color(0.52, 0.18, 0.12), Color(0.82, 0.55, 0.32), Color(0.22, 0.12, 0.1)],
+			[Color(0.16, 0.22, 0.3), Color(0.55, 0.6, 0.62), Color(0.08, 0.1, 0.14)],
+			[Color(0.32, 0.36, 0.24), Color(0.78, 0.72, 0.55), Color(0.15, 0.16, 0.12)],
+			[Color(0.42, 0.3, 0.38), Color(0.85, 0.76, 0.68), Color(0.2, 0.14, 0.18)],
+		]
+		var pal: Array = palettes[seed % palettes.size()]
+		var img := Image.create(w, h, false, Image.FORMAT_RGB8)
+		var split := rng.randf_range(0.35, 0.62)
+		var noise := FastNoiseLite.new()
+		noise.seed = seed
+		noise.frequency = 0.035
+		for y in h:
+			for x in w:
+				var v := float(y) / h
+				var edge := clampf((v - split) * 9.0 + noise.get_noise_2d(x, y) * 0.9, -1.0, 1.0) * 0.5 + 0.5
+				var c: Color = (pal[0] as Color).lerp(pal[1], edge)
+				# a darker hazy band and a soft margin, as brushed paint has
+				var band := exp(-pow((v - split) * 11.0, 2.0)) * 0.35
+				c = c.lerp(pal[2], band)
+				var m := minf(minf(x, w - 1 - x), minf(y, h - 1 - y)) / 10.0
+				c = c.lerp((pal[2] as Color).lerp(pal[0], 0.4), clampf(1.0 - m, 0.0, 1.0) * 0.6)
+				c = c * (1.0 + noise.get_noise_2d(x * 4.0, y * 4.0) * 0.06)
+				img.set_pixel(x, y, c)
+		img.generate_mipmaps()
+		tex = ImageTexture.create_from_image(img)
+		_mats[key] = tex
+	var canvas := StandardMaterial3D.new()
+	canvas.albedo_texture = tex
+	canvas.roughness = 0.85
+	box(root, Vector3(size.x, size.y, 0.03), Vector3(0, 0, 0.03), canvas, false)
+	var fm := color(Color(0.04, 0.04, 0.045), 0.4, 0.3)
+	var t := 0.03
+	box(root, Vector3(size.x + t * 2, t, 0.05), Vector3(0, size.y * 0.5 + t * 0.5, 0.035), fm, false)
+	box(root, Vector3(size.x + t * 2, t, 0.05), Vector3(0, -size.y * 0.5 - t * 0.5, 0.035), fm, false)
+	box(root, Vector3(t, size.y, 0.05), Vector3(size.x * 0.5 + t * 0.5, 0, 0.035), fm, false)
+	box(root, Vector3(t, size.y, 0.05), Vector3(-size.x * 0.5 - t * 0.5, 0, 0.035), fm, false)
+	return root
+
+
+static var _soft_meshes := {}
+
+
+## Rebuilds normals (and tangents, when there are UVs) for a hand-made surface.
+static func _finish(st: SurfaceTool, uv := true) -> ArrayMesh:
+	st.generate_normals()
+	if uv:
+		st.generate_tangents()
+	return st.commit()
+
+
+## A soft cushion or pillow: a squared-off footprint whose thickness falls away to thin edges,
+## `size` across (x, y, z). `square` near 0 squares the corners; 1 leaves an ellipsoid.
+static func cushion(parent: Node3D, size: Vector3, pos: Vector3, mat: Material, square := 0.35, collide := false) -> MeshInstance3D:
+	var key := "cushion|%s|%s" % [size, square]
+	if not _soft_meshes.has(key):
+		var sm := SphereMesh.new()
+		sm.radius = 0.5
+		sm.height = 1.0
+		sm.radial_segments = 40
+		sm.rings = 20
+		var arr := sm.get_mesh_arrays()
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for k in verts.size():
+			var v := verts[k] * 2.0
+			var w := Vector3(signf(v.x) * pow(absf(v.x), square), v.y, signf(v.z) * pow(absf(v.z), square))
+			# a slight sag in the middle of the top, where the filling has settled
+			w.y *= 1.0 - 0.12 * (1.0 - absf(w.x)) * (1.0 - absf(w.z))
+			verts[k] = w * 0.5 * size
+		arr[Mesh.ARRAY_VERTEX] = verts
+		arr[Mesh.ARRAY_NORMAL] = null
+		arr[Mesh.ARRAY_TANGENT] = null
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var st := SurfaceTool.new()
+		st.create_from(am, 0)
+		_soft_meshes[key] = _finish(st)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _soft_meshes[key]
+	mi.material_override = mat
+	parent.add_child(mi)
+	mi.position = pos
+	if collide:
+		blocker(mi, size * 0.9, Vector3.ZERO, "soft")
+	return mi
+
+
+## A quilted duvet or blanket lying on a flat top (x0..x1 by z0..z1 at height `top_y`) and
+## draping down over the edges by `drops` (x-, x+, z-, z+). Stitched squares `cell` apart puff up
+## by `puff`; the hanging parts fall in loose folds.
+static func quilt(parent: Node3D, x0: float, z0: float, x1: float, z1: float, top_y: float, drops: Vector4, mat: Material, puff := 0.03, cell := 0.32, seed := 0) -> MeshInstance3D:
+	var res := 0.035
+	var u0 := x0 - drops.x
+	var u1 := x1 + drops.y
+	var v0 := z0 - drops.z
+	var v1 := z1 + drops.w
+	var nu := int(ceil((u1 - u0) / res)) + 1
+	var nv := int(ceil((v1 - v0) / res)) + 1
+	var noise := FastNoiseLite.new()
+	noise.seed = seed
+	noise.frequency = 1.6
+	var r := 0.06 # how round the mattress edge is
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in nv:
+		for i in nu:
+			var u := lerpf(u0, u1, float(i) / (nu - 1))
+			var v := lerpf(v0, v1, float(j) / (nv - 1))
+			var px := clampf(u, x0, x1)
+			var pz := clampf(v, z0, z1)
+			var d := Vector2(u - px, v - pz)
+			var l := d.length()
+			var q := absf(sin(PI * (u - x0) / cell) * sin(PI * (v - z0) / cell))
+			var h := puff * (0.45 + 0.55 * pow(q, 0.55)) + noise.get_noise_2d(u, v) * puff * 0.5
+			var p := Vector3(px, top_y + h, pz)
+			if l > 0.0001:
+				var dir := d / l
+				var out: float
+				var down: float
+				if l < r * PI * 0.5:
+					out = r * sin(l / r)
+					down = r * (1.0 - cos(l / r))
+				else:
+					out = r
+					down = r + (l - r * PI * 0.5)
+				# loose vertical folds where it hangs
+				var along := (u if absf(dir.y) > absf(dir.x) else v)
+				var hang := clampf(down / 0.12, 0.0, 1.0)
+				out += (sin(along * 17.0 + seed) * 0.6 + sin(along * 7.0 + seed * 2.0) * 0.4) * 0.014 * hang
+				h *= 1.0 - hang * 0.7
+				p = Vector3(px + dir.x * (out + h), top_y + h * (1.0 - hang) - down, pz + dir.y * (out + h))
+			st.set_uv(Vector2(u, v))
+			st.add_vertex(p)
+	for j in nv - 1:
+		for i in nu - 1:
+			var a := j * nu + i
+			var b := a + 1
+			var c := a + nu + 1
+			var dd := a + nu
+			st.add_index(a); st.add_index(b); st.add_index(c)
+			st.add_index(a); st.add_index(c); st.add_index(dd)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _finish(st)
+	var cm: BaseMaterial3D = mat.duplicate()
+	cm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = cm
+	parent.add_child(mi)
+	return mi
+
+
+## A coat, jacket or gown hanging from a hook at the origin of the returned node: a body whose
+## cross-section narrows to the collar, tapers at the waist and flares at the hem, with folds that
+## deepen towards the bottom, and two sleeves hanging at its sides. Front faces +X.
+static func garment(parent: Node3D, top: Vector3, width: float, length: float, thick: float, mat: Material, yaw := 0.0, seed := 0) -> Node3D:
+	var root := Node3D.new()
+	parent.add_child(root)
+	root.position = top
+	root.rotation.y = deg_to_rad(yaw)
+	var key := "garment|%s|%s|%s|%s" % [width, length, thick, seed % 5]
+	if not _soft_meshes.has(key):
+		var hw := width * 0.5
+		var body := _tube(func(t: float) -> Vector3: return Vector3(0, -0.04 - t * (length - 0.04), 0),
+			func(t: float) -> float: return _keys(t, [[0.0, 0.05], [0.07, hw * 0.82], [0.13, hw], [0.45, hw * 0.9], [1.0, hw * 1.12]]),
+			func(t: float) -> float: return _keys(t, [[0.0, 0.035], [0.13, thick * 0.45], [0.5, thick * 0.5], [1.0, thick * 0.4]]),
+			func(t: float) -> float: return 0.022 * pow(t, 1.4) * (width / 0.45), 40, 28, seed, true)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.append_from(body, 0, Transform3D.IDENTITY)
+		for side in [-1.0, 1.0]:
+			var sl := length * 0.6
+			var sleeve := _tube(func(t: float) -> Vector3: return Vector3(0.015 * t, -0.11 - t * sl, side * hw * lerpf(0.95, 0.86, t)),
+				func(t: float) -> float: return lerpf(0.058, 0.046, t) * (width / 0.45),
+				func(t: float) -> float: return lerpf(0.05, 0.042, t) * (width / 0.45),
+				func(t: float) -> float: return 0.006 * t, 16, 14, seed + 3, false)
+			st.append_from(sleeve, 0, Transform3D.IDENTITY)
+		_soft_meshes[key] = st.commit()
+	var mi := MeshInstance3D.new()
+	mi.mesh = _soft_meshes[key]
+	var cm: BaseMaterial3D = mat.duplicate()
+	cm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = cm
+	root.add_child(mi)
+	return root
+
+
+## Piecewise-smooth interpolation through [t, value] keys.
+static func _keys(t: float, keys: Array) -> float:
+	for k in range(1, keys.size()):
+		if t <= keys[k][0]:
+			var a: Array = keys[k - 1]
+			var b: Array = keys[k]
+			return lerpf(a[1], b[1], smoothstep(0.0, 1.0, (t - a[0]) / (b[0] - a[0])))
+	return keys[-1][1]
+
+
+## A soft tube along `path(t)` (t 0..1, rings in the XZ plane), half-width `hw(t)` along Z and
+## half-depth `hd(t)` along X, rippled by folds of amplitude `fold(t)`. Squarish cross-section.
+static func _tube(path: Callable, hw: Callable, hd: Callable, fold: Callable, rings: int, around: int, seed: int, cap_top: bool) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var ph := [rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cols := around + 1
+	for i in rings:
+		var t := float(i) / (rings - 1)
+		var c0: Vector3 = path.call(t)
+		var w: float = hw.call(t)
+		var d: float = hd.call(t)
+		var f: float = fold.call(t)
+		for a in cols:
+			var th := TAU * a / around
+			var cs := cos(th)
+			var sn := sin(th)
+			var e := 2.0 / 2.6
+			var x := signf(cs) * pow(absf(cs), e) * d
+			var z := signf(sn) * pow(absf(sn), e) * w
+			var n := Vector2(cs * w, sn * d).normalized()
+			var rip := f * (sin(th * 5.0 + ph[0]) * 0.55 + sin(th * 9.0 + ph[1] + t * 2.0) * 0.3 + sin(th * 3.0 + ph[2]) * 0.4)
+			st.set_uv(Vector2(float(a) / around * (w + d) * 4.0, t * 2.0))
+			st.add_vertex(c0 + Vector3(x + n.x * rip, 0, z + n.y * rip))
+	for i in rings - 1:
+		for a in around:
+			var p0 := i * cols + a
+			var p1 := p0 + 1
+			var q1 := p0 + cols + 1
+			var q0 := p0 + cols
+			st.add_index(p0); st.add_index(q0); st.add_index(q1)
+			st.add_index(p0); st.add_index(q1); st.add_index(p1)
+	if cap_top:
+		var top: Vector3 = path.call(0.0)
+		var tip := rings * cols
+		st.set_uv(Vector2(0.5, 0))
+		st.add_vertex(top + Vector3(0, 0.02, 0))
+		for a in around:
+			st.add_index(tip); st.add_index(a); st.add_index(a + 1)
+	return _finish(st)

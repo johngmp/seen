@@ -693,17 +693,109 @@ func _store() -> void:
 	B.wall(geo, Vector2(x0, sz0), Vector2(x1, sz0), 0.0, 3.0, 0.25, m.concrete, [[BACK_DOOR.x - x0, 1.0, 0.0, 2.2]])
 	back_door = Door.create(geo, Vector3(BACK_DOOR.x + 0.5, 0, sz0 - 0.02), 1.0, 2.2, B.color(Color(0.25, 0.3, 0.28), 0.5, 0.4), 180.0, m.dark_metal)
 	B.text(geo, "FIRE EXIT", Vector3(BACK_DOOR.x, 2.4, sz0 + 0.15), 0.1, 0.0, Color(0.1, 0.7, 0.3), Hud.font_bold, 0.0, true)
-	for i in 14:
-		var p := Vector3(rng.randf_range(x0 + 0.5, x1 - 0.5), 0, rng.randf_range(sz0 + 0.6, zb - 0.6))
-		if absf(p.x - BACK_DOOR.x) < 1.6 or absf(p.x - STOCK_DOOR.x) < 1.6 or absf(p.x - 129.5) < 1.2:
-			continue
-		var stack := rng.randi_range(1, 3)
-		for k in stack:
-			B.prop(geo, "cardboard_box_01", p + Vector3(0, k * 0.33, 0), rng.randf_range(0, 360), 1.6, k == 0)
-	B.prop(geo, "WetFloorSign_01", Vector3(x0 + 1.2, 0, sz0 + 1.0), 30.0, 1.0, true)
+	# Steel racking along the walls, stocked with cases of product; the diagonal from the staff
+	# door to the fire exit stays clear.
+	_rack(Vector3(x0 + 3.3, 0, zb - 0.35), 5.6, 0.0)
+	_rack(Vector3(x0 + 3.3, 0, sz0 + 0.35), 5.6, 180.0)
+	_rack(Vector3(x1 - 0.35, 0, -16.2), 3.4, 90.0)
+	# A delivery pallet left half unpacked: shrink-wrapped cases on slats, one stack opened.
+	var pal := Vector3(x0 + 4.0, 0, (sz0 + zb) * 0.5)
+	var slat := B.mat("plywood", 0.8, Color(0.75, 0.62, 0.45), 1.0)
+	for k in 5:
+		B.box(geo, Vector3(1.2, 0.025, 0.1), pal + Vector3(0, 0.135, -0.45 + k * 0.225), slat, false)
+	for k in 3:
+		B.box(geo, Vector3(1.2, 0.1, 0.1), pal + Vector3(0, 0.07, -0.45 + k * 0.45), slat, false)
+	B.blocker(geo, Vector3(1.25, 1.2, 1.05), pal + Vector3(0, 0.6, 0))
+	var wrap := B.color(Color(0.9, 0.92, 0.95, 0.35), 0.15)
+	wrap.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for lx in 3:
+		for lz in 2:
+			for ly in (3 if lx < 2 else 1):
+				B.prop(geo, "cardboard_box_01", pal + Vector3(-0.38 + lx * 0.38, 0.16 + ly * 0.33, -0.25 + lz * 0.5), (lx + lz) * 7.0, 1.55, false)
+	B.box(geo, Vector3(0.82, 1.02, 1.04), pal + Vector3(-0.19, 0.67, 0), wrap, false)
+	B.prop(geo, "hand_truck", pal + Vector3(1.2, 0, 0.7), 60.0, 1.0, true)
+	for i in 4:
+		var bp := Vector3(x0 + 7.2 + rng.randf_range(-0.4, 0.4), 0, sz0 + 1.2 + i * 1.1)
+		for k in rng.randi_range(1, 3):
+			B.prop(geo, "cardboard_box_01", bp + Vector3(0, k * 0.33, 0), rng.randf_range(0, 360), 1.6, k == 0)
+	# Cleaning corner by the fire exit: mop bucket, broom, bottles, the wet-floor sign out.
+	var cc := Vector3(BACK_DOOR.x + 3.4, 0, sz0 + 0.5)
+	var bucket := B.color(Color(0.85, 0.65, 0.05), 0.55)
+	B.cylinder(geo, 0.2, 0.32, cc + Vector3(0, 0.2, 0), bucket, true, 20)
+	B.cylinder(geo, 0.18, 0.02, cc + Vector3(0, 0.33, 0), B.color(Color(0.25, 0.3, 0.3), 0.15), false, 20)
+	var mop := B.cylinder(geo, 0.012, 1.4, cc + Vector3(0.05, 0.9, 0.05), B.color(Color(0.6, 0.6, 0.62), 0.3, 0.8), false, 8)
+	mop.rotation_degrees.z = 12.0
+	B.prop(geo, "wooden_broom", cc + Vector3(0.6, 0, -0.1), 10.0, 1.0, false)
+	B.prop(geo, "bleach_bottle", cc + Vector3(-0.45, 0, 0.0), 30.0, 1.0, false)
+	B.prop(geo, "multi_cleaner_bottle", cc + Vector3(-0.6, 0, 0.15), -20.0, 1.0, false)
+	B.prop(geo, "dustpan", cc + Vector3(0.9, 0, 0.1), 80.0, 1.0, false)
+	B.prop(geo, "WetFloorSign_01", cc + Vector3(0.9, 0, 0.9), 30.0, 1.0, true)
 	B.prop(geo, "plastic_crate_01", Vector3(x1 - 0.8, 0, zb - 0.6), 0.0, 1.6, true)
-	stock_light = B.omni(geo, Vector3(cx, 2.7, (sz0 + zb) * 0.5), Color(0.95, 1.0, 0.92), 1.4, 7.0, true)
-	B.box(geo, Vector3(1.2, 0.05, 0.1), Vector3(cx, 2.88, (sz0 + zb) * 0.5), B.emissive(Color(0.95, 1.0, 0.92), 2.0), false)
+	B.prop(geo, "plastic_crate_02", Vector3(x1 - 0.8, 0.4, zb - 0.6), 15.0, 1.6, false)
+	# Notices, a clipboard on a nail, the staff rota.
+	var note_m := B.color(Color(0.92, 0.92, 0.88), 0.85)
+	B.box(geo, Vector3(0.3, 0.42, 0.01), Vector3(STOCK_DOOR.x - 1.4, 1.5, zb - 0.14), note_m, false)
+	B.text(geo, "EMPLOYEES\nMUST WASH\nHANDS", Vector3(STOCK_DOOR.x - 1.4, 1.55, zb - 0.15), 0.035, 180.0, Color(0.1, 0.2, 0.5), Hud.font_bold)
+	B.box(geo, Vector3(0.22, 0.3, 0.01), Vector3(BACK_DOOR.x - 1.3, 1.6, sz0 + 0.14), note_m, false)
+	B.text(geo, "NO SMOKING", Vector3(BACK_DOOR.x - 1.3, 1.65, sz0 + 0.15), 0.03, 0.0, Color(0.6, 0.08, 0.06), Hud.font_bold)
+	B.prop(geo, "clipboard", Vector3(x1 - 0.13, 1.45, -13.4), -90.0, 1.0, false)
+	# Damp: tide marks down the concrete and a dark wet patch spreading from under the racking.
+	B.decal(geo, "leak_013a_grime", Vector3(x0 + 2.0, 1.6, sz0 + 0.12), Vector3(1.6, 0.4, 3.0), Vector3.FORWARD, Color(1, 1, 1, 0.8))
+	B.decal(geo, "leak_017a_grime", Vector3(x1 - 0.12, 1.8, -13.0), Vector3(1.4, 0.4, 2.6), Vector3.LEFT, Color(1, 1, 1, 0.7))
+	B.decal(geo, "leak_012a_grime", Vector3(x0 + 5.5, 0.0, zb - 1.0), Vector3(2.4, 0.4, 1.8), Vector3.UP, Color(0.6, 0.6, 0.6, 0.6), 0.6)
+	# Two fluorescent fittings: one steady, one dying in the corner.
+	stock_light = B.omni(geo, Vector3(cx + 2.0, 2.6, (sz0 + zb) * 0.5), Color(0.95, 1.0, 0.92), 1.4, 7.5, true)
+	B.prop(geo, "mounted_fluorescent_lights", Vector3(cx + 2.0, 3.0, (sz0 + zb) * 0.5), 90.0, 1.0, false)
+	B.box(geo, Vector3(1.2, 0.03, 0.08), Vector3(cx + 2.0, 2.9, (sz0 + zb) * 0.5), B.emissive(Color(0.95, 1.0, 0.92), 2.0), false)
+	var dying := B.omni(geo, Vector3(x0 + 3.5, 2.6, (sz0 + zb) * 0.5), Color(0.9, 1.0, 0.95), 0.9, 6.0, false)
+	dying.name = "DyingTube"
+	B.prop(geo, "mounted_fluorescent_lights", Vector3(x0 + 3.5, 3.0, (sz0 + zb) * 0.5), 90.0, 1.0, false)
+	var tube := B.box(geo, Vector3(1.2, 0.03, 0.08), Vector3(x0 + 3.5, 2.9, (sz0 + zb) * 0.5), B.emissive(Color(0.9, 1.0, 0.95), 1.6), false)
+	_flicker(dying, tube)
+
+
+## A failing fluorescent tube: long steady stretches, then a stutter of blinks.
+func _flicker(l: OmniLight3D, tube: MeshInstance3D) -> void:
+	var e := l.light_energy
+	var tw := create_tween().set_loops()
+	tw.tween_interval(2.6)
+	for k in [0.0, 1.0, 0.0, 0.6, 0.0, 1.0, 0.15, 1.0]:
+		tw.tween_callback(func():
+			l.light_energy = e * k
+			tube.visible = k > 0.1)
+		tw.tween_interval(0.05 + 0.04 * k)
+	tw.tween_interval(4.1)
+
+
+## A run of steel racking against a wall: four galvanised shelves of cased stock. `rot_y` 0
+## puts its back to +Z.
+func _rack(p: Vector3, length: float, rot_y: float) -> void:
+	var root := Node3D.new()
+	geo.add_child(root)
+	root.position = p
+	root.rotation_degrees.y = rot_y
+	var post := B.color(Color(0.12, 0.25, 0.55), 0.45, 0.4)
+	var shelf := B.mat("metal_plate", 0.8, Color(0.75, 0.76, 0.78), 0.7)
+	var n := int(ceil(length / 1.4))
+	for i in n + 1:
+		var x := -length * 0.5 + i * (length / n)
+		for dz in [-0.22, 0.22]:
+			B.box(root, Vector3(0.05, 2.1, 0.05), Vector3(x, 1.05, dz), post, false)
+	for r in 4:
+		var y := 0.12 + r * 0.6
+		B.box(root, Vector3(length, 0.03, 0.5), Vector3(0, y, 0), shelf, false)
+		B.box(root, Vector3(length, 0.07, 0.03), Vector3(0, y - 0.03, -0.25), B.color(Color(0.9, 0.45, 0.05), 0.5), false)
+		var x := -length * 0.5 + 0.08
+		while x < length * 0.5 - 0.3:
+			if rng.randf() < 0.15:
+				x += rng.randf_range(0.2, 0.5) # a gap where stock has gone out
+				continue
+			var w := rng.randf_range(0.28, 0.5)
+			var h := rng.randf_range(0.22, 0.42)
+			var bx := B.box(root, Vector3(w, h, 0.4), Vector3(x + w * 0.5, y + 0.015 + h * 0.5, 0.02), m.product, false)
+			_stock(bx)
+			x += w + 0.03
+	B.blocker(root, Vector3(length, 2.1, 0.55), Vector3(0, 1.05, 0))
 
 
 ## Packaging colours: a few brand-like hues, never candy-bright.

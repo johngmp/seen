@@ -324,6 +324,15 @@ func _build_camera() -> void:
 	phone_cam.fov = 70.0
 	phone_cam.near = 0.05
 	phone_cam.cull_mask = 1 | 2 # world + characters, never the phone itself
+	# Its own exposure settings, so the background blur the level adds while the phone is up
+	# never reaches the photos (same auto-exposure as the player's eye, no depth of field).
+	var ca := CameraAttributesPractical.new()
+	ca.auto_exposure_enabled = true
+	ca.auto_exposure_scale = 0.35
+	ca.auto_exposure_speed = 0.6
+	ca.auto_exposure_min_sensitivity = 50.0
+	ca.auto_exposure_max_sensitivity = 400.0
+	phone_cam.attributes = ca
 	cam_vp.add_child(phone_cam)
 	_cam_rect.texture = cam_vp.get_texture()
 

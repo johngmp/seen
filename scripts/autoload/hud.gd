@@ -45,6 +45,9 @@ var subtitle_card: Label
 var struggle_box: VBoxContainer
 var struggle_keys: Label
 var struggle_bar: ProgressBar
+var _struggle_caps: Array[PanelContainer] = []
+var _struggle_last_progress := 0.0
+var _struggle_turn := 0
 var hint_label: Label
 
 var _subtitle_queue: Array = []
@@ -173,7 +176,7 @@ func _build() -> void:
 	prompt_label = _label("", 22, font_regular, Color(1, 1, 1, 0.92))
 	prompt_label.set_anchors_preset(Control.PRESET_CENTER)
 	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	prompt_label.position = Vector2(-300, 26)
+	prompt_label.position = Vector2(-300, 70)
 	prompt_label.size = Vector2(600, 40)
 	prompt_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
 	prompt_label.add_theme_constant_override("shadow_offset_y", 2)
@@ -288,20 +291,44 @@ func _build() -> void:
 	subtitle_card.modulate.a = 0.0
 	root.add_child(subtitle_card)
 
+	# Struggle: a quiet label, two key caps that light as she fights, and a grip bar. Low on the
+	# screen so his face, not the prompt, is what fills the middle.
 	struggle_box = VBoxContainer.new()
-	struggle_box.set_anchors_preset(Control.PRESET_CENTER)
-	struggle_box.position = Vector2(-200, 120)
-	struggle_box.custom_minimum_size = Vector2(400, 0)
-	struggle_keys = _label("", 54, font_bold)
+	struggle_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	struggle_box.position = Vector2(-220, -250)
+	struggle_box.custom_minimum_size = Vector2(440, 0)
+	struggle_box.add_theme_constant_override("separation", 12)
+	struggle_keys = _label("STRUGGLE", 18, font_bold, Color(1, 1, 1, 0.55))
 	struggle_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	struggle_box.add_child(struggle_keys)
+	var caps := HBoxContainer.new()
+	caps.alignment = BoxContainer.ALIGNMENT_CENTER
+	caps.add_theme_constant_override("separation", 18)
+	struggle_box.add_child(caps)
+	for i in 2:
+		var cap := PanelContainer.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0, 0, 0, 0.45)
+		sb.border_color = Color(1, 1, 1, 0.55)
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(8)
+		sb.content_margin_left = 18; sb.content_margin_right = 18
+		sb.content_margin_top = 6; sb.content_margin_bottom = 8
+		cap.add_theme_stylebox_override("panel", sb)
+		cap.custom_minimum_size = Vector2(72, 64)
+		var l := _label("", 34, font_bold, Color(1, 1, 1, 0.95))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		cap.add_child(l)
+		caps.add_child(cap)
+		_struggle_caps.append(cap)
 	struggle_bar = ProgressBar.new()
 	struggle_bar.show_percentage = false
-	struggle_bar.custom_minimum_size = Vector2(400, 8)
-	var bg := StyleBoxFlat.new(); bg.bg_color = Color(1, 1, 1, 0.15)
-	var fg := StyleBoxFlat.new(); fg.bg_color = Color(1, 1, 1, 0.9)
+	struggle_bar.custom_minimum_size = Vector2(440, 6)
+	var bg := StyleBoxFlat.new(); bg.bg_color = Color(1, 1, 1, 0.15); bg.set_corner_radius_all(3)
+	var fg := StyleBoxFlat.new(); fg.bg_color = Color(1, 1, 1, 0.9); fg.set_corner_radius_all(3)
 	struggle_bar.add_theme_stylebox_override("background", bg)
 	struggle_bar.add_theme_stylebox_override("fill", fg)
-	struggle_box.add_child(struggle_keys)
 	struggle_box.add_child(struggle_bar)
 	struggle_box.visible = false
 	root.add_child(struggle_box)
@@ -644,10 +671,35 @@ func black(on: bool) -> void:
 	fade_rect.color.a = 1.0 if on else 0.0
 
 
+## `keys` is "Hold  E" for the hold-to-struggle setting, anything else for alternate presses.
 func show_struggle(on: bool, keys := "", progress := 0.0) -> void:
 	struggle_box.visible = on
-	struggle_keys.text = keys
 	struggle_bar.value = progress * 100.0
+	if not on:
+		_struggle_last_progress = 0.0
+		return
+	var hold := keys.begins_with("Hold")
+	var names: Array = (["RB"] if Game.using_pad else ["E"]) if hold else (["LB", "RB"] if Game.using_pad else ["A", "D"])
+	struggle_keys.text = "HOLD TO STRUGGLE" if hold else "STRUGGLE"
+	for i in _struggle_caps.size():
+		var cap := _struggle_caps[i]
+		cap.visible = i < names.size()
+		if cap.visible:
+			(cap.get_child(0) as Label).text = names[i]
+	# A press lights the key that was just hit and dims the other: the rhythm is the prompt.
+	if progress > _struggle_last_progress + 0.001:
+		_struggle_turn = (_struggle_turn + 1) % names.size()
+		var cap := _struggle_caps[_struggle_turn]
+		cap.scale = Vector2(0.9, 0.9)
+		cap.pivot_offset = cap.size * 0.5
+		var tw := create_tween()
+		tw.tween_property(cap, "scale", Vector2.ONE, 0.12)
+	_struggle_last_progress = progress
+	for i in names.size():
+		var sb := _struggle_caps[i].get_theme_stylebox("panel") as StyleBoxFlat
+		var lit := hold or i != _struggle_turn
+		sb.bg_color = Color(1, 1, 1, 0.85) if lit and not hold else Color(0, 0, 0, 0.45)
+		(_struggle_caps[i].get_child(0) as Label).add_theme_color_override("font_color", Color(0.05, 0.05, 0.06) if lit and not hold else Color(1, 1, 1, 0.95))
 
 
 func toggle_pause() -> void:

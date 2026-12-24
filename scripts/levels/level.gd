@@ -30,6 +30,8 @@ func _ready() -> void:
 	player = Player.new()
 	player.name = "Player"
 	add_child(player)
+	if player.phone:
+		player.phone.raised_changed.connect(_on_phone_raised)
 	stalker = Stalker.new()
 	stalker.name = "Stalker"
 	add_child(stalker)
@@ -44,8 +46,130 @@ func _ready() -> void:
 	stalker.caught_player.connect(func(): Playtest.caught(player.global_position))
 	Playtest.chapter_loaded.call_deferred()
 	Hud.clear_subtitles() # nothing said before a restart carries over
+	_place_probes.call_deferred()
 	Game.mark_chapter_reached(Game.chapter)
 	_start.call_deferred()
+
+
+## While she reads her phone the room behind it softens, the way an eye refocuses at arm's length.
+## Off on the Low preset (depth of field costs a full-screen blur).
+var _dof_tween: Tween
+func _on_phone_raised(raised: bool) -> void:
+	var ca := world_env.camera_attributes as CameraAttributesPractical
+	if ca == null:
+		return
+	if _dof_tween:
+		_dof_tween.kill()
+	if raised and int(Game.settings.quality) >= 1:
+		ca.dof_blur_far_enabled = true
+		ca.dof_blur_far_distance = 1.1
+		ca.dof_blur_far_transition = 2.5
+		_dof_tween = create_tween()
+		_dof_tween.tween_property(ca, "dof_blur_amount", 0.07, 0.45).from(0.0)
+	elif ca.dof_blur_far_enabled:
+		_dof_tween = create_tween()
+		_dof_tween.tween_property(ca, "dof_blur_amount", 0.0, 0.3)
+		_dof_tween.tween_callback(func(): ca.dof_blur_far_enabled = false)
+
+
+# ---------------------------------------------------------------- reflections
+
+## Reflection probes, placed automatically: without them every glossy floor, window and tap
+## reflects the dark sky instead of the room it's in. Points sampled across the walkable floor cast
+## rays to the walls and ceiling; each distinct room gets one box-projected probe fitted to it (so
+## reflections line up with the walls), and open spaces get a looser outdoor probe.
+var probes: Array[ReflectionProbe] = []
+const PROBE_CELL := 5.0
+const PROBE_MAX := 56
+
+func _place_probes() -> void:
+	if int(Game.settings.quality) < 1:
+		return
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	# A level that bakes its nav mesh on a thread (the subway) isn't ready yet: wait for it.
+	for _w in 600:
+		if nav.navigation_mesh != null and nav.navigation_mesh.get_polygon_count() > 0 and not nav.is_baking():
+			break
+		await get_tree().process_frame
+	var nm := nav.navigation_mesh
+	if nm == null or not is_inside_tree():
+		return
+	var verts := nm.get_vertices()
+	var seen := {}
+	var seeds: Array[Vector3] = []
+	for i in nm.get_polygon_count():
+		var poly := nm.get_polygon(i)
+		var c := Vector3.ZERO
+		for vi in poly:
+			c += verts[vi]
+		c /= poly.size()
+		c = nav.global_transform * c
+		var key := Vector3i(floori(c.x / PROBE_CELL), floori(c.y / 2.5), floori(c.z / PROBE_CELL))
+		if seen.has(key):
+			continue
+		seen[key] = true
+		seeds.append(c + Vector3(0, 1.4, 0))
+	var space := get_world_3d().direct_space_state
+	var boxes: Array[AABB] = []
+	var outdoor: Array[bool] = []
+	for sp in seeds:
+		var hit := func(dir: Vector3, far: float) -> float:
+			var q := PhysicsRayQueryParameters3D.create(sp, sp + dir * far, 1 | Audio.AUDIO_LAYER)
+			var r := space.intersect_ray(q)
+			return sp.distance_to(r.position) if r else -1.0
+		var e := hit.call(Vector3.RIGHT, 40.0) as float
+		var w := hit.call(Vector3.LEFT, 40.0) as float
+		var n := hit.call(Vector3.FORWARD, 40.0) as float
+		var so := hit.call(Vector3.BACK, 40.0) as float
+		var up := hit.call(Vector3.UP, 12.0) as float
+		var dn := hit.call(Vector3.DOWN, 4.0) as float
+		var open := e < 0 or w < 0 or n < 0 or so < 0 or up < 0
+		var box: AABB
+		if open:
+			# Outdoors: a generous box around the point; no box projection.
+			box = AABB(sp - Vector3(14, 3, 14), Vector3(28, 18, 28))
+		else:
+			var lo := Vector3(sp.x - w, sp.y - (dn if dn > 0 else 1.4), sp.z - n)
+			var hi := Vector3(sp.x + e, sp.y + up, sp.z + so)
+			box = AABB(lo, hi - lo)
+		var dup := false
+		for b in boxes:
+			if b.get_center().distance_to(box.get_center()) < (6.0 if open else 0.8) and absf(b.size.x - box.size.x) < 1.5 and absf(b.size.z - box.size.z) < 1.5:
+				dup = true
+				break
+		if dup:
+			continue
+		boxes.append(box)
+		outdoor.append(open)
+		if boxes.size() >= PROBE_MAX:
+			break
+	for i in boxes.size():
+		var b := boxes[i]
+		var rp := ReflectionProbe.new()
+		rp.name = "Probe%d" % i
+		rp.size = b.size + Vector3(0.3, 0.3, 0.3)
+		rp.box_projection = not outdoor[i]
+		rp.interior = not outdoor[i]
+		rp.update_mode = ReflectionProbe.UPDATE_ONCE
+		rp.max_distance = 60.0
+		rp.mesh_lod_threshold = 4.0
+		rp.cull_mask = 1 # world geometry only: no player, phone or characters in the reflections
+		add_child(rp)
+		rp.global_position = b.get_center()
+		probes.append(rp)
+	print("PROBES %d (from %d seeds)" % [probes.size(), seeds.size()])
+
+
+## Re-capture every probe: call after a big lighting change (a blackout, lights switching off),
+## or the floors keep reflecting lamps that are no longer on.
+func refresh_probes() -> void:
+	for rp in probes:
+		rp.update_mode = ReflectionProbe.UPDATE_ALWAYS
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for rp in probes:
+		rp.update_mode = ReflectionProbe.UPDATE_ONCE
 
 
 ## Override: build geometry under `geo`.

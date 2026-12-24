@@ -328,9 +328,18 @@ func apply_quality(env: Environment, allow_sdfgi := true) -> void:
 	var vp := get_viewport()
 	vp.use_taa = q >= 1
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
-	# Render resolution: the biggest single lever on frame rate. Below 100% it's upscaled with FSR.
+	# Render resolution: the biggest single lever on frame rate. Below 100% it's upscaled with a
+	# temporal upscaler (MetalFX on a Mac running Metal, FSR 2.2 elsewhere), which keeps far more
+	# fine detail than FSR 1. Both bring their own anti-aliasing, so TAA is off while they run.
 	var rs := clampf(float(settings.get("render_scale", 1.0)), 0.5, 1.0)
-	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if rs < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+	if rs < 0.99 and q >= 1:
+		var metal := RenderingServer.get_current_rendering_driver_name() == "metal"
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_TEMPORAL if metal else Viewport.SCALING_3D_MODE_FSR2
+		vp.use_taa = false
+	elif rs < 0.99:
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+	else:
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = rs
 	RenderingServer.directional_shadow_atlas_set_size(2048 if q == 0 else 4096, true)
 	vp.positional_shadow_atlas_size = 2048 if q == 0 else 4096

@@ -85,6 +85,10 @@ func _materials() -> void:
 	m.black_plastic = B.color(Color(0.02, 0.02, 0.022), 0.35)
 	m.grey_plastic = B.color(Color(0.18, 0.18, 0.19), 0.5)
 	m.white_laminate = B.color(Color(0.66, 0.65, 0.62), 0.45)
+	m.laminate = B.mat("wood_table_001", 0.9, Color(0.92, 0.88, 0.8), 0.55)
+	m.edge_band = B.color(Color(0.2, 0.2, 0.21), 0.4)
+	m.drawer_front = B.color(Color(0.24, 0.24, 0.25), 0.42)
+	m.keycap = B.color(Color(0.16, 0.16, 0.17), 0.55)
 	m.frame = B.color(Color(0.12, 0.12, 0.13), 0.45, 0.7)
 	m.paper = B.color(Color(0.93, 0.93, 0.9), 0.85)
 	m.door = B.mat("oak_wood_planks", 0.9, Color(0.75, 0.68, 0.6))
@@ -169,9 +173,17 @@ func _zones_and_pods() -> void:
 
 ## A pod of four desks around a cross of fabric partitions. Desk rows face north and south.
 func _pod(c: Vector2, zone: String) -> void:
-	B.box(geo, Vector3(3.3, 1.25, 0.05), Vector3(c.x, 0.625, c.y), m.fabric, true)
-	B.box(geo, Vector3(3.3, 0.03, 0.07), Vector3(c.x, 1.265, c.y), m.frame, false)
-	B.box(geo, Vector3(0.05, 1.25, 1.75), Vector3(c.x, 0.625, c.y), m.fabric, true)
+	B.box(geo, Vector3(3.3, 1.2, 0.05), Vector3(c.x, 0.64, c.y), m.fabric, true)
+	B.box(geo, Vector3(0.05, 1.2, 1.75), Vector3(c.x, 0.64, c.y), m.fabric, true)
+	# Extruded aluminum cap and posts, a dark kick plate, and a seam where two panels meet.
+	B.cbox(geo, Vector3(3.36, 0.035, 0.065), Vector3(c.x, 1.258, c.y), m.brushed, 0.015, false)
+	B.cbox(geo, Vector3(0.065, 0.035, 1.8), Vector3(c.x, 1.258, c.y), m.brushed, 0.015, false)
+	B.box(geo, Vector3(3.3, 0.04, 0.056), Vector3(c.x, 0.02, c.y), m.grey_plastic, false)
+	B.box(geo, Vector3(0.056, 0.04, 1.75), Vector3(c.x, 0.02, c.y), m.grey_plastic, false)
+	for px in [-1.665, -0.8, 0.8, 1.665]:
+		B.box(geo, Vector3(0.03, 1.22, 0.062), Vector3(c.x + px, 0.63, c.y), m.brushed, false)
+	for pz in [-0.89, 0.89]:
+		B.box(geo, Vector3(0.062, 1.22, 0.03), Vector3(c.x, 0.63, c.y + pz), m.brushed, false)
 	OfficeDressing.partition(self, c)
 	for row in [-1, 1]:
 		for col in [-1, 1]:
@@ -192,19 +204,28 @@ func _pod(c: Vector2, zone: String) -> void:
 
 func _desk(p: Vector3, row: int, clutter: bool) -> void:
 	# Top
-	B.box(geo, Vector3(1.6, 0.03, 0.8), p + Vector3(0, 0.735, 0), m.white_laminate, true)
+	B.cbox(geo, Vector3(1.6, 0.028, 0.8), p + Vector3(0, 0.736, 0), m.laminate, 0.006, true)
+	B.box(geo, Vector3(1.602, 0.022, 0.802), p + Vector3(0, 0.735, 0), m.edge_band, false)
 	# Legs (panel ends)
 	for s in [-1, 1]:
 		B.box(geo, Vector3(0.03, 0.72, 0.7), p + Vector3(s * 0.77, 0.36, 0), m.grey_plastic, false)
 	B.box(geo, Vector3(1.5, 0.3, 0.02), p + Vector3(0, 0.5, -row * 0.32), m.grey_plastic, false)
-	# Pedestal drawers
-	B.box(geo, Vector3(0.42, 0.58, 0.55), p + Vector3(0.5, 0.29, 0.05 * row), m.grey_plastic, true)
+	# Pedestal drawers: carcass, three fronts with a shadow gap, pulls, a lock.
+	var ped := p + Vector3(0.5, 0, 0.05 * row)
+	B.box(geo, Vector3(0.42, 0.58, 0.55), ped + Vector3(0, 0.29, 0), m.grey_plastic, true)
+	var fz := ped.z + row * 0.278
+	for k in 3:
+		var fh: float = [0.13, 0.13, 0.27][k]
+		var fy: float = [0.505, 0.365, 0.16][k]
+		B.box(geo, Vector3(0.4, fh, 0.008), Vector3(ped.x, fy, fz), m.drawer_front, false)
+		B.box(geo, Vector3(0.12, 0.012, 0.018), Vector3(ped.x, fy + fh * 0.5 - 0.03, fz + row * 0.008), m.brushed, false)
+	B.cylinder(geo, 0.008, 0.01, Vector3(ped.x + 0.15, 0.555, fz + row * 0.006), m.brushed, false, 10).rotation.x = PI * 0.5
 	if not clutter:
 		return
 	# Monitor facing the user (user sits on the side away from the partition).
 	var facing := 0.0 if row < 0 else 180.0
 	_monitor(p + Vector3(randf_range(-0.2, 0.2), 0.75, row * 0.2), facing)
-	B.box(geo, Vector3(0.44, 0.02, 0.14), p + Vector3(0, 0.76, -row * 0.12), m.black_plastic, false)
+	_keyboard(p + Vector3(randf_range(-0.05, 0.05), 0.75, -row * 0.12), 0.0 if row < 0 else 180.0)
 	if randf() < 0.5:
 		B.prop(geo, "office_notepads", p + Vector3(-0.45, 0.75, -row * 0.1), randf() * 360.0, 0.8, false)
 	OfficeDressing.desk(self, p, row)
@@ -215,17 +236,57 @@ func _monitor(p: Vector3, facing: float) -> Node3D:
 	geo.add_child(n)
 	n.position = p
 	n.rotation_degrees.y = facing
-	B.box(n, Vector3(0.56, 0.34, 0.025), Vector3(0, 0.36, 0), m.black_plastic, false)
-	var s := B.box(n, Vector3(0.54, 0.31, 0.005), Vector3(0, 0.365, 0.014), m.screen_off, false)
+	B.cbox(n, Vector3(0.56, 0.335, 0.018), Vector3(0, 0.36, 0), m.black_plastic, 0.006, false)
+	B.cbox(n, Vector3(0.3, 0.2, 0.03), Vector3(0, 0.34, -0.02), m.black_plastic, 0.01, false)
+	var s := B.box(n, Vector3(0.545, 0.312, 0.002), Vector3(0, 0.366, 0.0095), m.screen_off, false)
 	s.name = "Screen"
-	B.box(n, Vector3(0.04, 0.2, 0.03), Vector3(0, 0.12, -0.03), m.dark_metal, false)
-	B.box(n, Vector3(0.22, 0.012, 0.16), Vector3(0, 0.006, -0.02), m.dark_metal, false)
+	B.box(n, Vector3(0.05, 0.26, 0.02), Vector3(0, 0.15, -0.045), m.brushed, false)
+	B.cbox(n, Vector3(0.24, 0.01, 0.18), Vector3(0, 0.005, -0.03), m.brushed, 0.004, false)
+	return n
+
+
+## A low-profile keyboard: a dark tray with rows of lighter keycaps. Facing -Z before rot_y.
+func _keyboard(p: Vector3, rot_y: float) -> Node3D:
+	var n := Node3D.new()
+	geo.add_child(n)
+	n.position = p
+	n.rotation_degrees.y = rot_y
+	B.cbox(n, Vector3(0.44, 0.016, 0.14), Vector3(0, 0.008, 0), m.black_plastic, 0.004, false)
+	var key: Material = m.keycap
+	for r in 5:
+		var count := 14 if r < 4 else 1
+		for k in count:
+			var w := 0.026 if r < 4 else 0.15
+			var x := -0.19 + k * 0.0285 + (r % 2) * 0.006 if r < 4 else 0.0
+			B.box(n, Vector3(w, 0.006, 0.022), Vector3(x, 0.019, 0.05 - r * 0.0265), key, false)
 	return n
 
 
 func _mug(p: Vector3, col := Color(0.85, 0.84, 0.8)) -> MeshInstance3D:
-	var mug := B.cylinder(geo, 0.04, 0.095, p + Vector3(0, 0.048, 0), B.color(col, 0.3), false, 16)
-	B.cylinder(mug, 0.034, 0.005, Vector3(0, 0.04, 0), B.color(Color(0.12, 0.07, 0.04), 0.15), false, 16)
+	var glaze := B.color(col, 0.18)
+	var mug := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.041
+	cm.bottom_radius = 0.037
+	cm.height = 0.095
+	cm.radial_segments = 28
+	mug.mesh = cm
+	mug.material_override = glaze
+	geo.add_child(mug)
+	mug.position = p + Vector3(0, 0.048, 0)
+	B.cylinder(mug, 0.037, 0.004, Vector3(0, 0.046, 0), B.color(Color(0.92, 0.91, 0.88), 0.2), false, 28)
+	B.cylinder(mug, 0.035, 0.004, Vector3(0, 0.032, 0), B.color(Color(0.1, 0.055, 0.03), 0.06), false, 28)
+	var handle := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.019
+	tm.outer_radius = 0.027
+	tm.rings = 20
+	tm.ring_segments = 10
+	handle.mesh = tm
+	handle.material_override = glaze
+	mug.add_child(handle)
+	handle.position = Vector3(0.044, 0.0, 0)
+	handle.rotation.x = PI * 0.5
 	return mug
 
 
@@ -327,10 +388,7 @@ func _nora_desk() -> void:
 		pg.rotation.y = randf_range(-0.03, 0.03)
 	B.text(report_stack, "Q4 CLAIMS REVIEW", Vector3(0, 0.02, -0.08), 0.014, 0.0, Color(0.1, 0.1, 0.1), Hud.font_bold).rotation_degrees.x = -90
 	report_stack.visible = false
-	var plant := B.cylinder(geo, 0.07, 0.12, d + Vector3(0.7, 0.06, 0.25), B.color(Color(0.75, 0.72, 0.68), 0.6))
-	for i in 7:
-		var leaf := B.box(plant, Vector3(0.03, 0.18, 0.005), Vector3(0, 0.12, 0), B.color(Color(0.12, 0.3, 0.12), 0.6), false)
-		leaf.rotation = Vector3(randf_range(-0.5, 0.5), TAU * i / 7.0, randf_range(-0.5, 0.5))
+	B.prop(geo, "potted_plant_04", d + Vector3(0.7, 0.0, 0.25), 20.0, 1.0, false)
 	# Interactables on the desk
 	interact.laptop = Interactable.create(self, Vector3(0.4, 0.3, 0.3), d + Vector3(0, 0.15, -0.05), "Finish the report", 6.0)
 	interact.laptop.enabled = false
@@ -1030,7 +1088,7 @@ func _ground_lobby() -> void:
 	var z0 := o.z - 8.0
 	var z1 := o.z + 8.0
 	var hh := 5.0
-	B.slab(geo, x0, z0, x1, z1, 0.0, 0.3, B.mat("large_grey_tiles", 0.3, Color(0.9, 0.88, 0.85), 0.35), "hard")
+	B.slab(geo, x0, z0, x1, z1, 0.0, 0.3, B.mat("marble_01", 0.42, Color(0.86, 0.84, 0.8), 0.32), "hard")
 	B.slab(geo, x0, z0, x1, z1, hh + 0.3, 0.3, B.mat("white_plaster_02", 0.3, Color(0.8, 0.8, 0.8)))
 	B.wall(geo, Vector2(x0, z0), Vector2(x0, o.z - 0.5), 0, hh, 0.2, m.plaster)
 	B.wall(geo, Vector2(x0, o.z + 0.5), Vector2(x0, z1), 0, hh, 0.2, m.plaster)
@@ -1059,10 +1117,28 @@ func _ground_lobby() -> void:
 	interact.revolving = Interactable.create(self, Vector3(0.6, 2.2, 2.4), Vector3(x1 - 0.9, 1.1, o.z), "Go outside")
 	interact.revolving.enabled = false
 	revolving_pos = Vector3(x1 - 1.0, 0, o.z)
-	# Front desk, empty
-	B.box(geo, Vector3(1.0, 1.1, 4.0), Vector3(x0 + 12.0, 0.55, o.z + 5.0), m.wood)
-	B.box(geo, Vector3(1.1, 0.04, 4.1), Vector3(x0 + 12.0, 1.12, o.z + 5.0), B.mat("marble_tiles", 0.5, Color(0.2, 0.2, 0.2)), false)
-	_monitor(Vector3(x0 + 12.3, 0.75, o.z + 4.5), 90.0)
+	# Security desk, unmanned tonight: a walnut front in vertical slats, a stone top, a lower work
+	# surface behind with the CCTV monitors still glowing, a lamp left on, the guard's chair pushed back.
+	var dx := x0 + 12.0
+	var dz := o.z + 5.0
+	var walnut := B.mat("wood_table_001", 0.7, Color(0.42, 0.28, 0.2), 0.8)
+	B.box(geo, Vector3(0.9, 1.08, 4.0), Vector3(dx, 0.54, dz), walnut)
+	for k in 26:
+		B.box(geo, Vector3(0.03, 1.0, 0.07), Vector3(dx - 0.465, 0.52, dz - 1.9 + k * 0.152), walnut, false)
+	B.box(geo, Vector3(0.9, 0.06, 4.0), Vector3(dx, 0.03, dz), B.color(Color(0.03, 0.03, 0.03), 0.5), false)
+	var stone := B.mat("marble_tiles", 0.5, Color(0.2, 0.2, 0.21), 0.3)
+	B.cbox(geo, Vector3(1.05, 0.05, 4.15), Vector3(dx - 0.05, 1.105, dz), stone, 0.012, false)
+	B.cbox(geo, Vector3(0.6, 0.04, 3.8), Vector3(dx + 0.55, 0.74, dz), stone, 0.01, false)
+	for k in 3:
+		var mon := _monitor(Vector3(dx + 0.62, 0.76, dz - 1.1 + k * 0.85), 90.0)
+		mon.rotation_degrees.y = 90.0 + (k - 1) * -14.0
+	var glow := B.omni(self, Vector3(dx + 0.9, 1.0, dz), Color(0.55, 0.7, 1.0), 0.35, 2.5)
+	glow.name = "DeskMonitorGlow"
+	B.prop(geo, "desk_lamp_arm_01", Vector3(dx + 0.6, 0.76, dz + 1.55), -120.0, 1.0, false)
+	B.omni(self, Vector3(dx + 0.5, 1.1, dz + 1.5), Color(1.0, 0.82, 0.6), 0.6, 2.2)
+	_office_chair(Vector3(dx + 1.35, 0, dz + 0.4), 115.0)
+	B.prop(geo, "office_notepads", Vector3(dx - 0.2, 1.13, dz - 0.9), 85.0, 1.0, false)
+	B.text(geo, "SECURITY", Vector3(dx - 0.53, 0.86, dz), 0.09, -90.0, Color(0.85, 0.8, 0.7), Hud.font_light)
 	B.prop(geo, "modern_arm_chair_01", Vector3(x0 + 6.0, 0, z0 + 1.2), 0.0, 1.0, true)
 	B.prop(geo, "modern_arm_chair_01", Vector3(x0 + 7.4, 0, z0 + 1.2), 0.0, 1.0, true)
 	var logo := B.text(geo, "HALVORSEN & PIKE", Vector3(x0 + 0.12, 3.6, o.z), 0.35, 90.0, Color(0.85, 0.82, 0.75), Hud.font_light)
