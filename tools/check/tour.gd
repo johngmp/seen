@@ -1,0 +1,45 @@
+extends Node
+## Dev tool: load a chapter at a checkpoint and photograph several views as the player sees them.
+## Args: scene=res://... checkpoint=id out=DIR tag=name first=FRAMES
+##   views=yaw,pitch[,x,y,z]|...   (no x,y,z = stay where the checkpoint put the player)
+var args := {}
+var inst: Node
+func _ready():
+	for a in OS.get_cmdline_user_args():
+		var kv = a.split("=", true, 1)
+		if kv.size() == 2: args[kv[0]] = kv[1]
+	Game.new_game()
+	Game.chapter = args.get("chapter", Game.chapter)
+	Game.checkpoint = args.get("checkpoint", "prologue")
+	Game.settings.content_note_seen = true
+	Game.settings.hints_seen = ["move", "run", "sneak", "laptop", "phone", "hide", "camera", "look_back"]
+	inst = load(args.scene).instantiate()
+	get_tree().root.add_child.call_deferred(inst)
+	(func(): get_tree().current_scene = inst).call_deferred()
+	_run.call_deferred()
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+func _run() -> void:
+	await _frames(int(args.get("first", "240")))
+	Hud.black(false)
+	var out: String = args.get("out", "/tmp")
+	var tag: String = args.get("tag", "t")
+	var i := 0
+	for v in String(args.get("views", "0,0")).split("|"):
+		var p := v.split(",")
+		var pl = inst.get("player")
+		if pl:
+			var pos: Vector3 = pl.global_position
+			if p.size() >= 5:
+				pos = Vector3(float(p[2]), float(p[3]), float(p[4]))
+			pl.place(pos, float(p[0]), float(p[1]))
+		await _frames(int(args.get("settle", "45")))
+		await RenderingServer.frame_post_draw
+		var path := "%s/%s_%d.png" % [out, tag, i]
+		get_viewport().get_texture().get_image().save_png(path)
+		print("TOUR ", path, " at ", pl.global_position if pl else Vector3.ZERO)
+		i += 1
+	get_tree().quit()
