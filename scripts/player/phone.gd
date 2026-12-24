@@ -12,8 +12,8 @@ signal message_received(thread_id: String)
 const UI_SIZE := Vector2i(540, 1170)
 const SCREEN_W := 0.0705
 const SCREEN_H := 0.1528
-const RAISED_POS := Vector3(0.05, -0.045, -0.165)
-const RAISED_ROT := Vector3(4.0, -6.0, 1.5)
+const RAISED_POS := Vector3(0.068, -0.058, -0.168) # held low and to the right, as a real phone is
+const RAISED_ROT := Vector3(6.0, -10.0, -4.0)
 const LOWERED_POS := Vector3(0.17, -0.42, -0.25)
 const LOWERED_ROT := Vector3(-55.0, -15.0, 10.0)
 
@@ -224,6 +224,35 @@ func _build_ui() -> void:
 	bg.color = BG
 	bg.size = Vector2(UI_SIZE)
 	_root.add_child(bg)
+	# Her wallpaper, dimmed behind the thread: a dusk gradient with soft bokeh, a photo she took.
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.09, 0.08, 0.16))
+	grad.set_color(1, Color(0.2, 0.09, 0.1))
+	grad.add_point(0.55, Color(0.12, 0.1, 0.2))
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill_from = Vector2(0.2, 0.0)
+	gt.fill_to = Vector2(0.8, 1.0)
+	gt.width = 64
+	gt.height = 128
+	var wall := TextureRect.new()
+	wall.texture = gt
+	wall.size = Vector2(UI_SIZE)
+	wall.stretch_mode = TextureRect.STRETCH_SCALE
+	wall.modulate = Color(1, 1, 1, 0.85)
+	_root.add_child(wall)
+	var br := RandomNumberGenerator.new()
+	br.seed = 52
+	for i in 14:
+		var dot := Panel.new()
+		var st := StyleBoxFlat.new()
+		var rad := br.randf_range(30.0, 90.0)
+		st.bg_color = Color(1.0, br.randf_range(0.6, 0.85), br.randf_range(0.4, 0.6), br.randf_range(0.03, 0.08))
+		st.set_corner_radius_all(int(rad))
+		dot.add_theme_stylebox_override("panel", st)
+		dot.size = Vector2(rad, rad) * 2.0
+		dot.position = Vector2(br.randf_range(-40, UI_SIZE.x), br.randf_range(UI_SIZE.y * 0.45, UI_SIZE.y)) - dot.size * 0.5
+		_root.add_child(dot)
 
 	# Status bar
 	_time_label = _lbl("9:51", 30, Hud.font_bold)

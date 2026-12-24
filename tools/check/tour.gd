@@ -50,5 +50,8 @@ func _run() -> void:
 		var path := "%s/%s_%d.png" % [out, tag, i]
 		get_viewport().get_texture().get_image().save_png(path)
 		print("TOUR ", path, " at ", pl.global_position if pl else Vector3.ZERO)
+		if pl and args.get("phone", "0") == "1":
+			var c := get_viewport().get_camera_3d()
+			print("TOUR phone raised ", pl.phone.raised, " mesh ", pl.phone._mesh_root.visible, " rel ", c.global_transform.affine_inverse() * pl.phone.global_position, " player cam ", c == pl.cam, " fps ", Engine.get_frames_per_second())
 		i += 1
 	get_tree().quit()

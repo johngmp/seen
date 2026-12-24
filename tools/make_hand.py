@@ -48,8 +48,8 @@ inv = frame.inverted()
 print("FRAME x", tuple(round(c, 3) for c in x), "y", tuple(round(c, 3) for c in y), "z", tuple(round(c, 3) for c in z))
 keep = {"Human_x": 0.26, "Human.punkduck_winter_coat_x": 0.24}
 if WHO == "evan":
-    keep = {"Human_x": 0.3, "Human.punkduck_winter_coat_x": 0.3, "Human.toigo_gloves_short_x": 0.3,
-            "Human.mindfront_knitted_sweater_01_x": 0.3}
+    keep = {"Human_x": 0.55, "Human.punkduck_winter_coat_x": 0.55, "Human.toigo_gloves_short_x": 0.3,
+            "Human.mindfront_knitted_sweater_01_x": 0.55}
 for o in list(bpy.data.objects):
     if o.type == "MESH" and o.name not in keep:
         bpy.data.objects.remove(o, do_unlink=True)
@@ -66,7 +66,7 @@ for o in [o for o in bpy.data.objects if o.type == "MESH"]:
     bm = bmesh.new()
     bm.from_mesh(me)
     lim = keep[o.name]
-    gone = [v for v in bm.verts if (v.co - wrist).length > lim or v.co.x > wrist.x + 0.12]
+    gone = [v for v in bm.verts if (v.co - wrist).length > lim or v.co.x > wrist.x + (0.4 if WHO == "evan" else 0.12)]
     bmesh.ops.delete(bm, geom=gone, context="VERTS")
     bm.to_mesh(me)
     bm.free()

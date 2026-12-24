@@ -128,6 +128,9 @@ func _make_model(kind: String) -> void:
 	look_mod.target_node = look_mod.get_path_to(look_target)
 	uncanny = UncannyPose.new()
 	skeleton.add_child(uncanny)
+	var feet := FootPlant.new()
+	feet.body = self
+	skeleton.add_child(feet)
 	_make_phone_ik()
 	if _anim_name != "":
 		var a := _anim_name
