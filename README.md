@@ -53,7 +53,7 @@ Both can be changed under Settings → Graphics. High adds baked bounce light in
 
 - **From the editor:** open `project.godot` in Godot 4.7 and press F5.
 - **Mac build:** `godot --headless --path . --export-release "macOS" build/macos/SEEN.zip`. The app isn't signed, so the first time, right-click SEEN.app and choose Open (or, if macOS still refuses, System Settings → Privacy & Security → Open Anyway).
-- **Windows build:** `godot --headless --path . --export-release "Windows Desktop" build/windows/SEEN.exe`. Keep `SEEN.exe` and `SEEN.pck` in the same folder.
+- **Windows build:** `godot --headless --path . --export-release "Windows Desktop" build/windows/SEEN.exe`. The game data is built into the exe, so it is a single file.
 
 ## Project layout
 
