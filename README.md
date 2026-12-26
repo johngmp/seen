@@ -6,7 +6,7 @@ The full story and design are in [DESIGN.md](DESIGN.md). Asset sources and licen
 
 > **Content note:** the game deals with stalking, surveillance and the threat of violence. Support lines are listed in the game's main menu under **Support**.
 
-## Version 1.0
+## Version 1.2
 
 Complete: a prologue, four chapters and an epilogue with three endings, about an hour long.
 
@@ -44,10 +44,15 @@ you have reached can be replayed from **Chapters** in the main menu.
 
 A controller works too: Settings and the in-game Controls page list both.
 
+**Graphics.** On first launch the game picks a quality preset and render resolution to suit your
+graphics chip (an Apple M-series Mac starts on Medium with MetalFX upscaling). While you play,
+adaptive resolution renders fewer pixels if the frame rate drops and climbs back when it recovers.
+Both can be changed under Settings → Graphics. High adds baked bounce light in the office and the flat.
+
 ## Running it
 
 - **From the editor:** open `project.godot` in Godot 4.7 and press F5.
-- **Mac build:** `godot --headless --path . --export-release "macOS" build/macos/SEEN.zip`. The app isn't signed, so the first time, right-click SEEN.app and choose Open.
+- **Mac build:** `godot --headless --path . --export-release "macOS" build/macos/SEEN.zip`. The app isn't signed, so the first time, right-click SEEN.app and choose Open (or, if macOS still refuses, System Settings → Privacy & Security → Open Anyway).
 - **Windows build:** `godot --headless --path . --export-release "Windows Desktop" build/windows/SEEN.exe`. Keep `SEEN.exe` and `SEEN.pck` in the same folder.
 
 ## Project layout

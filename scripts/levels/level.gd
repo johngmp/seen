@@ -43,6 +43,7 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Game.settings_changed.connect(_on_settings)
 	_on_settings()
+	Game.adapt_grace(6.0) # the first seconds of a level compile shaders: don't judge the frame rate yet
 	stalker.caught_player.connect(func(): Playtest.caught(player.global_position))
 	Playtest.chapter_loaded.call_deferred()
 	Hud.clear_subtitles() # nothing said before a restart carries over
@@ -231,6 +232,7 @@ func probe_seeds() -> Array[Vector3]:
 
 func _on_settings() -> void:
 	Game.apply_quality(env)
+	Game.adapt_grace(2.0)
 	Hud.post_enabled = true
 
 

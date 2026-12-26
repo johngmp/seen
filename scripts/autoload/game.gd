@@ -46,6 +46,7 @@ var settings := {
 	"vsync": true,
 	"fps_cap": 0, # 0 = none
 	"render_scale": 1.0,
+	"adaptive_res": true, # lower the render resolution by itself when the frame rate drops
 	"show_fps": false,
 	"playtest_log": true,
 	"hints_seen": [],
@@ -75,7 +76,10 @@ var clock_rate := 1.0 / 25.0 # story minutes per real second while running
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
+	var first_run := not FileAccess.file_exists(SETTINGS_PATH)
 	load_settings()
+	if first_run:
+		pick_graphics_for_this_machine()
 	apply_display(true)
 
 
@@ -87,6 +91,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	_adapt_resolution(delta)
 	if clock_running and not get_tree().paused:
 		var before := int(clock_minutes)
 		clock_minutes += delta * clock_rate
@@ -331,7 +336,18 @@ func apply_quality(env: Environment, allow_sdfgi := true) -> void:
 	# Render resolution: the biggest single lever on frame rate. Below 100% it's upscaled with a
 	# temporal upscaler (MetalFX on a Mac running Metal, FSR 2.2 elsewhere), which keeps far more
 	# fine detail than FSR 1. Both bring their own anti-aliasing, so TAA is off while they run.
-	var rs := clampf(float(settings.get("render_scale", 1.0)), 0.5, 1.0)
+	_adapt_scale = clampf(float(settings.get("render_scale", 1.0)), 0.5, 1.0)
+	_adapt_low = 0
+	_adapt_high = 0
+	_set_render_scale(_adapt_scale)
+	RenderingServer.directional_shadow_atlas_set_size(2048 if q == 0 else 4096, true)
+	vp.positional_shadow_atlas_size = 2048 if q == 0 else 4096
+
+
+func _set_render_scale(rs: float) -> void:
+	var vp := get_viewport()
+	var q: int = settings.quality
+	vp.use_taa = q >= 1
 	if rs < 0.99 and q >= 1:
 		var metal := RenderingServer.get_current_rendering_driver_name() == "metal"
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_TEMPORAL if metal else Viewport.SCALING_3D_MODE_FSR2
@@ -341,8 +357,99 @@ func apply_quality(env: Environment, allow_sdfgi := true) -> void:
 	else:
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = rs
-	RenderingServer.directional_shadow_atlas_set_size(2048 if q == 0 else 4096, true)
-	vp.positional_shadow_atlas_size = 2048 if q == 0 else 4096
+
+
+## First launch only: a preset to suit the graphics chip, so the game doesn't open too heavy on a
+## laptop. Everything stays changeable in Settings.
+func pick_graphics_for_this_machine() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var choice := graphics_for(RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_type(),
+		DisplayServer.screen_get_size().x)
+	settings.quality = choice.quality
+	settings.render_scale = choice.render_scale
+	save_settings()
+	print("GRAPHICS first run: %s -> quality %d, render %.2f" % [RenderingServer.get_video_adapter_name(), choice.quality, choice.render_scale])
+
+
+static func graphics_for(adapter: String, type: int, screen_w: int) -> Dictionary:
+	var a := adapter.to_lower()
+	var big := screen_w > 2200 # Retina and 4K screens: upscale rather than render every pixel
+	if type == RenderingDevice.DEVICE_TYPE_CPU or type == RenderingDevice.DEVICE_TYPE_VIRTUAL_GPU or a.contains("llvmpipe") or a.contains("swiftshader"):
+		return {"quality": 0, "render_scale": 0.6}
+	if a.contains("apple"):
+		var strong := a.contains("pro") or a.contains("max") or a.contains("ultra")
+		return {"quality": 1, "render_scale": (0.75 if strong else 0.6) if big else (1.0 if strong else 0.8)}
+	if type == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU:
+		return {"quality": 0, "render_scale": 0.7 if big else 0.85}
+	return {"quality": 1, "render_scale": 0.8 if big else 1.0}
+
+
+# Adaptive resolution: if the frame rate stays well under the target, render fewer pixels (the
+# upscaler fills them back in); when there is headroom again, climb back to the chosen resolution.
+const ADAPT_FLOOR := 0.55
+const ADAPT_WINDOW := 1.5
+var _adapt_scale := 1.0
+var _adapt_t := 0.0
+var _adapt_frames := 0
+var _adapt_low := 0
+var _adapt_high := 0
+var _adapt_grace := 0.0
+
+
+## Called on a level load: shader compiles and streaming make the first seconds slow.
+func adapt_grace(seconds := 6.0) -> void:
+	_adapt_grace = seconds
+	_adapt_t = 0.0
+	_adapt_frames = 0
+
+
+func _adapt_resolution(delta: float) -> void:
+	# Off for recorded clips and dev render tools (they run far below real time on purpose).
+	if not settings.get("adaptive_res", true) or DisplayServer.get_name() == "headless" or get_tree().paused \
+			or Engine.get_write_movie_path() != "" or OS.get_environment("SEEN_NO_ADAPT") != "":
+		return
+	if not (get_tree().current_scene is Level):
+		return
+	if _adapt_grace > 0.0:
+		_adapt_grace -= delta
+		return
+	_adapt_t += delta
+	_adapt_frames += 1
+	if _adapt_t < ADAPT_WINDOW:
+		return
+	var fps := _adapt_frames / _adapt_t
+	_adapt_t = 0.0
+	_adapt_frames = 0
+	var target := 60.0
+	if int(settings.get("fps_cap", 0)) > 0:
+		target = minf(target, float(settings.fps_cap))
+	var s := adapt_step(_adapt_scale, fps, target, float(settings.get("render_scale", 1.0)))
+	if s != _adapt_scale:
+		Playtest.event("adaptive resolution %d%% -> %d%% (%.0f fps)" % [roundi(_adapt_scale * 100.0), roundi(s * 100.0), fps])
+		_adapt_scale = s
+		_set_render_scale(s)
+
+
+## One step of the controller: returns the new scale. Two slow windows in a row step down (bigger
+## steps when far off), four comfortable ones step back up, never past the player's own choice.
+func adapt_step(scale: float, fps: float, target: float, ceiling: float) -> float:
+	if fps < target * 0.85:
+		_adapt_low += 1
+		_adapt_high = 0
+		if _adapt_low >= 2:
+			_adapt_low = 0
+			return maxf(ADAPT_FLOOR, scale - (0.1 if fps < target * 0.6 else 0.05))
+	elif fps > target * 0.97:
+		_adapt_high += 1
+		_adapt_low = 0
+		if _adapt_high >= 4 and scale < ceiling - 0.001:
+			_adapt_high = 0
+			return minf(ceiling, scale + 0.05)
+	else:
+		_adapt_low = 0
+		_adapt_high = 0
+	return scale
 
 
 # ---------------------------------------------------------------- input

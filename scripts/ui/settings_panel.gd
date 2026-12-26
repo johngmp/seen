@@ -52,6 +52,7 @@ func _build() -> void:
 	q.item_selected.connect(func(i): Game.set_setting("quality", i))
 	list.add_child(_row("Quality preset (High adds real-time global illumination)", q))
 	_slider(list, "Render resolution (lower runs faster; upscaled with FSR)", "render_scale", 0.5, 1.0, 0.05)
+	_toggle(list, "Adaptive resolution (drops below this when the frame rate falls)", "adaptive_res")
 	_option(list, "Display", "window_mode", ["Fullscreen", "Borderless window", "Windowed"])
 	_toggle(list, "VSync", "vsync")
 	_option(list, "Frame-rate cap", "fps_cap", ["None", "30", "60", "120"], [0, 30, 60, 120])

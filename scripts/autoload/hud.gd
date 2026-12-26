@@ -84,7 +84,8 @@ func _process(delta: float) -> void:
 	if fps_label:
 		fps_label.visible = bool(Game.settings.get("show_fps", false))
 		if fps_label.visible:
-			fps_label.text = "%d fps" % Engine.get_frames_per_second()
+			var rs := get_viewport().scaling_3d_scale
+			fps_label.text = "%d fps" % Engine.get_frames_per_second() if rs > 0.99 else "%d fps · %d%% res" % [Engine.get_frames_per_second(), roundi(rs * 100.0)]
 	if post_mat:
 		post_mat.set_shader_parameter("hurt", hurt)
 		post_mat.set_shader_parameter("fear", fear)

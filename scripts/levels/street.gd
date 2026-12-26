@@ -146,7 +146,7 @@ func _people_and_traffic() -> void:
 	_peds.append(woman)
 	var coat_man := Npc.make(self, Vector3(40.5, 0, 15.2), "man_a")
 	coat_man.face(Vector3(40.5, 0, 10))
-	coat_man.play("Idle")
+	coat_man.play("Idle_TalkingPhone") # a dark coat on a call: someone else entirely
 	coat_man.set_meta("waiting", true)
 	_peds.append(coat_man)
 	_umbrella = Npc.make(self, Vector3(-40, 0, 2.2), "man_c", true)

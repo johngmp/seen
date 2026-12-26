@@ -7,7 +7,7 @@ extends RefCounted
 
 const SOURCES := ["res://assets/characters/UAL1_Standard.glb", "res://assets/characters/UAL2_Standard.glb"]
 const LOOPING := ["Idle", "Walk", "Walk_Formal", "Jog_Fwd", "Sprint", "Crouch_Idle", "Crouch_Fwd",
-	"Sitting_Idle", "Idle_Talking", "Sitting_Talking", "Idle_Torch"]
+	"Sitting_Idle", "Idle_Talking", "Sitting_Talking", "Idle_Torch", "Idle_TalkingPhone", "Idle_FoldArms"]
 const HAIR := ["ponytail", "bob", "short", "long", "afro", "braid"]
 
 static var _lib: AnimationLibrary

@@ -356,7 +356,7 @@ func _notice_lanyard() -> void:
 
 
 func _man_on_platform_two() -> void:
-	stalker.show_at(MAN_SPOT, MAN_SPOT + Vector3(0, 0, -3.0), "Idle")
+	stalker.show_at(MAN_SPOT, MAN_SPOT + Vector3(0, 0, -3.0), "Idle_FoldArms") # waiting, in no hurry
 	stalker.set_hood(true)
 	stalker.look_at_player = false
 	stalker.footsteps = false
