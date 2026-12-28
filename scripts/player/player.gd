@@ -309,8 +309,11 @@ func _camera_feel(delta: float) -> void:
 		bob.x = cos(_bob_phase) * 0.025 * amt
 	# Breathing sway grows with exertion.
 	var exert := 1.0 - stamina
-	var t := Time.get_ticks_msec() * 0.001
-	bob.y += sin(t * (1.4 + exert * 2.5)) * (0.004 + exert * 0.012)
+	# Advance the breath by its own rate each frame. (sin(clock * rate) made the phase race whenever
+	# the rate changed, e.g. while stamina recovered after a sprint: a fast camera shudder that grew
+	# the longer the game had been running.)
+	_breath_phase = fmod(_breath_phase + delta * (1.4 + exert * 2.5), TAU)
+	bob.y += sin(_breath_phase) * (0.004 + exert * 0.012)
 	if _shake > 0.0 and Game.settings.camera_shake:
 		_shake = max(0.0, _shake - delta * 1.5)
 		_shake_offset = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.05
@@ -325,6 +328,7 @@ func _camera_feel(delta: float) -> void:
 
 var _reach := Vector3.ZERO
 var _reach_t := 0.0
+var _breath_phase := 0.0
 
 
 func shake(amount := 0.6) -> void:

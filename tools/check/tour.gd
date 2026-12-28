@@ -1,7 +1,8 @@
 extends Node
 ## Dev tool: load a chapter at a checkpoint and photograph several views as the player sees them.
 ## Args: scene=res://... checkpoint=id out=DIR tag=name first=FRAMES
-##   views=yaw,pitch[,x,y,z]|...   (no x,y,z = stay where the checkpoint put the player)
+##   views=yaw,pitch[,x,y,z[,free]]|...   (no x,y,z = stay where the checkpoint put the player;
+##   "free" = a camera at exactly x,y,z instead of the player)
 var args := {}
 var inst: Node
 func _ready():
@@ -44,7 +45,16 @@ func _run() -> void:
 			var pos: Vector3 = pl.global_position
 			if p.size() >= 5:
 				pos = Vector3(float(p[2]), float(p[3]), float(p[4]))
-			pl.place(pos, float(p[0]), float(p[1]))
+			if p.size() >= 6 and p[5] == "free":
+				# A free camera at exactly this eye position (for close-ups the player can't stand at).
+				var fc := Camera3D.new()
+				inst.add_child(fc)
+				fc.fov = pl.cam.fov
+				fc.global_position = pos
+				fc.rotation_degrees = Vector3(float(p[1]), float(p[0]), 0)
+				fc.make_current()
+			else:
+				pl.place(pos, float(p[0]), float(p[1]))
 		await _frames(int(args.get("settle", "45")))
 		await RenderingServer.frame_post_draw
 		var path := "%s/%s_%d.png" % [out, tag, i]

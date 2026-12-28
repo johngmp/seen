@@ -31,7 +31,7 @@ static func build(owner: OfficeBuild) -> void:
 
 ## Called by OfficeBuild._desk for every cluttered desk. `p` is the desk centre on the floor;
 ## the person sits on the +row side.
-static func desk(owner: OfficeBuild, p: Vector3, row: int) -> void:
+static func desk(owner: OfficeBuild, p: Vector3, row: int, monitor: Node3D = null) -> void:
 	o = owner
 	var top := p + Vector3(0, 0.75, 0)
 	var back := -row * 0.24   # z offset of the back half of the desk
@@ -55,11 +55,17 @@ static func desk(owner: OfficeBuild, p: Vector3, row: int) -> void:
 	# Now and then a desk lamp at the back corner.
 	if r.randf() < 0.22:
 		B.prop(o.geo, "desk_lamp_arm_01", top + Vector3(-0.68, 0.09, -row * 0.3), 90.0 if row > 0 else -90.0, 0.75, false)
-	# Sticky notes on the monitor bezel.
-	if r.randf() < 0.45:
+	# Sticky notes on the monitor bezel: children of the monitor, flat on its front, overlapping
+	# the panel edge (the panel is 0.56 x 0.335, centred 0.36 up, front face at z = 0.0105).
+	if monitor and r.randf() < 0.45:
 		for k in r.randi_range(1, 3):
-			var z := p.z + row * 0.2 + (0.017 if row < 0 else -0.017)
-			var pn := _postit(Vector3(p.x + r.randf_range(-0.32, 0.32), 0.75 + 0.18 + r.randf_range(-0.12, 0.12), z), 0.0 if row < 0 else 180.0)
+			var at: Vector3
+			match r.randi_range(0, 2):
+				0: at = Vector3(-0.255, r.randf_range(0.26, 0.47), 0)            # left edge
+				1: at = Vector3(0.255, r.randf_range(0.26, 0.47), 0)             # right edge
+				_: at = Vector3(r.randf_range(-0.2, 0.2), 0.215, 0)              # bottom edge
+			at.z = 0.0115 + k * 0.0011   # a hair in front of the screen; later notes over earlier ones
+			var pn := _postit(at, 0.0, "", monitor)
 			pn.rotation.z = r.randf_range(-0.2, 0.2)
 	# A bin under the desk.
 	if r.randf() < 0.7:
@@ -95,9 +101,9 @@ static func _water_bottle(p: Vector3) -> void:
 	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-static func _postit(p: Vector3, rot_y: float, text := "") -> MeshInstance3D:
+static func _postit(p: Vector3, rot_y: float, text := "", parent: Node3D = null) -> MeshInstance3D:
 	var c: Color = POSTIT_COLS[r.randi_range(0, POSTIT_COLS.size() - 1)]
-	var pn := B.box(o.geo, Vector3(0.065, 0.065, 0.001), p, B.color(c, 0.9), false)
+	var pn := B.box(parent if parent else o.geo, Vector3(0.065, 0.065, 0.001), p, B.color(c, 0.9), false)
 	pn.rotation.y = deg_to_rad(rot_y)
 	pn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var t: String = text if text != "" else (SCRAWL[r.randi_range(0, SCRAWL.size() - 1)] if r.randf() < 0.7 else "")
@@ -239,18 +245,18 @@ static func _walls_and_safety() -> void:
 	_exit_sign(Vector3(6.06, 2.5, 6.0), 90.0)
 	_exit_sign(Vector3(8.06, 2.55, 20.0), 90.0)
 	_extinguisher(Vector3(6.1, 0.35, 7.45), 90.0)
-	_evac_map(Vector3(6.09, 1.55, 10.9), 90.0)
-	_notice(Vector3(33.92, 1.55, 13.2), -90.0, Vector2(0.21, 0.28), "CLEAR DESK POLICY", "Lock your screen when you\nleave your desk. Customer data\nmust never be left visible.\n\nWe're always looking out\nfor you.  - H&P Security")
+	_evac_map(Vector3(6.081, 1.55, 10.9), 90.0)
+	_notice(Vector3(33.924, 1.55, 12.5), -90.0, Vector2(0.21, 0.28), "CLEAR DESK POLICY", "Lock your screen when you\nleave your desk. Customer data\nmust never be left visible.\n\nWe're always looking out\nfor you.  - H&P Security")
 	B.prop(o.geo, "fire_alarm", Vector3(6.1, 1.4, 4.75), 90.0, 1.0, false)
-	_extinguisher(Vector3(33.9, 0.35, 16.6), -90.0)
+	_extinguisher(Vector3(33.925, 0.35, 16.6), -90.0)
 	B.prop(o.geo, "fire_alarm", Vector3(33.9, 1.4, 14.2), -90.0, 1.0, false)
 	# Switches and sockets: the things nobody looks at until they are missing.
 	_switch_plate(Vector3(6.1, 1.25, 4.95), 90.0)
 	_switch_plate(Vector3(33.92, 1.25, 12.2), -90.0)
-	for z in [2.0, 10.4, 14.5]:
-		_socket(Vector3(6.1, 0.3, z), 90.0)
-	for x in [9.0, 17.5, 22.5, 30.0]:
-		_socket(Vector3(x, 0.3, 16.93), 180.0)
+	_socket(Vector3(6.1, 0.3, 2.0), 90.0)
+	for z in [10.4, 14.5]:
+		_socket(Vector3(6.08, 0.3, z), 90.0)
+	# (The z = 17 side is glass meeting rooms and an open lobby: no sockets there.)
 	# Cameras in the open plan. You are always on someone's screen.
 	B.prop(o.geo, "security_camera_02", Vector3(6.25, 2.78, 0.35), 135.0, 1.0, false)
 	B.prop(o.geo, "security_camera_02", Vector3(33.75, 2.78, 16.75), -45.0, 1.0, false)
@@ -356,12 +362,12 @@ static func _kitchen() -> void:
 	# Paper towel roll on its stand.
 	var roll := B.cylinder(o.geo, 0.06, 0.26, Vector3(0.3, ct + 0.13, 13.15), B.color(Color(0.95, 0.95, 0.93), 0.9), false, 16)
 	B.cylinder(roll, 0.01, 0.3, Vector3(0, 0.02, 0), o.m.brushed, false, 8)
-	# Notes on the fridge door (fridge front faces +x at x ≈ 0.81).
-	_postit(Vector3(0.815, 1.45, 14.45), 90.0, "milk!!")
-	_postit(Vector3(0.815, 1.32, 14.72), 90.0, "Friday\ncleanout")
-	var takeout := B.box(o.geo, Vector3(0.002, 0.3, 0.21), Vector3(0.812, 1.2, 14.55), B.color(Color(0.95, 0.94, 0.9), 0.9), false)
+	# Notes on the fridge door (fridge front face at x = 0.80).
+	_postit(Vector3(0.8012, 1.45, 14.45), 90.0, "milk!!")
+	_postit(Vector3(0.8012, 1.32, 14.72), 90.0, "Friday\ncleanout")
+	var takeout := B.box(o.geo, Vector3(0.002, 0.3, 0.21), Vector3(0.8015, 1.2, 14.55), B.color(Color(0.95, 0.94, 0.9), 0.9), false)
 	B.text(takeout, "GOLDEN WOK\nopen late", Vector3(0.002, 0.08, 0), 0.016, 90.0, Color(0.6, 0.08, 0.05), Hud.font_bold)
-	_notice(Vector3(0.815, 1.62, 13.9), 90.0, Vector2(0.21, 0.28), "PLEASE LABEL\nYOUR FOOD", "Unlabelled items are thrown\nout every Friday at 6 PM.\nThis means YOU.\n\n- Facilities", Color(0.7, 0.1, 0.08))
+	_notice(Vector3(0.8012, 1.62, 14.75), 90.0, Vector2(0.21, 0.28), "PLEASE LABEL\nYOUR FOOD", "Unlabelled items are thrown\nout every Friday at 6 PM.\nThis means YOU.\n\n- Facilities", Color(0.7, 0.1, 0.08))
 	# Recycling and a bin by the door.
 	B.cylinder(o.geo, 0.18, 0.55, Vector3(5.6, 0.275, 15.6), B.color(Color(0.1, 0.35, 0.65), 0.5), true, 18)
 	B.cylinder(o.geo, 0.18, 0.55, Vector3(5.15, 0.275, 15.6), B.color(Color(0.2, 0.2, 0.21), 0.5), true, 18)
@@ -480,6 +486,6 @@ static func _ground_lobby() -> void:
 	# The insurer's slogan under the logo. Tonight it reads differently.
 	var slogan := B.text(o.geo, "We're always looking out for you.", Vector3(x0 + 0.12, 3.0, c.z), 0.24, 90.0, Color(0.85, 0.82, 0.75), Hud.font_light)
 	slogan.modulate = Color(0.8, 0.76, 0.7)
-	_notice(Vector3(x0 + 0.12, 1.6, z0 + 2.2), 90.0, Vector2(0.3, 0.4), "SMILE!", "You are on CCTV.\nImages are recorded for the\npurposes of crime prevention\nand public safety.", Color(0.75, 0.55, 0.05))
+	_notice(Vector3(x0 + 0.1012, 1.6, z0 + 2.2), 90.0, Vector2(0.3, 0.4), "SMILE!", "You are on CCTV.\nImages are recorded for the\npurposes of crime prevention\nand public safety.", Color(0.75, 0.55, 0.05))
 	_wet_prints(Vector3(x1 - 1.8, 0, c.z + 0.2), Vector3(x0 + 0.8, 0, c.z - 0.2))
 	B.prop(o.geo, "security_camera_02", Vector3(x0 + 0.4, 4.6, z0 + 0.4), 45.0, 1.0, false)

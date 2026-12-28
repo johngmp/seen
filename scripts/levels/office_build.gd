@@ -225,11 +225,11 @@ func _desk(p: Vector3, row: int, clutter: bool) -> void:
 		return
 	# Monitor facing the user (user sits on the side away from the partition).
 	var facing := 0.0 if row < 0 else 180.0
-	_monitor(p + Vector3(randf_range(-0.2, 0.2), 0.75, row * 0.2), facing)
+	var mon := _monitor(p + Vector3(randf_range(-0.2, 0.2), 0.75, row * 0.2), facing)
 	_keyboard(p + Vector3(randf_range(-0.05, 0.05), 0.75, -row * 0.12), 0.0 if row < 0 else 180.0)
 	if randf() < 0.5:
 		B.prop(geo, "office_notepads", p + Vector3(-0.45, 0.75, -row * 0.1), randf() * 360.0, 0.8, false)
-	OfficeDressing.desk(self, p, row)
+	OfficeDressing.desk(self, p, row, mon)
 
 
 func _monitor(p: Vector3, facing: float) -> Node3D:
