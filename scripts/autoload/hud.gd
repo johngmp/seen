@@ -53,6 +53,12 @@ var hint_label: Label
 var _subtitle_queue: Array = []
 var _subtitle_timer := 0.0
 var _objectives: Array = []
+# The task tracker (top left): the chapter's to-do list and, above it, what to do right now.
+var task_panel: PanelContainer
+var task_step: Label
+var task_list: VBoxContainer
+var _task_step_text := ""
+var _task_alpha := 0.0
 var hurt := 0.0
 var fear := 0.0
 ## The director's menace gauge, 0–1 (1 in a chase). Drives her breath and her shaking hands.
@@ -91,6 +97,9 @@ func _process(delta: float) -> void:
 		post_mat.set_shader_parameter("fear", fear)
 	if prompt_ring:
 		prompt_ring.queue_redraw()
+	if task_panel:
+		_task_alpha = move_toward(_task_alpha, 1.0 if _tasks_should_show() else 0.0, delta * 3.0)
+		task_panel.modulate.a = _task_alpha
 	# Subtitles
 	if sub_layer:
 		sub_layer.visible = not get_tree().paused # don't sit over the pause menu
@@ -250,7 +259,39 @@ func _build() -> void:
 	notif_panel.add_child(nv)
 	root.add_child(notif_panel)
 
-	# Nora's to-do note (top left), a handwritten sticky note.
+	# The task tracker (top left): always on during play, so the player always knows what to do.
+	task_panel = PanelContainer.new()
+	var tsb := StyleBoxFlat.new()
+	tsb.bg_color = Color(0.04, 0.04, 0.06, 0.62)
+	tsb.set_corner_radius_all(10)
+	tsb.border_width_left = 3
+	tsb.border_color = Color(0.95, 0.78, 0.45, 0.9)
+	tsb.content_margin_left = 18; tsb.content_margin_right = 20
+	tsb.content_margin_top = 12; tsb.content_margin_bottom = 14
+	task_panel.add_theme_stylebox_override("panel", tsb)
+	task_panel.position = Vector2(32, 32)
+	task_panel.custom_minimum_size = Vector2(300, 0)
+	task_panel.modulate.a = 0.0
+	task_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tv := VBoxContainer.new()
+	tv.add_theme_constant_override("separation", 6)
+	var th := _label("TASKS", 14, font_bold, Color(0.95, 0.78, 0.45, 0.85))
+	th.add_theme_constant_override("outline_size", 0)
+	tv.add_child(th)
+	task_step = _label("", 23, font_bold, Color(1, 1, 1, 0.97))
+	task_step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	task_step.custom_minimum_size = Vector2(380, 0)
+	task_step.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	task_step.add_theme_constant_override("shadow_offset_y", 1)
+	tv.add_child(task_step)
+	task_step.visible = false
+	task_list = VBoxContainer.new()
+	task_list.add_theme_constant_override("separation", 2)
+	tv.add_child(task_list)
+	task_panel.add_child(tv)
+	root.add_child(task_panel)
+
+	# (The old handwritten sticky note: no longer shown; the tracker replaces it.)
 	note_panel = PanelContainer.new()
 	var psb := StyleBoxFlat.new()
 	psb.bg_color = Color(0.98, 0.93, 0.62, 0.95)
@@ -583,27 +624,71 @@ func hide_notification() -> void:
 	notif_panel.modulate.a = 0.0
 
 
-## Nora's to-do list. Each item: [text, done:bool, struck:bool]
-func set_objectives(items: Array, show_for := 7.0) -> void:
+## Nora's to-do list. Each item: [text, done:bool, struck:bool]. Shown in the task tracker.
+func set_objectives(items: Array, _show_for := 7.0) -> void:
 	_objectives = items
-	var lines := []
+	for c in task_list.get_children():
+		c.queue_free()
 	for it in items:
-		var mark := "☑" if it[1] else "☐"
 		var t: String = it[0]
-		if it.size() > 2 and it[2]:
-			t = _strike(t)
-		lines.append("%s  %s" % [mark, t])
-	note_label.text = "\n".join(lines)
-	show_note(show_for)
+		var done: bool = it[1]
+		var struck: bool = it.size() > 2 and it[2]
+		var l := _label(("✓  " if done else "•  ") + (_strike(t) if (struck or done) else t), 19, font_regular,
+			Color(1, 1, 1, 0.42) if (done or struck) else Color(1, 1, 1, 0.82))
+		task_list.add_child(l)
+	_pulse_tasks()
 
 
-func show_note(duration := 6.0) -> void:
-	if _objectives.is_empty():
+## What to do right now, in a few words ("Find paper in the supply closet"). Shown in bold at
+## the top of the tracker. "" clears it (the list alone shows).
+func set_step(text: String) -> void:
+	if text == _task_step_text:
 		return
+	_task_step_text = text
+	if OS.is_debug_build():
+		print("STEP ", text)   # dev runs: the step sequence can be read from a playthrough log
+	task_step.text = text
+	task_step.visible = text != ""
+	if text != "":
+		task_step.modulate.a = 0.0
+		task_step.position.x = -14.0
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(task_step, "modulate:a", 1.0, 0.35)
+		tw.tween_property(task_step, "position:x", 0.0, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_pulse_tasks()
+
+
+## Clear the tracker (chapter end, menus).
+func clear_tasks() -> void:
+	_objectives = []
+	_task_step_text = ""
+	task_step.text = ""
+	for c in task_list.get_children():
+		c.queue_free()
+
+
+func _pulse_tasks() -> void:
+	# A brief brighten so a change is noticed.
 	var tw := create_tween()
-	tw.tween_property(note_panel, "modulate:a", 1.0, 0.4)
-	tw.tween_interval(duration)
-	tw.tween_property(note_panel, "modulate:a", 0.0, 0.8)
+	tw.tween_property(task_panel, "self_modulate", Color(1.35, 1.25, 1.1), 0.15)
+	tw.tween_property(task_panel, "self_modulate", Color(1, 1, 1), 0.6)
+
+
+## Kept for the pause menu: the tracker is always visible now, so this only pulses it.
+func show_note(_duration := 6.0) -> void:
+	_pulse_tasks()
+
+
+func _tasks_should_show() -> bool:
+	if _objectives.is_empty() and _task_step_text == "":
+		return false
+	if not bool(Game.settings.get("show_tasks", true)):
+		return false
+	if not crosshair.visible:      # gameplay HUD off: menus, cutscenes, endings
+		return false
+	if fade_rect.color.a > 0.4 or title_label.modulate.a > 0.05 or struggle_box.visible:
+		return false
+	return true
 
 
 func _strike(s: String) -> String:

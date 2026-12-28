@@ -48,6 +48,7 @@ var settings := {
 	"render_scale": 1.0,
 	"adaptive_res": true, # lower the render resolution by itself when the frame rate drops
 	"show_fps": false,
+	"show_tasks": true,
 	"playtest_log": true,
 	"hints_seen": [],
 }

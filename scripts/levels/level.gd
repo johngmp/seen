@@ -18,6 +18,7 @@ func is_gameplay() -> bool:
 
 
 func _ready() -> void:
+	Hud.clear_tasks() # a new chapter, or a restart: the level sets its own tasks
 	geo = Node3D.new()
 	geo.name = "Geometry"
 	nav = NavigationRegion3D.new()

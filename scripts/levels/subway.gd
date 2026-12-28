@@ -43,6 +43,7 @@ var _ended := false
 var _gate_tapped := false
 var _lanyard_seen := false
 var _sleeper: Npc
+var _p1_train := false
 
 
 func _start() -> void:
@@ -231,9 +232,9 @@ func _set_objectives(stage: int) -> void:
 		3:
 			items = [["RUN. Get out of the station", false, false]]
 		4:
-			items = [["Hide", false, false]]
+			items = [["Hide behind the newsstand", false, false]]
 		5:
-			items = [["Get out. The north exit", false, false]]
+			items = [["Get out by the north exit", false, false]]
 		6:
 			items = [["Go home. 31 Marlowe Court", false, false]]
 	Hud.set_objectives(items)
@@ -315,20 +316,24 @@ func _wave1() -> void:
 	Hud.fade_in(2.0)
 	player.frozen = false
 	gameplay = true
+	Hud.set_step("Tap through the ticket gates")
 	director.between_beats = true
 	await wait(1.5)
 	whisper("Nobody here. Not even a guard.", 2.6)
 	# The ticket hall: she has to tap through. The lanyard is waiting by the gates.
 	while not _gate_tapped:
 		await get_tree().physics_frame
+	Hud.set_step("Take the escalator down")
 	# Down the escalator. The board says six minutes.
 	while player.global_position.y > LOW_Y + 0.5:
 		await get_tree().physics_frame
 	_set_objectives(0)
+	Hud.set_step("Go to Platform 1")
 	Audio.set_loop_volume("station", -8.0, 2.0)
 	# Platform 1. Across the tracks, on Platform 2, a man faces the wall.
 	while player.global_position.z > P1_Z0 - 0.6:
 		await get_tree().physics_frame
+	Hud.set_step("Wait for the train")
 	# If the platform has been quiet long enough, the tunnel lamps may go first; then the man.
 	director.try_moment()
 	await director.finish_moment()
@@ -338,6 +343,11 @@ func _wave1() -> void:
 	await wait(4.0)
 	phone.receive("jess", "call me when you're home ok? love u", null, 1.0)
 	phone.offer_reply("jess", "I will. Train's nearly here.")
+	if not _p1_train:
+		Hud.set_step("Reply to Jess")
+		phone.reply_sent.connect(func(_id, _t):
+			if not _p1_train:
+				Hud.set_step("Wait for the train"), CONNECT_ONE_SHOT)
 	await wait(7.0)
 	set_board("1  Marlowe Park", "Due", "Last train")
 	await _her_train()
@@ -408,6 +418,8 @@ func _her_train() -> void:
 	train_p1.open_doors(1.0)
 	p1_edge.position.y = -10.0
 	_set_objectives(1)
+	_p1_train = true
+	Hud.set_step("Board the train")
 	Audio.play("pa_crackle", -10.0)
 	Hud.subtitle("[PA] This is the last train to Marlowe Park and Ashby Lane.", 3.5)
 	# Wait until she steps inside.
@@ -448,6 +460,7 @@ func _enter_ride() -> void:
 
 func _wave2() -> void:
 	_set_objectives(2)
+	Hud.set_step("Ride to Marlowe Park")
 	_gaze_on = false
 	_row = 0
 	_flicker_gap = Vector2(16.0, 24.0)
@@ -467,6 +480,7 @@ func _wave2() -> void:
 		whisper("He's on the train.", 2.2)
 		await wait(2.4)
 		whisper("Don't look away from him. Don't.", 2.6)
+	Hud.set_step("Watch the connecting door")
 	await wait(12.0)
 	await _call_at("Cardew Rd", 0.7)
 	_flicker_gap = Vector2(13.0, 20.0)
@@ -631,6 +645,7 @@ func _jess_call() -> void:
 	Audio.loop("ring", "ringtone", -6.0, 0.05, "Phone")
 	Hud.notify("Jess", "Incoming call")
 	Hud.hint("Tab: answer the call", 5.0)
+	Hud.set_step("Answer Jess")
 	var t := 0.0
 	while not phone.raised and t < 15.0:
 		t += step_dt()
@@ -639,8 +654,10 @@ func _jess_call() -> void:
 	if not phone.raised:
 		_in_call = false
 		phone.receive("jess", "pick up!! where are you", null, 0.0)
+		Hud.set_step("Watch the connecting door")
 		return
 	Audio.play("switch_01", -14.0, 0.0, "Phone")
+	Hud.set_step("Talk to Jess")
 	var lines := [
 		["Jess", "Hey! Are you on the train? You sound weird.", 3.0],
 		["Nora", "Jess, there's a man. He's been following me since the office. He's on the train.", 4.2],
@@ -655,6 +672,7 @@ func _jess_call() -> void:
 	Audio.play("switch_02", -14.0, 0.0, "Phone")
 	Hud.subtitle("[Call dropped]", 1.6)
 	_in_call = false
+	Hud.set_step("Watch the connecting door")
 
 
 func _arrive_marlowe() -> void:
@@ -671,6 +689,7 @@ func _arrive_marlowe() -> void:
 	Audio.loop("mstation", "station_amb", -16.0, 2.0)
 	await wait(1.0)
 	Hud.hint("Press E to stand up", 6.0)
+	Hud.set_step("Stand up")
 	while not Input.is_action_pressed("interact"):
 		await get_tree().physics_frame
 		if not is_inside_tree():
@@ -750,10 +769,13 @@ func _wave3() -> void:
 	# He is in Car 2. As soon as she is off, he follows her out.
 	if not stalker.visible:
 		_place_him(2)
+	if _local(player.global_position).z > -1.7:
+		Hud.set_step("Get off the train")
 	while _local(player.global_position).z > -1.7:
 		await get_tree().physics_frame
 		if not is_inside_tree():
 			return
+	Hud.set_step("Head for the exit gates")
 	while not _nav_ready:
 		await get_tree().physics_frame
 	var door_x := -4.0 if stalker.global_position.x - RIDE.x < 0.0 else 4.0
@@ -771,6 +793,7 @@ func _wave3() -> void:
 	m_jam.enabled = true
 	for u in m_gate_uses:
 		u.enabled = true
+	Hud.set_step(_chase_step_text())
 	while not _search_done:
 		await get_tree().physics_frame
 		if not is_inside_tree():
@@ -783,6 +806,15 @@ func _until_reached(timeout: float) -> void:
 	while stalker.mode == Stalker.Mode.WALK and t < timeout:
 		t += step_dt()
 		await get_tree().physics_frame
+
+
+## The step during the chase at Marlowe Park, by how far she has got.
+func _chase_step_text() -> String:
+	if not _she_vaulted:
+		return "Run! Climb over the jammed gate"
+	if not _tripped:
+		return "Run up the escalator"
+	return "Hide behind the newsstand"
 
 
 func _start_chase() -> void:
@@ -825,6 +857,7 @@ func _chase_step(_delta: float) -> void:
 		if _chasing:
 			_set_objectives(4)
 			m_hide.enabled = true
+			Hud.set_step(_chase_step_text())
 			Hud.hint("Hide! Behind the newsstand.", 3.0)
 
 
@@ -854,6 +887,8 @@ func _vault_player() -> void:
 	player.shake(0.25)
 	player.frozen = false
 	Hud.hint("Up the escalator!", 2.5)
+	if _chasing:
+		Hud.set_step(_chase_step_text())
 
 
 func _vault_stalker() -> void:
@@ -891,6 +926,7 @@ func _hide() -> void:
 	player.frozen = false
 	player.move_locked = true
 	_set_objectives(4)
+	Hud.set_step("Stay hidden")
 	Hud.hint("Stay still. Hold Space to hold your breath.", 5.0)
 	var d := stalker.global_position.distance_to(player.global_position)
 	if d < 3.5 and stalker.stunned <= 0.0:
@@ -925,6 +961,7 @@ func _search() -> void:
 	Audio.duck_all(-10.0, 1.5)
 	_breath_held = 0.0
 	_searching = true
+	Hud.set_step("Hold your breath")
 	Hud.hint("Hold Space.", 2.0)
 	await wait(5.0)
 	_searching = false
@@ -938,6 +975,7 @@ func _search() -> void:
 		_grab_hidden()
 		return
 	# He gives up, and goes east, into the dark.
+	Hud.set_step("Stay hidden until he leaves")
 	stalker.walk_to(RIDE + Vector3(-11.0, M_TOP_Y, -44.0), 1.2, true)
 	await _until_reached(8.0)
 	stalker.walk_to(RIDE + Vector3(-3.0, M_TOP_Y, -44.0), 1.2, true)
@@ -968,10 +1006,12 @@ func _get_out() -> void:
 	whisper("He's gone. Go. Go now.", 2.0)
 	_set_objectives(5)
 	m_squeeze.enabled = true
+	Hud.set_step("Squeeze through the north exit gate")
 	while m_squeeze.enabled:
 		await get_tree().physics_frame
 		if not is_inside_tree():
 			return
+	Hud.set_step("Go up the stairs to the street")
 	# Up the stairs into the rain.
 	while _local(player.global_position).y < M_STREET_Y - 0.6:
 		await get_tree().physics_frame
@@ -981,6 +1021,7 @@ func _get_out() -> void:
 	Audio.loop("rain", "rain_loop", -9.0, 2.0)
 	Audio.stop_loop("mstation", 3.0)
 	_set_objectives(6)
+	Hud.set_step("Go home to Marlowe Court")
 	await wait(3.0)
 	phone.receive("unknown", "Welcome home.", null, 0.0)
 	await wait(3.5)
@@ -1058,6 +1099,7 @@ func _on_caught() -> void:
 		Audio.loop("chase", "chase_pulse", -6.0, 0.2, "Music")
 		stalker.chase(player, 7.5)
 		stalker.chase_moments = true
+		Hud.set_step(_chase_step_text())
 
 
 func _struggle_free() -> void:
@@ -1071,6 +1113,7 @@ func _struggle_free() -> void:
 
 
 func _end_card() -> void:
+	Hud.set_step("")
 	gameplay = false
 	player.frozen = true
 	Game.clock_running = false

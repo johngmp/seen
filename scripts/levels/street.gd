@@ -6,6 +6,8 @@ extends StreetBuild
 
 const ORDER := ["c2_start", "c2_choice", "c2_bay", "c2_end"]
 const CLERK := "Clerk"
+const STEP_WALK := "Walk to Halden St station"
+const STEP_BACK := "Go out the back, through the stockroom"
 
 var phone: Phone
 var route := "" # "alley" or "main"
@@ -40,6 +42,10 @@ var _stop_target: Node3D
 var _stop_body: StaticBody3D
 var _stop_yaw0 := 0.0
 var _stop_turned := false
+# For the on-screen step (Hud.set_step).
+var _replied_jess := false
+var _gate_tried := false
+var _gap_tried := false
 
 
 func _start() -> void:
@@ -276,9 +282,11 @@ func _wire() -> void:
 		player.shake(0.2)
 		Hud.subtitle("Chained!", 1.4, "Nora")
 		Hud.hint("Find another way through the fence. Crouch (C) to fit through a gap.", 5.0)
+		_gate_tried = true
 		fence_gap.enabled = true)
 	fence_gap.prompt = "Squeeze through"
 	fence_gap.used.connect(func(_p):
+		_gap_tried = true
 		Hud.hint("Crouch (C), then go through.", 3.0))
 	plank_use.used.connect(func(_p):
 		_planks_down = true
@@ -303,7 +311,8 @@ func _set_objectives(stage: int) -> void:
 		2:
 			items = [["Walk to Halden St station", false, false], ["Wait in QuikStop 24", false, false]]
 		3:
-			items = [["Walk to Halden St station", false, false], ["Leave through the stockroom", false, false]]
+			var leave := "Cross the loading bay" if route == "alley" else "Leave through the stockroom"
+			items = [["Walk to Halden St station", false, false], [leave, false, false]]
 		4:
 			items = [["RUN. Get to the station", false, false]]
 	Hud.set_objectives(items)
@@ -317,10 +326,12 @@ func _restore(cp: String) -> void:
 			_clock(22, 38)
 			player.place(START, -90.0)
 			_set_objectives(0)
+			Hud.set_step(STEP_WALK)
 		"c2_choice":
 			_clock(22, 44)
 			player.place(Vector3(70.0, 0, 2.2), -90.0)
 			_set_objectives(1)
+			Hud.set_step("Take the main road or the alley")
 			Game.flags["ad_seen"] = true
 			for p in _peds:
 				p.visible = false
@@ -339,8 +350,10 @@ func _restore(cp: String) -> void:
 			if not Game.evidence.has("spoofed_text"):
 				_add_fake_jess(false)
 			_set_objectives(4 if cp == "c2_end" else 3)
+			Hud.set_step("Cross the loading bay" if route == "alley" else "Go out the back door")
 			if cp == "c2_end":
 				player.place(Vector3(STEPS_BOTTOM_X - 1.5, -STEPS_DEPTH, (STEPS_Z0 + STEPS_Z1) * 0.5 - 1.0), 0.0)
+				Hud.set_step("")
 	Game.clock_running = true
 	Hud.black(false)
 	gameplay = true
@@ -431,6 +444,19 @@ func _echo_step(delay: float) -> void:
 
 # ---------------------------------------------------------------- wave 1: footsteps
 
+## The step reads "Answer Jess" while her reply waits; once it is sent (or she has walked on
+## past the first stretch without sending it), back to the walk.
+func _answer_jess_step() -> void:
+	phone.reply_sent.connect(func(id: String, _text: String):
+		if id == "jess":
+			_replied_jess = true)
+	Hud.set_step("Answer Jess")
+	while is_inside_tree() and is_instance_valid(player) and not _replied_jess and player.global_position.x < 14.0:
+		await get_tree().process_frame
+	if is_inside_tree() and Game.checkpoint == "c2_start":
+		Hud.set_step(STEP_WALK)
+
+
 func _until(cond: Callable) -> void:
 	while is_instance_valid(player) and not cond.call():
 		await get_tree().physics_frame
@@ -458,6 +484,7 @@ func _wave1() -> void:
 	await wait(1.8)
 	Hud.hint("Tab: phone. E to send a reply.", 5.0)
 	phone.offer_reply("jess", "Walking to the train now.")
+	_answer_jess_step() # runs on its own: "Answer Jess" until she replies or walks on
 	_echo_on = false
 	# 0:45: footsteps behind her, in step with hers.
 	await until_x(1.0)
@@ -585,6 +612,7 @@ func _ad_glitch() -> void:
 
 func _wave2() -> void:
 	_set_objectives(1)
+	Hud.set_step("Take the main road or the alley")
 	_echo_on = false
 	director.between_beats = true
 	# Which way? The alley mouth, or on past it.
@@ -596,6 +624,7 @@ func _wave2() -> void:
 			route = "main"
 		await get_tree().physics_frame
 	Game.flags["route"] = route
+	Hud.set_step("Follow the alley" if route == "alley" else "Keep walking along the main road")
 	if route == "alley":
 		await _alley_route()
 	else:
@@ -645,10 +674,12 @@ func _alley_route() -> void:
 	Audio.set_intensity(0.4)
 	# Into the bay. The spoofed text arrives here on this route.
 	await _until(func(): return player.global_position.x > 103.0)
+	Hud.set_step("Check your phone")
 	await _add_fake_jess(true)
 	await wait(5.0)
 	whisper("Jess is two hours away. That isn't her.", 3.0)
 	_set_objectives(3)
+	Hud.set_step("Cross the loading bay")
 
 
 func _store_route() -> void:
@@ -660,9 +691,11 @@ func _store_route() -> void:
 			_in_store = true
 		elif p.x > WORKS_X - 4.0 and p.z < ROAD_N:
 			Hud.subtitle("The sidewalk's closed. The shop's still open...", 2.5, "Nora")
+			Hud.set_step("Go into QuikStop 24")
 			await wait(3.0)
 		await get_tree().physics_frame
 	_set_objectives(2)
+	Hud.set_step("Go to the counter")
 	director.between_beats = false
 	director.safe_room = true
 	Audio.play_at("shop_bell", Vector3(STORE_DOOR_X, 2.3, -0.2), -6.0)
@@ -684,6 +717,7 @@ func _store_route() -> void:
 	Hud.subtitle("Gray coat? He's been around here a lot lately.", 3.2, CLERK)
 	stalker.look_at_player = true
 	stalker.look_point = null
+	Hud.set_step("Look out the front window")
 	# Let her look. Count the time she spends watching him.
 	var seen_t := 0.0
 	var total := 0.0
@@ -693,6 +727,7 @@ func _store_route() -> void:
 			seen_t += step_dt(false)
 		await get_tree().process_frame
 	await wait(1.5)
+	Hud.set_step("Check your phone")
 	await _add_fake_jess(true)
 	await wait(6.0)
 	whisper("Jess is two hours away...", 2.5)
@@ -701,6 +736,7 @@ func _store_route() -> void:
 	okafor.face(STOCK_DOOR)
 	stock_door.locked = false
 	_set_objectives(3)
+	Hud.set_step(STEP_BACK)
 	# Leave by the back. If she goes out the front instead, he starts across the road.
 	var warned := false
 	var returning := false
@@ -710,6 +746,7 @@ func _store_route() -> void:
 			returning = false
 			if not warned:
 				warned = true
+				Hud.set_step("Go back inside the store")
 				Hud.subtitle("Not that way, hon! Back door!", 2.5, CLERK)
 				stalker.walk_to(Vector3(clamp(p.x, ACROSS.x - 4.0, ACROSS.x + 4.0), 0, 10.0), 1.2, false)
 				Audio.set_intensity(0.7)
@@ -722,6 +759,7 @@ func _store_route() -> void:
 			warned = false
 			_front_approach = false
 			returning = true
+			Hud.set_step(STEP_BACK)
 			stalker.look_at_player = true
 			stalker.walk_to(ACROSS, 1.2, false) # straight back the way he came (the far side isn't on the nav mesh)
 			Audio.set_intensity(0.0)
@@ -757,10 +795,12 @@ func _wave3() -> void:
 	_cars_on = false
 	# Out the back door into the loading bay. Quiet: only the rain on the roof.
 	if route != "alley":
+		Hud.set_step("Go out the back door")
 		while player.global_position.z > BACK_DOOR.z - 0.6:
 			await get_tree().physics_frame
 			if not is_inside_tree():
 				return # restarted from the checkpoint while she was still inside
+	Hud.set_step("Cross the loading bay")
 	Audio.set_loop_volume("city", -24.0, 1.5)
 	Audio.set_intensity(0.0)
 	var t := 0.0
@@ -796,6 +836,7 @@ func _wave3() -> void:
 func _start_chase() -> void:
 	_chasing = true
 	_set_objectives(4)
+	Hud.set_step("Run! Get through the fence")
 	director.set_mode(Director.Mode.SCRIPTED)
 	player.adrenaline = true
 	Audio.loop("chase", "chase_pulse", -6.0, 0.2, "Music")
@@ -825,10 +866,30 @@ func _chase_step() -> void:
 		stalker.play("Hit_Chest", 0.1)
 		Audio.play_at("plank_fall", PLANKS, -4.0)
 		_clear_planks_later()
+	_chase_goal(p)
 	# The station steps.
 	if not _ended and p.x < STEPS_TOP_X - 0.5 and p.z > STEPS_Z0 - 0.2 and p.z < STEPS_Z1 + 0.2 and p.x > STEPS_BOTTOM_X - 4.5:
 		_ended = true
 		_reach_station()
+
+
+## The step during the chase: through the fence, across the yard, round by Halden St, to the steps.
+func _chase_goal(p: Vector3) -> void:
+	var text := ""
+	if p.x <= FENCE_X + 0.4:
+		if _gap_tried:
+			text = "Crouch through the gap"
+		elif _gate_tried:
+			text = "Find a gap in the fence"
+		else:
+			text = "Run! Get through the fence"
+	elif p.x > HALDEN_X - 0.5 or p.z > -19.5:
+		text = "Run to the station steps" # on Halden St (or out on the main road)
+	elif _shutter_down:
+		text = "Go east to Halden St"
+	else:
+		text = "Run! Head for the station"
+	Hud.set_step(text)
 
 
 ## The fallen planks stop him once; after that they are only clutter, so the chase can't jam on them.
@@ -903,6 +964,7 @@ func _on_caught() -> void:
 func _reach_station() -> void:
 	# He stops at the top of the steps and does not follow. He just watches her go.
 	_chasing = false
+	Hud.set_step("Go down into the station")
 	stalker.end_chase_moments()
 	stalker.walk_to(Vector3(STEPS_TOP_X + 1.6, 0, (STEPS_Z0 + STEPS_Z1) * 0.5), 1.5, false)
 	stalker.look_at_player = true
@@ -922,6 +984,7 @@ func _reach_station() -> void:
 
 
 func _end_card() -> void:
+	Hud.set_step("")
 	gameplay = false
 	player.frozen = true
 	Game.clock_running = false

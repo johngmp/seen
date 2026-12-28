@@ -15,6 +15,7 @@ func is_gameplay() -> bool:
 
 func _ready() -> void:
 	Hud.set_gameplay_hud(false)
+	Hud.clear_tasks()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_build_scene()
 	_build_ui()

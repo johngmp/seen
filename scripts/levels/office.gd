@@ -30,6 +30,7 @@ func _start() -> void:
 	director.add_moment("motion_light", _motion_light_fits, _motion_light)
 	var cp := Game.checkpoint
 	_restore(cp)
+	_step_for(cp)
 	if cp == "c1_end":
 		await _end_card()
 		return
@@ -213,6 +214,23 @@ func _restore(cp: String) -> void:
 		gameplay = true
 
 
+## The step shown when a chapter starts at checkpoint `cp` (each beat then moves it on).
+func _step_for(cp: String) -> void:
+	match cp:
+		"prologue":
+			Hud.set_step("")
+		"c1_start":
+			Hud.set_step("Finish the report on your laptop")
+		"c1_tired":
+			Hud.set_step("Take the fire stairs down to 13")
+		"c1_getout":
+			Hud.set_step("Call the elevator")
+		"c1_lobby":
+			Hud.set_step("Get out of the building")
+		"c1_end":
+			Hud.set_step("")
+
+
 func _history_prologue() -> void:
 	phone.add_history("jess", false, "Still at work?? It's FRIDAY")
 	phone.add_history("jess", true, "Q4 report. last one I swear")
@@ -334,7 +352,7 @@ func _set_objectives(stage: int) -> void:
 	var items := [
 		["Finish Q4 report", stage >= 1, false],
 		["Print it", stage >= 2, false],
-		["Leave it on Dana's desk", false, stage >= 3],
+		["Leave it on your desk for Dana", false, stage >= 3],
 	]
 	if stage == 2:
 		items.append(["Find the guard (13th floor)", false, false])
@@ -363,6 +381,7 @@ func _prologue() -> void:
 	Hud.fade_in(2.5)
 	await wait(2.5)
 	Hud.hint("Press E to reply", 5.0)
+	Hud.set_step("Reply to Jess")
 	phone.offer_reply("jess", "Q4 report. last one I swear")
 	await _await_reply("jess")
 	Game.set_clock(21, 52)
@@ -380,6 +399,7 @@ func _prologue() -> void:
 	phone.receive("unknown", "", photo_tower_tex)
 	await wait(2.2)
 	Hud.hint("Press X to switch conversations", 5.0)
+	Hud.set_step("Open the new message")
 	var t := 0.0
 	while phone.current_thread != "unknown" and t < 6.0:
 		await get_tree().process_frame
@@ -387,8 +407,10 @@ func _prologue() -> void:
 	if phone.current_thread != "unknown":
 		phone.open_thread("unknown")
 	await wait(2.5)
+	Hud.set_step("Reply to the unknown number")
 	phone.offer_reply("unknown", "who is this?")
 	await _await_reply("unknown")
+	Hud.set_step("")
 	await wait(2.0)
 	phone.set_last_status("unknown", "Seen 11:42 PM")
 	Audio.play("low_hit", -10.0, 0.0, "Stinger")
@@ -419,6 +441,7 @@ func _await_reply(thread: String) -> void:
 func _wave1_and_2() -> void:
 	Hud.black(false)
 	_set_objectives(0)
+	Hud.set_step("Finish the report on your laptop")
 	# Wave 1: finish the report (hold to type).
 	interact.laptop.enabled = true
 	interact.laptop.one_shot = true
@@ -446,6 +469,7 @@ func _wave1_and_2() -> void:
 	whisper("Finally.", 2.0)
 	await _stand()
 	_set_objectives(1)
+	Hud.set_step("Check the printer in the copier room")
 	await wait(1.5)
 	whisper("Printer's in the copier room. Other end of the floor.", 3.5)
 	Hud.hint("Lights here are on motion sensors. Keep moving and they stay on.", 7.0)
@@ -463,12 +487,14 @@ func _wave1_and_2() -> void:
 	whisper("Out of paper. There's some in the supply closet.", 3.0)
 	interact.printer.enabled = false
 	interact.paper.enabled = true
+	Hud.set_step("Get paper from the supply closet")
 	await interact.paper.used
 	Audio.play("paper_02", -6.0)
 	paper_ream.get_child(2).visible = false
 	interact.paper.enabled = false
 	interact.printer.prompt = "Load paper"
 	interact.printer.enabled = true
+	Hud.set_step("Load the paper into the printer")
 	await interact.printer.used
 	interact.printer.enabled = false
 	Audio.play_at("paper_01", Vector3(39.3, 0.4, 13.5), -4.0)
@@ -477,6 +503,7 @@ func _wave1_and_2() -> void:
 	# Wave 2: printing. Zone F switches on at the far end of the floor.
 	Audio.loop_at("printer", "printer", Vector3(39.3, 1.0, 13.5), -6.0, 12.0, "SFX")
 	_printing_done = false
+	Hud.set_step("Wait for the pages to print")
 	_print_pages(14.0)
 	await wait(4.0)
 	zones["F"].force(true, true)
@@ -494,6 +521,7 @@ func _wave1_and_2() -> void:
 	# The last page.
 	interact.printer.prompt = "Take the pages"
 	interact.printer.enabled = true
+	Hud.set_step("Take the pages from the printer")
 	await interact.printer.used
 	interact.printer.enabled = false
 	for c in printer_out.get_children():
@@ -515,6 +543,7 @@ func _wave1_and_2() -> void:
 	# Back at the desk: the chair faces the room. The webcam light is on.
 	interact.desk_drop = Interactable.create(self, Vector3(1.2, 0.3, 0.6), NORA_DESK + Vector3(-0.3, 0.05, 0.12), "Put the report down")
 	interact.desk_drop.one_shot = true
+	Hud.set_step("Take the report back to your desk")
 	await until_near(NORA_DESK, 2.4)
 	webcam_led.material_override.emission_energy_multiplier = 6.0
 	laptop_ui.popup.visible = true
@@ -533,6 +562,7 @@ func _wave1_and_2() -> void:
 		Hud.hint("Put the report down on your desk", 5.0)
 		await interact.desk_drop.used
 	interact.desk_drop.queue_free()
+	Hud.set_step("")
 	report_stack.visible = true
 	Audio.play("paper_01", -6.0)
 	await wait(2.0)
@@ -610,6 +640,7 @@ func _send_meme() -> void:
 func _wave3() -> void:
 	director.set_mode(Director.Mode.GLIMPSE)
 	director.between_beats = true
+	Hud.set_step("Take the fire stairs down to 13")
 	await wait(2.0)
 	whisper("Okay. I'm getting the guard. He's on thirteen.", 3.0)
 	_set_objectives(2)
@@ -628,6 +659,7 @@ func _wave3() -> void:
 	await _until_below(F13 + 0.5)
 	set_cctv_active(true)
 	Game.set_clock(22, 15)
+	Hud.set_step("Find the guard at the security desk")
 	# Security desk on 13
 	await until_near(Vector3(10.5, F13, 5.5), 3.0)
 	_stairs_footsteps = false
@@ -638,6 +670,7 @@ func _wave3() -> void:
 	stalker.look_point = NORA_DESK + Vector3(0, -0.1, -0.05)
 	stalker.footsteps = false
 	interact.cctv4.enabled = true
+	Hud.set_step("Check the security monitors")
 	await interact.cctv4.used
 	interact.cctv4.enabled = false
 	Game.set_clock(22, 17)
@@ -649,6 +682,7 @@ func _wave3() -> void:
 	jess_photo.position.y -= 0.05
 	_desk_violated(true)
 	nora_chair.rotation_degrees.y = 200.0
+	Hud.set_step("Go back up to your desk")
 	await _until_above(-0.5)
 	Audio.stop_loop("heartbeat", 4.0)
 	await until_near(NORA_DESK, 3.0)
@@ -664,6 +698,7 @@ func _wave3() -> void:
 	Audio.play_at("elevator_ding", CAR14, -8.0, 0.0, 40.0)
 	await wait(1.0)
 	whisper("The elevator's back on. Get out. Just get out.", 3.0)
+	Hud.set_step("Call the elevator")
 
 
 func _desk_violated(on: bool) -> void:
@@ -753,6 +788,7 @@ func _wave4() -> void:
 	director.set_mode(Director.Mode.GLIMPSE)
 	var c14: Dictionary = cars["14"]
 	interact.call.prompt = "Call elevator"
+	Hud.set_step("Call the elevator")
 	director.between_beats = true
 	await interact.call.used
 	director.between_beats = false
@@ -765,6 +801,7 @@ func _wave4() -> void:
 	await car_doors(c14, true)
 	c14.button.prompt = "Press L"
 	c14.button.enabled = true
+	Hud.set_step("Take the elevator to the lobby")
 	await c14.button.used
 	c14.button.enabled = false
 	Audio.play_at("switch_01", c14.node.global_position + Vector3(-0.2, 1.2, 0.7), -10.0)
@@ -799,6 +836,7 @@ func _wave4() -> void:
 	Audio.duck_all(-30.0, 0.3)
 	Audio.set_intensity(0.7)
 	await _corridor_choice(c12, blk12)
+	Hud.set_step("Get out of the building")
 	Audio.unduck_all(2.0)
 	# Down to the lobby.
 	Audio.loop("lift", "elevator_motor", -12.0, 0.5, "SFX")
@@ -824,6 +862,7 @@ func _lobby() -> void:
 	await phone.receive("unknown", "Jess is right. Don't take the shortcut.")
 	Audio.play("low_hit", -12.0, 0.0, "Stinger")
 	interact.revolving.enabled = true
+	Hud.set_step("Leave through the revolving door")
 	await interact.revolving.used
 	Game.set_clock(22, 31)
 	_set_objectives(4)
@@ -850,6 +889,7 @@ func _corridor_choice(car: Dictionary, blocker: Node3D) -> void:
 	var cb := func(_p): state.closing = true
 	car.button.used.connect(cb)
 	Hud.hint("Hold E on the panel to close the doors", 4.0)
+	Hud.set_step("Close the doors!")
 	var t := 0.0
 	var walking := false
 	var close_started := false
@@ -967,6 +1007,7 @@ func _show_image(tex: Texture2D, caption: String, paper := false) -> void:
 
 
 func _end_card() -> void:
+	Hud.set_step("")
 	gameplay = false
 	player.frozen = true
 	Game.clock_running = false
