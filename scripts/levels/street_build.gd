@@ -769,10 +769,10 @@ func _store() -> void:
 	B.prop(geo, "plastic_crate_02", Vector3(x1 - 0.8, 0.4, zb - 0.6), 15.0, 1.6, false)
 	# Notices, a clipboard on a nail, the staff rota.
 	var note_m := B.color(Color(0.92, 0.92, 0.88), 0.85)
-	B.box(geo, Vector3(0.3, 0.42, 0.01), Vector3(STOCK_DOOR.x - 1.4, 1.5, zb - 0.14), note_m, false)
-	B.text(geo, "EMPLOYEES\nMUST WASH\nHANDS", Vector3(STOCK_DOOR.x - 1.4, 1.55, zb - 0.15), 0.035, 180.0, Color(0.1, 0.2, 0.5), Hud.font_bold)
-	B.box(geo, Vector3(0.22, 0.3, 0.01), Vector3(BACK_DOOR.x - 1.3, 1.6, sz0 + 0.14), note_m, false)
-	B.text(geo, "NO SMOKING", Vector3(BACK_DOOR.x - 1.3, 1.65, sz0 + 0.15), 0.03, 0.0, Color(0.6, 0.08, 0.06), Hud.font_bold)
+	B.box(geo, Vector3(0.3, 0.42, 0.01), Vector3(STOCK_DOOR.x - 1.4, 1.5, zb - 0.13), note_m, false)
+	B.text(geo, "EMPLOYEES\nMUST WASH\nHANDS", Vector3(STOCK_DOOR.x - 1.4, 1.55, zb - 0.136), 0.035, 180.0, Color(0.1, 0.2, 0.5), Hud.font_bold)
+	B.box(geo, Vector3(0.22, 0.3, 0.01), Vector3(BACK_DOOR.x - 1.3, 1.6, sz0 + 0.13), note_m, false)
+	B.text(geo, "NO SMOKING", Vector3(BACK_DOOR.x - 1.3, 1.65, sz0 + 0.136), 0.03, 0.0, Color(0.6, 0.08, 0.06), Hud.font_bold)
 	B.prop(geo, "clipboard", Vector3(x1 - 0.13, 1.45, -13.4), -90.0, 1.0, false)
 	# Damp: tide marks down the concrete and a dark wet patch spreading from under the racking.
 	B.decal(geo, "leak_013a_grime", Vector3(x0 + 2.0, 1.6, sz0 + 0.12), Vector3(1.6, 0.4, 3.0), Vector3.BACK, Color(1, 1, 1, 0.8))

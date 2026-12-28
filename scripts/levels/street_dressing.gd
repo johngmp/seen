@@ -135,16 +135,16 @@ static func _flyer(p: Vector3, rot_y: float, kind: int) -> void:
 static func _posters() -> void:
 	# North facades (z = 0, facing +z) and south facades (z = 18, facing -z), on piers between shops.
 	var north := [3.0, 9.5, 21.0, 34.5, 47.0, 58.5, 71.0, 89.0, 104.5, 112.0, 145.0, 156.0]
-	var south := [2.0, 14.0, 27.0, 39.0, 55.0, 70.0, 86.0, 98.0, 133.0, 150.0]
+	var south := [2.0, 14.0, 27.0, 39.0, 70.0, 86.0, 98.0, 133.0, 150.0]   # (x = 55 is the gap to the back lot: no wall)
 	for i in north.size():
-		_flyer(Vector3(north[i], 1.55 + r.randf_range(-0.1, 0.15), 0.03), 0.0, i)
+		_flyer(Vector3(north[i], 1.55 + r.randf_range(-0.1, 0.15), 0.0035), 0.0, i)
 		if r.randf() < 0.4:
-			_flyer(Vector3(north[i] + 0.47, 1.6, 0.03), 0.0, i + 2)
+			_flyer(Vector3(north[i] + 0.47, 1.6, 0.0035), 0.0, i + 2)
 	for i in south.size():
-		_flyer(Vector3(south[i], 1.55 + r.randf_range(-0.1, 0.15), StreetBuild.SOUTH - 0.03), 180.0, i + 1)
+		_flyer(Vector3(south[i], 1.55 + r.randf_range(-0.1, 0.15), StreetBuild.SOUTH - 0.0035), 180.0, i + 1)
 	# One on the bus shelter's side panel and two on the alley mouth.
-	_flyer(Vector3(StreetBuild.ALLEY_X0 + 0.03, 1.5, -2.5), 90.0, 4)
-	_flyer(Vector3(StreetBuild.ALLEY_X1 - 0.03, 1.45, -3.3), -90.0, 0)
+	_flyer(Vector3(StreetBuild.ALLEY_X0 + 0.0035, 1.5, -2.5), 90.0, 4)
+	_flyer(Vector3(StreetBuild.ALLEY_X1 - 0.0035, 1.45, -3.3), -90.0, 0)
 
 
 # ---------------------------------------------------------------- litter
@@ -243,7 +243,7 @@ static func _bay_and_lot() -> void:
 	B.prop(s.geo, "spray_paint_bottles_02", Vector3(179.5, 0, -43.0), 200.0, 1.0, false)
 	B.prop(s.geo, "rusted_wheel_rim_01", Vector3(171.5, 0, -42.0), 0.0, 1.0, false).rotation.x = PI * 0.5
 	for i in 14:
-		_scrap(Vector3(r.randf_range(101.0, 158.0), 0.1, r.randf_range(-43.5, -40.0)), Vector2(r.randf_range(0.1, 0.4), r.randf_range(0.1, 0.4)), Color(0.35, 0.3, 0.25))
+		_scrap(Vector3(r.randf_range(101.0, 158.0), 0.0, r.randf_range(-43.5, -40.0)), Vector2(r.randf_range(0.1, 0.4), r.randf_range(0.1, 0.4)), Color(0.35, 0.3, 0.25))
 
 
 static func _halden() -> void:
