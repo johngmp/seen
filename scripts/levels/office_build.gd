@@ -86,7 +86,7 @@ func _materials() -> void:
 	m.black_plastic = B.color(Color(0.02, 0.02, 0.022), 0.35)
 	m.grey_plastic = B.color(Color(0.18, 0.18, 0.19), 0.5)
 	m.white_laminate = B.color(Color(0.66, 0.65, 0.62), 0.45)
-	m.laminate = B.mat("wood_table_001", 0.9, Color(0.92, 0.88, 0.8), 0.55)
+	m.laminate = B.mat("wood_table_001", 0.9, Color(0.92, 0.88, 0.8), 0.95)   # satin, not a mirror
 	m.edge_band = B.color(Color(0.2, 0.2, 0.21), 0.4)
 	m.drawer_front = B.color(Color(0.24, 0.24, 0.25), 0.42)
 	m.keycap = B.color(Color(0.16, 0.16, 0.17), 0.55)
@@ -191,7 +191,7 @@ func _pod(c: Vector2, zone: String) -> void:
 			var dx: float = c.x + col * 0.82
 			var dz: float = c.y + row * 0.44
 			var is_nora: bool = zone == "C" and row == 1 and col == -1
-			_desk(Vector3(dx, 0, dz), row, not is_nora)
+			_desk(Vector3(dx, 0, dz), row, not is_nora, col)
 			if not is_nora:
 				var chair := _office_chair(Vector3(dx + randf_range(-0.2, 0.2), 0, c.y + row * 1.2), 180.0 if row < 0 else 0.0)
 				chair.rotation.y += deg_to_rad(randf_range(-30, 30))
@@ -203,7 +203,9 @@ func _pod(c: Vector2, zone: String) -> void:
 					zone_f_chair = chair
 
 
-func _desk(p: Vector3, row: int, clutter: bool) -> void:
+## row: -1 = the desk north of the partition (its user sits further north, facing south), +1 = south.
+## col: which side of the pod's centre partition (+1 = east); the outer side is col's direction.
+func _desk(p: Vector3, row: int, clutter: bool, col := 1) -> void:
 	# Top
 	B.cbox(geo, Vector3(1.6, 0.028, 0.8), p + Vector3(0, 0.736, 0), m.laminate, 0.006, true)
 	B.box(geo, Vector3(1.602, 0.022, 0.802), p + Vector3(0, 0.735, 0), m.edge_band, false)
@@ -223,13 +225,20 @@ func _desk(p: Vector3, row: int, clutter: bool) -> void:
 	B.cylinder(geo, 0.008, 0.01, Vector3(ped.x + 0.15, 0.555, fz + row * 0.006), m.brushed, false, 10).rotation.x = PI * 0.5
 	if not clutter:
 		return
-	# Monitor facing the user (user sits on the side away from the partition).
-	var facing := 0.0 if row < 0 else 180.0
-	var mon := _monitor(p + Vector3(randf_range(-0.2, 0.2), 0.75, row * 0.2), facing)
-	_keyboard(p + Vector3(randf_range(-0.05, 0.05), 0.75, -row * 0.12), 0.0 if row < 0 else 180.0)
-	if randf() < 0.5:
-		B.prop(geo, "office_notepads", p + Vector3(-0.45, 0.75, -row * 0.1), randf() * 360.0, 0.8, false)
-	OfficeDressing.desk(self, p, row, mon)
+	# The user sits on the side away from the partition (z = +row), facing it. The monitor stands at
+	# the back of the desk against the partition with its screen toward the chair; the keyboard and
+	# mouse are in front of it, on the user's side.
+	var facing := 180.0 if row < 0 else 0.0   # the monitor's screen faces its local +Z
+	var mon := _monitor(p + Vector3(randf_range(-0.1, 0.1), 0.75, -row * 0.2), facing)
+	var kx := randf_range(-0.04, 0.04)
+	_keyboard(p + Vector3(kx, 0.75, row * 0.1), 0.0 if row < 0 else 180.0)
+	# A mouse on a mat, to the right of the keyboard as the user sees it.
+	var right := -1.0 if row < 0 else 1.0     # the user's right, in world x
+	var mpos := p + Vector3(kx + right * 0.33, 0.75, row * 0.1)
+	B.box(geo, Vector3(0.22, 0.003, 0.18), mpos + Vector3(0, 0.0015, 0), B.color(Color(0.06, 0.06, 0.07), 0.9), false)
+	var mouse := B.cbox(geo, Vector3(0.062, 0.032, 0.105), mpos + Vector3(randf_range(-0.03, 0.03), 0.019, randf_range(-0.02, 0.02)), m.black_plastic, 0.012, false)
+	mouse.rotation.y = randf_range(-0.25, 0.25)
+	OfficeDressing.desk(self, p, row, mon, col, right)
 
 
 func _monitor(p: Vector3, facing: float) -> Node3D:
@@ -385,7 +394,7 @@ func _nora_desk() -> void:
 	pic.position = Vector3(0, 0, 0.0065)
 	# Cold coffee, a pen, the Q4 report stack (appears after printing), a plant.
 	_mug(d + Vector3(0.38, 0.0, 0.05), Color(0.25, 0.32, 0.45))
-	B.prop(geo, "vintage_stapler", d + Vector3(0.6, 0.0, -0.2), 30.0, 1.0, false)
+	OfficeDressing.sit(B.prop(geo, "vintage_stapler", d + Vector3(0.6, 0.0, -0.2), 30.0, 1.0, false), d.y)
 	report_stack = Node3D.new()
 	geo.add_child(report_stack)
 	report_stack.position = d + Vector3(-0.35, 0.0, 0.12)
@@ -578,7 +587,12 @@ func _lobby_and_reception() -> void:
 	# Reception desk with a company logo wall behind
 	B.box(geo, Vector3(3.2, 1.08, 0.7), Vector3(11.0, 0.54, 21.6), m.wood)
 	B.box(geo, Vector3(3.3, 0.04, 0.85), Vector3(11.0, 1.1, 21.55), m.white_laminate, false)
-	_monitor(Vector3(10.4, 0.75, 22.0), 180.0)
+	# The receptionist's side: a work surface behind the counter with the monitor facing her chair.
+	B.box(geo, Vector3(3.0, 0.035, 0.55), Vector3(11.0, 0.7325, 22.25), m.white_laminate, false)
+	B.box(geo, Vector3(3.0, 0.7, 0.03), Vector3(11.0, 0.35, 22.0), m.wood, false)
+	_monitor(Vector3(10.4, 0.75, 22.12), 0.0)
+	_keyboard(Vector3(10.4, 0.75, 22.36), 180.0)
+	_office_chair(Vector3(10.5, 0, 22.95), 0.0).rotation.y += 0.35
 	var logo := B.text(geo, "HALVORSEN & PIKE", Vector3(11.0, 2.05, 23.88), 0.2, 180.0, Color(0.85, 0.85, 0.85), Hud.font_light)
 	logo.modulate = Color(0.75, 0.75, 0.78)
 	B.text(geo, "INSURANCE  ·  SINCE 1961", Vector3(11.0, 1.78, 23.88), 0.06, 180.0, Color(0.6, 0.6, 0.62), Hud.font_regular)
@@ -1140,10 +1154,10 @@ func _ground_lobby() -> void:
 		mon.rotation_degrees.y = 90.0 + (k - 1) * -14.0
 	var glow := B.omni(self, Vector3(dx + 0.9, 1.0, dz), Color(0.55, 0.7, 1.0), 0.35, 2.5)
 	glow.name = "DeskMonitorGlow"
-	B.prop(geo, "desk_lamp_arm_01", Vector3(dx + 0.6, 0.76, dz + 1.55), -120.0, 1.0, false)
+	OfficeDressing.sit(B.prop(geo, "desk_lamp_arm_01", Vector3(dx + 0.6, 0.76, dz + 1.55), -120.0, 1.0, false), 0.76)
 	B.omni(self, Vector3(dx + 0.5, 1.1, dz + 1.5), Color(1.0, 0.82, 0.6), 0.6, 2.2)
 	_office_chair(Vector3(dx + 1.35, 0, dz + 0.4), 115.0)
-	B.prop(geo, "office_notepads", Vector3(dx - 0.2, 1.13, dz - 0.9), 85.0, 1.0, false)
+	OfficeDressing.notepad(geo, Vector3(dx - 0.2, 1.13, dz - 0.9), 85.0, "_yellow_pad")
 	B.text(geo, "SECURITY", Vector3(dx - 0.53, 0.86, dz), 0.09, -90.0, Color(0.85, 0.8, 0.7), Hud.font_light)
 	B.prop(geo, "modern_arm_chair_01", Vector3(x0 + 6.0, 0, z0 + 1.2), 0.0, 1.0, true)
 	B.prop(geo, "modern_arm_chair_01", Vector3(x0 + 7.4, 0, z0 + 1.2), 0.0, 1.0, true)

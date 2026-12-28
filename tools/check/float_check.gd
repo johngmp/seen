@@ -25,6 +25,14 @@ func _ready():
 			if bm is BoxMesh and is_equal_approx(bm.size.x, 0.065) and is_equal_approx(bm.size.z, 0.001) and mi.get_parent().get_child_count() > 4:
 				var mon: Node3D = mi.get_parent()
 				print("POSTIT at %s monitor at %s facing %.0f" % [mi.global_position, mon.global_position, mon.rotation_degrees.y])
+	if args.has("box"):
+		# List every flat mesh in a box: box=x,y,z,sx,sy,sz
+		var v := Array(String(args["box"]).split(",")).map(func(t): return float(t))
+		var q := AABB(Vector3(v[0], v[1], v[2]), Vector3(v[3], v[4], v[5]))
+		for b in boxes:
+			if (b[0] as AABB).intersects(q) and (b[0] as AABB).size.y < 0.1:
+				var mi: MeshInstance3D = b[1]
+				print("INBOX %s parent %s at %s size %s" % [mi.name, mi.get_parent().name, (b[0] as AABB).position.snapped(Vector3.ONE * 0.001), (b[0] as AABB).size.snapped(Vector3.ONE * 0.001)])
 	var floating := 0
 	for b in boxes:
 		var a: AABB = b[0]

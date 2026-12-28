@@ -2225,9 +2225,9 @@ func _bedroom() -> void:
 	laptop_screen.position = Vector3(0.0025, 0.118, 0)
 	laptop_screen.rotation.y = PI * 0.5
 	laptop_use = _use(Vector3(6.78, F + 0.9, -1.5), Vector3(0.45, 0.35, 0.5), "Use the laptop")
-	B.prop(geo, "desk_lamp_arm_01", Vector3(6.62, F + 0.757, -2.0), 90.0, 1.0, false)
-	B.prop(geo, "vintage_stapler", Vector3(6.6, F + 0.757, -1.05), 70.0, 1.0, false)
-	B.prop(geo, "stationery_supplies", Vector3(6.58, F + 0.757, -1.2), 90.0, 1.0, false)
+	OfficeDressing.sit(B.prop(geo, "desk_lamp_arm_01", Vector3(6.62, F + 0.757, -2.0), 90.0, 1.0, false), F + 0.757)
+	OfficeDressing.sit(B.prop(geo, "vintage_stapler", Vector3(6.6, F + 0.757, -1.0), 70.0, 1.0, false), F + 0.757)
+	OfficeDressing.pencil_cup(geo, Vector3(6.6, F + 0.757, -1.22))
 	var mug := B.cylinder(geo, 0.04, 0.09, Vector3(6.95, F + 0.802, -1.95), B.color(Color(0.85, 0.65, 0.3), 0.2))
 	mug.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	B.prop(geo, "dining_chair_02", Vector3(7.35, F, -1.45), -100.0, 1.0, true)
@@ -2757,7 +2757,7 @@ func _lobby_extra() -> void:
 	_no_shadow(B.prop(geo, "potted_plant_01", Vector3(1.6, 0, -2.85), 0.0, 1.0, true))
 	_no_shadow(B.prop(geo, "potted_plant_02", Vector3(1.65, 0, -6.05), 0.0, 1.0, true))
 	_print(Vector3(2.04, 1.65, -4.45), 1.1, 0.7, -90.0, Color(0.42, 0.5, 0.55), m.oak)
-	B.prop(geo, "office_notepads", Vector3(1.75, 0.457, -4.9), 30.0, 1.0, false)
+	OfficeDressing.notepad(geo, Vector3(1.75, 0.457, -4.9), 30.0, "_a4_stack")
 	# Somebody moving in: boxes by the mailboxes.
 	var mbox := B.prop(geo, "cardboard_box_01", Vector3(-4.4, 0, -2.2), 15.0, 1.0, true)
 	B.prop(geo, "cardboard_box_01", Vector3(-4.42, _top_of(mbox), -2.22), 40.0, 0.8, false)

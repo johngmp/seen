@@ -31,30 +31,62 @@ static func build(owner: OfficeBuild) -> void:
 
 ## Called by OfficeBuild._desk for every cluttered desk. `p` is the desk centre on the floor;
 ## the person sits on the +row side.
-static func desk(owner: OfficeBuild, p: Vector3, row: int, monitor: Node3D = null) -> void:
+## Desk centres (x, z) that get an open laptop beside the keyboard.
+const LAPTOP_DESKS := [Vector2(30.155, 13.19), Vector2(9.845, 3.81)]
+
+
+static func desk(owner: OfficeBuild, p: Vector3, row: int, monitor: Node3D = null, col := 1, right := 1.0) -> void:
 	o = owner
 	var top := p + Vector3(0, 0.75, 0)
-	var back := -row * 0.24   # z offset of the back half of the desk
-	var front := row * 0.16
-	# Two or three things on the left and right of the monitor.
-	var slots := [Vector3(-0.58, 0, back), Vector3(0.58, 0, back), Vector3(-0.5, 0, front), Vector3(0.55, 0, front)]
+	# The desk top is 1.6 x 0.8. "back" is the partition side, "front" the user's side. The monitor
+	# takes the back middle (x within +-0.4), the keyboard and mouse the front middle (to x +-0.5 on
+	# the mouse side). Things go in four corner slots, squared up to the desk with a little jitter,
+	# sized so nothing overlaps, overhangs an edge or reaches into a partition.
+	var back := -row * 0.22
+	var front := row * 0.17
+	var square := 0.0 if row < 0 else PI       # "upright" for a model whose front is local +Z
+	var outer := float(col)
+	var slots := [Vector3(outer * 0.6, 0, back), Vector3(-outer * 0.6, 0, back), Vector3(-right * 0.62, 0, front)]
+	# The mouse side's front corner is free only beyond the mouse mat.
+	slots.append(Vector3(right * 0.68, 0, front))
+	# Now and then a desk lamp in the outer back corner, its head reaching over the desk.
+	var lamp := r.randf() < 0.22
+	if lamp:
+		var at := top + Vector3(outer * 0.62, 0, -row * 0.27)
+		var to := Vector3(-outer, 0, row * 0.6)     # toward the middle front of the desk
+		var l := B.prop(o.geo, "desk_lamp_arm_01", at, rad_to_deg(atan2(to.x, to.z)), 0.75, false)
+		l.name = "DeskLamp"
+		sit(l, at.y)
+		slots.remove_at(0)
+	# Two desks have a laptop left open beside the keyboard, screen dark: it takes the front corner
+	# away from the mouse.
+	for lp in LAPTOP_DESKS:
+		if Vector2(p.x, p.z).distance_to(lp) < 0.05:
+			var at := top + Vector3(-right * 0.56, 0, row * 0.14)
+			sit(B.prop(o.geo, "classic_laptop", at, 180.0 if row > 0 else 0.0, 0.6, false), at.y)
+			slots.remove_at(slots.find(Vector3(-right * 0.62, 0, front)))
 	slots.shuffle()
-	var n := r.randi_range(2, 4)
+	var n := mini(r.randi_range(2, 4), slots.size())
 	for i in n:
 		var s: Vector3 = top + slots[i]
-		match r.randi_range(0, 9):
-			0: B.prop(o.geo, "stationery_supplies", s + Vector3(0, 0.07, 0), r.randf_range(-30, 30) + (180.0 if row > 0 else 0.0), 1.0, false)
-			1: B.prop(o.geo, "vintage_stapler", s, r.randf() * 360.0, 1.0, false)
-			2: B.prop(o.geo, "potted_plant_04", s, r.randf() * 360.0, r.randf_range(0.8, 1.1), false)
-			3: B.prop(o.geo, "standing_picture_frame_01", s, (90.0 if row > 0 else -90.0) + r.randf_range(-25, 25), 1.0, false)
-			4, 5: _paper_stack(s, r.randi_range(3, 20))
-			6: _binders(s, r.randi_range(1, 3))
+		var is_front_mouse_side: bool = slots[i].x * right > 0.65
+		var jit := r.randf_range(-0.1, 0.1)
+		var kind := r.randi_range(0, 9)
+		if is_front_mouse_side and kind in [4, 5, 6]:
+			kind = 7   # only small things fit past the mouse mat
+		match kind:
+			0: _pencil_cup(s)
+			1: sit(B.prop(o.geo, "vintage_stapler", s, rad_to_deg(square + PI * 0.5 + jit * 3.0), 1.0, false), s.y)
+			2: sit(B.prop(o.geo, "potted_plant_04", s, r.randf() * 360.0, r.randf_range(0.8, 1.0), false), s.y)
+			3:
+				# A photo frame turned toward the chair (its picture faces local +X).
+				var face := -90.0 if row > 0 else 90.0
+				sit(B.prop(o.geo, "standing_picture_frame_01", s, face - outer * r.randf_range(10, 30), 1.0, false), s.y)
+			4, 5: _paper_stack(s, r.randi_range(3, 20), square)
+			6: _binders(s, r.randi_range(1, 3), square)
 			7: o._mug(s, [Color(0.85, 0.84, 0.8), Color(0.2, 0.25, 0.35), Color(0.6, 0.15, 0.12), Color(0.9, 0.9, 0.88)][r.randi_range(0, 3)])
 			8: _water_bottle(s)
-			9: B.prop(o.geo, "office_notepads", s, r.randf() * 360.0, 0.8, false)
-	# Now and then a desk lamp at the back corner.
-	if r.randf() < 0.22:
-		B.prop(o.geo, "desk_lamp_arm_01", top + Vector3(-0.68, 0.09, -row * 0.3), 90.0 if row > 0 else -90.0, 0.75, false)
+			9: notepad(o.geo, s, rad_to_deg(square + jit))
 	# Sticky notes on the monitor bezel: children of the monitor, flat on its front, overlapping
 	# the panel edge (the panel is 0.56 x 0.335, centred 0.36 up, front face at z = 0.0105).
 	if monitor and r.randf() < 0.45:
@@ -72,10 +104,47 @@ static func desk(owner: OfficeBuild, p: Vector3, row: int, monitor: Node3D = nul
 		_bin(p + Vector3(-0.45, 0, row * 0.05))
 
 
-static func _paper_stack(p: Vector3, count: int) -> void:
+## Moves a placed model up or down so the bottom of its meshes rests at height y.
+static func sit(n: Node3D, y: float) -> Node3D:
+	var lo := INF
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var a: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+		lo = minf(lo, a.position.y)
+	if lo < INF:
+		n.global_position.y += y - lo
+	return n
+
+
+## One pad from the notepad set (the model is a showcase of ten items laid out over a meter, some
+## of them sheets with no thickness, so it is never used whole).
+static func notepad(parent: Node3D, p: Vector3, rot_y: float, which := "") -> Node3D:
+	var pick: String = which if which != "" else ["_yellow_pad", "_note_stack", "_sticky_stack", "_a4_stack"][r.randi_range(0, 3)]
+	return sit(B.prop(parent, "office_notepads", p, rot_y, 1.0, false, "!" + pick + "$"), p.y + 0.0008)
+
+
+static func _pencil_cup(p: Vector3) -> void:
+	pencil_cup(o.geo, p)
+
+
+## A pencil cup with a few pens and pencils standing in it, leaning against the rim. (The stationery
+## model is a showcase with its pens laid out in a column, so only its cup is used.)
+static func pencil_cup(parent: Node3D, p: Vector3) -> void:
+	var cup := sit(B.prop(parent, "stationery_supplies", p, r.randf() * 360.0, 1.0, false, "!pencilcup"), p.y)
+	var cols := [Color(0.1, 0.2, 0.6), Color(0.05, 0.05, 0.05), Color(0.75, 0.1, 0.1), Color(0.85, 0.65, 0.15), Color(0.85, 0.65, 0.15)]
+	for k in r.randi_range(2, 4):
+		var ang := r.randf() * TAU
+		var pen := B.cylinder(parent, 0.0045, r.randf_range(0.13, 0.16), Vector3.ZERO, B.color(cols[r.randi_range(0, cols.size() - 1)], 0.4), false, 8)
+		pen.global_position = Vector3(p.x + cos(ang) * 0.012, p.y + 0.075, p.z + sin(ang) * 0.012)
+		pen.rotation = Vector3(sin(ang) * 0.22, 0, -cos(ang) * 0.22)   # leaning outward toward the rim
+		pen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cup.name = "PencilCup"
+
+
+static func _paper_stack(p: Vector3, count: int, square := -1.0) -> void:
 	var tint: Color = PAPER_TINTS[r.randi_range(0, PAPER_TINTS.size() - 1)]
 	var mat := B.color(tint, 0.85)
-	var rot := r.randf() * TAU
+	# Squared up to the desk (with a small skew) when placed on one, else any angle.
+	var rot := square + r.randf_range(-0.12, 0.12) if square >= 0.0 else r.randf() * TAU
 	var h := 0.0
 	var i := 0
 	while i < count:
@@ -87,12 +156,12 @@ static func _paper_stack(p: Vector3, count: int) -> void:
 		i += 4
 
 
-static func _binders(p: Vector3, count: int) -> void:
-	var rot := r.randf() * TAU
+static func _binders(p: Vector3, count: int, square := -1.0) -> void:
+	var rot := square + r.randf_range(-0.08, 0.08) if square >= 0.0 else r.randf() * TAU
 	for i in count:
 		var c: Color = BINDER_COLS[r.randi_range(0, BINDER_COLS.size() - 1)]
 		var b := B.box(o.geo, Vector3(0.24, 0.045, 0.3), p + Vector3(0, 0.0225 + i * 0.046, 0), B.color(c, 0.45), false)
-		b.rotation.y = rot + r.randf_range(-0.15, 0.15)
+		b.rotation.y = rot + r.randf_range(-0.04, 0.04)   # a neat stack, not a fan
 
 
 static func _water_bottle(p: Vector3) -> void:
@@ -168,9 +237,6 @@ static func _open_plan() -> void:
 	B.prop(o.geo, "drawer_cabinet", Vector3(33.67, 0, 15.6), -90.0, 1.0, true)
 	_binder_shelf(Vector3(6.35, 0, 13.85), 90.0)
 	_binder_shelf(Vector3(33.65, 0, 11.0), -90.0)
-	# A laptop or two left open on desks, screens dark.
-	for p in [Vector3(29.335 + 0.82, 0.75, 12.75 + 0.44), Vector3(10.665 - 0.82, 0.75, 4.25 - 0.44)]:
-		B.prop(o.geo, "classic_laptop", p + Vector3(0.38, 0, 0), 180.0 if p.z > 8.0 else 0.0, 0.6, false)
 	# Coats left on two chairs' backs: a dark shape that reads as a person at a glance.
 	for p in [Vector3(20.0 + 0.82, 0, 4.25 - 1.2), Vector3(29.335 - 0.82, 0, 4.25 + 1.2)]:
 		var coat := B.box(o.geo, Vector3(0.48, 0.5, 0.08), p + Vector3(0, 0.95, 0.28 * signf(p.z - 4.25)), B.mat("fabric_pattern_07", 2.0, Color(0.1, 0.1, 0.12)), false)

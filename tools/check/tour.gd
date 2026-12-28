@@ -53,6 +53,13 @@ func _run() -> void:
 				fc.global_position = pos
 				fc.rotation_degrees = Vector3(float(p[1]), float(p[0]), 0)
 				fc.make_current()
+				if args.get("lamp", "0") == "1":
+					# Debug: a bright light at the camera so dark rooms can be inspected.
+					var lamp := OmniLight3D.new()
+					fc.add_child(lamp)
+					lamp.omni_range = 6.0
+					lamp.light_energy = 3.0
+					lamp.shadow_enabled = true
 			else:
 				pl.place(pos, float(p[0]), float(p[1]))
 		await _frames(int(args.get("settle", "45")))
