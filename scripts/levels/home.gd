@@ -147,6 +147,12 @@ var _breath_cd := 0.0
 var _finding := false
 var _opening_spot := false   # he saw her hide and is opening that spot: she can't slip out now
 
+# The task tracker's "what to do now" line (Hud.set_step).
+var _routine_on := false     # wave 1 inside: the keys, coat and Jess are there to do
+var _jess_offered := false
+var _read_phone := true      # false from his "I can see you fine" until she raises her phone
+var _run_until := -1.0       # hunt_time until which she should run (after breaking free)
+
 
 # ================================================================ start
 
@@ -294,14 +300,16 @@ func _wire() -> void:
 			keys_in_bowl.visible = true
 		Audio.play("keys_03", -6.0)
 		_routine.keys = true
-		_set_objectives())
+		_set_objectives()
+		_routine_step())
 	coat_use.used.connect(func(_p):
 		coat_use.enabled = false
 		if coat_hung:
 			coat_hung.visible = true
 		Audio.play("paper_02", -14.0)
 		_routine.coat = true
-		_set_objectives())
+		_set_objectives()
+		_routine_step())
 	for i in lamp_uses.size():
 		lamp_uses[i].used.connect(func(_p): _toggle_lamp(i))
 	laptop_use.used.connect(func(_p): _open_laptop())
@@ -353,7 +361,7 @@ func _set_objectives() -> void:
 			else:
 				items = [["Get out: the front door, the balcony, or call 911", false, false],
 					["Cover his cameras (%d/3)  · optional" % n, n == 3, false],
-					["Hide if he comes. Hold Space to hold your breath", false, false]]
+					["Hide if he comes. Hold your breath", false, false]]
 	Hud.set_objectives(items)
 
 
@@ -532,6 +540,7 @@ func _wave1_outside() -> void:
 	Hud.fade_in(2.0)
 	player.frozen = false
 	gameplay = true
+	Hud.set_step("Check your mailbox in the lobby")
 	await wait(1.2)
 	whisper("The light's on. In my bedroom.", 2.6)
 	await wait(2.8)
@@ -561,6 +570,9 @@ func _wave1_outside() -> void:
 			door_4b.interact.enabled = true
 			door_4b.interact.prompt = "Unlock your door"
 			door_4b.interact.hold_time = 2.6 # her hands aren't steady
+			Hud.set_step("Unlock the door to 4B")
+		if door_4b.is_open:
+			Hud.set_step("Go inside")
 		if _corridor_done and not _neighbour_coming and p.distance_to(APT_ENTRY) < 3.5:
 			_neighbour_up()
 		# In, and clear of the door's swing (it opens into the hall), before it shuts behind her.
@@ -655,6 +667,7 @@ func _neighbour_arrives() -> void:
 func _lock_up() -> void:
 	gameplay = false
 	player.frozen = true
+	Hud.set_step("")
 	_log("inside 4B: lock up")
 	door_4b.interact.enabled = false
 	door_4b.locked = true
@@ -698,16 +711,22 @@ func _wave1_inside() -> void:
 	for u in lamp_uses:
 		u.enabled = true
 	_set_objectives()
+	_routine_on = true
+	_routine_step()
 	await wait(3.0)
 	if not _routine.jess:
 		phone.open_thread("jess")
 		phone.offer_reply("jess", "Home. Safe. Never doing overtime again.")
+	_jess_offered = true
+	_routine_step()
 	var t := 0.0
 	while is_inside_tree() and t < 120.0 and not (_routine.keys and _routine.coat and _routine.jess):
 		await wait(0.5)
 		t += 0.5
 	if not is_inside_tree():
 		return
+	_routine_on = false
+	Hud.set_step("Look for Biscuit")
 	await wait(2.0)
 	# Biscuit doesn't come.
 	whisper("Biscuit?", 1.8)
@@ -719,11 +738,24 @@ func _wave1_inside() -> void:
 	await wait(2.0)
 
 
+## The tracker's step for the routine at home: the first thing on her list not done yet.
+func _routine_step() -> void:
+	if not _routine_on:
+		return
+	if not _routine.keys:
+		Hud.set_step("Put your keys in the bowl")
+	elif not _routine.coat:
+		Hud.set_step("Hang up your coat")
+	elif not _routine.jess:
+		Hud.set_step("Text Jess that you're home" if _jess_offered else "")
+
+
 func _on_reply(thread_id: String, _text: String) -> void:
 	match thread_id:
 		"jess":
 			_routine.jess = true
 			_set_objectives()
+			_routine_step()
 			await wait(2.0)
 			phone.set_last_status("jess", "Read 11:35 PM")
 			await wait(1.5)
@@ -810,6 +842,8 @@ func _read_note() -> void:
 	if _note_tex == null:
 		_note_tex = _render_note(null)
 	await _show_sheets([_note_tex], 5.0)
+	if not _inside:
+		Hud.set_step("Unlock the door to 4B" if _corridor_done else "Take the stairs up to 4B")
 	whisper("That's Biscuit. That's my bed.", 2.8)
 	await wait(3.0)
 	whisper("It's a joke. Someone in the building. It has to be.", 3.2)
@@ -931,6 +965,7 @@ func _wave2() -> void:
 		await get_tree().physics_frame
 		if _overlay_open or get_tree().paused:
 			continue
+		_wave2_step()
 		_wave2_tick(get_physics_process_delta_time())
 		_tick_moments(get_physics_process_delta_time())
 		if _laptop_done and not wardrobe_use.enabled:
@@ -996,6 +1031,31 @@ func _wave2_tick(delta: float) -> void:
 		Hud.hint(_detail_hint(id), 5.0)
 	if _detail_t > 150.0:
 		_notice(id) # never soft-lock
+
+
+## The tracker's step in wave 2. She is looking for Biscuit; only once a changed detail has gone
+## unnoticed for a while does it name the room it is in (the hints name the thing itself at 60 s).
+func _wave2_step() -> void:
+	var s := "Look for Biscuit"
+	if _laptop_done:
+		if not Game.has_evidence("nora_folder"):
+			s = "Photograph the laptop screen"
+	elif _detail_i < DETAIL_ORDER.size():
+		var id: String = DETAIL_ORDER[_detail_i]
+		if id == "laptop":
+			if laptop_use.enabled:
+				s = "Check your laptop in the bedroom"
+		elif _detail_changed.get(id, false) and _detail_t > 30.0:
+			var room := "kitchen"
+			match id:
+				"bath", "toilet":
+					room = "bathroom"
+				"bed":
+					room = "bedroom"
+				"smoke":
+					room = "living room"
+			s = "Look for Biscuit in the " + room
+	Hud.set_step(s)
 
 
 func _detail_hint(id: String) -> String:
@@ -1239,6 +1299,7 @@ func _the_meow() -> void:
 	checkpoint("c4_wrong")
 	_set_objectives()
 	wardrobe_use.enabled = true
+	Hud.set_step("Open the bedroom closet")
 	var t := 0.0
 	while is_inside_tree() and not _wardrobe_opened:
 		await wait(0.5)
@@ -1254,6 +1315,7 @@ func _closet_and_blackout() -> void:
 		_knock_state = "missed"
 	if not _wardrobe_opened:
 		wardrobe_use.enabled = true
+		Hud.set_step("Open the bedroom closet")
 		var wpos := wardrobe_use.global_position
 		var t := 0.0
 		while is_inside_tree() and not _wardrobe_opened:
@@ -1266,6 +1328,7 @@ func _closet_and_blackout() -> void:
 	wardrobe_use.enabled = false
 	gameplay = false
 	player.frozen = true
+	Hud.set_step("")
 	_log("closet opened")
 	open_wardrobe(0.45)
 	# Biscuit shoots out between her feet.
@@ -1315,10 +1378,12 @@ func _closet_and_blackout() -> void:
 	await wait(2.6)
 	Hud.hint("F   flashlight", 4.0)
 	phone.flashlight_disabled = false
+	Hud.set_step("Turn on your flashlight")
 	var t2 := 0.0
 	while is_inside_tree() and not phone.flashlight_on and t2 < 7.0:
 		await wait(0.2)
 		t2 += 0.2
+	Hud.set_step("")
 	await wait(2.4)
 	# He takes it from her.
 	phone.set_flashlight(false)
@@ -1333,6 +1398,8 @@ func _closet_and_blackout() -> void:
 	phone.receive("unknown", "", _ir(still, 1), 0.0)
 	phone.open_thread("unknown")
 	Hud.hint("Tab   look at your phone", 4.0)
+	_read_phone = phone.raised
+	Hud.set_step("Check your phone")
 
 
 # ================================================================ wave 3: the hunt
@@ -1513,6 +1580,7 @@ func _tick() -> void:
 	# (the police countdown, the ringtone, his cameras) behind the pause menu.
 	if get_tree().paused:
 		return
+	_hunt_step()
 	var delta := get_physics_process_delta_time()
 	if hidden_in != "" and Input.is_action_just_pressed("interact") and _can_leave_hide():
 		_leave_hide()
@@ -1582,6 +1650,42 @@ func _tick() -> void:
 			elif _ai_wait <= 0.0:
 				stalker.look_point = null
 				_go_patrol()
+
+
+## The tracker's step in the hunt, from its state (Hud.set_step ignores a repeat, so every frame is fine).
+func _hunt_step() -> void:
+	if phone.raised:
+		_read_phone = true
+	var s := ""
+	var bolts := _locks_open.count(true)
+	if ringing:
+		s = "Silence your phone!"
+	elif call_made and call_left <= 0.0:
+		s = "Stay on the line"
+	elif hidden_in != "":
+		if hunt_state == "listen" and _check_spot == hidden_in:
+			s = "Hold your breath"
+		elif call_made:
+			s = "Stay hidden until the police arrive"
+		else:
+			s = "Stay hidden until he leaves"
+	elif _climb_use.enabled:
+		s = "Climb down the fire escape"
+	elif bolts == 2:
+		s = "Get out the front door"
+	elif hunt_state == "pursue" or hunt_time < _run_until:
+		s = "Run!"
+	elif hunt_state == "script":
+		return # one of his moments (a lightning hold, the mirror, a catch): keep the step as it is
+	elif bolts == 1:
+		s = "Unlock the second deadbolt"
+	elif call_made:
+		s = "Hide until the police arrive"
+	elif hunt_state == "intro":
+		s = "Find somewhere to hide" if _read_phone else "Check your phone"
+	else:
+		s = "Find a way out, or call 911"
+	Hud.set_step(s)
 
 
 func _investigate(p: Vector3, speed: float) -> void:
@@ -2169,6 +2273,7 @@ func _on_caught() -> void:
 		await caught()
 		return
 	_log("caught once: struggle")
+	Hud.set_step("") # held through the reveal and the struggle; "Run!" once she breaks free
 	if hidden_in != "":
 		# He drags her out of the hiding place.
 		var spot: Dictionary = hide_spots[hidden_in]
@@ -2198,6 +2303,7 @@ func _on_caught() -> void:
 		await _reveal_moment()
 		player.frozen = false
 	await player.struggle()
+	_run_until = hunt_time + 6.0
 	player.set_hurt(15.0)
 	stalker.stun(2.5)
 	var away := stalker.global_position - player.global_position
@@ -2355,6 +2461,7 @@ func _finish(e: String) -> void:
 	Game.flags["ending_saved"] = e
 	Playtest.event("ending " + str(e))
 	_log("ENDING " + e)
+	Hud.set_step("")
 	_stop_ringing_if_any()
 	if _silence_tw:
 		_silence_tw.kill()
@@ -2400,6 +2507,7 @@ func _epilogue() -> void:
 		ending = str(Game.flags.get("ending", Game.flags.get("ending_saved", "door")))
 	Game.flags["ending"] = ending
 	_log("epilogue " + ending)
+	Hud.set_step("")
 	player.frozen = true
 	await Hud.fade_out(1.6)
 	Hud.set_gameplay_hud(false)
