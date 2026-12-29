@@ -655,8 +655,8 @@ func _meeting_rooms() -> void:
 		B.box(geo, Vector3(0.1, 0.72, 0.6), Vector3(x0 + 3.0, 0.36, 20.8), m.dark_metal, false)
 		for k in 6:
 			var cx := x0 + 1.9 + (k % 3) * 1.1
-			var cz := 19.85 if k < 3 else 21.75
-			var ch := _office_chair(Vector3(cx, 0, cz), 0.0 if k < 3 else 180.0)
+			var cz := 19.8 if k < 3 else 21.8
+			var ch := _office_chair(Vector3(cx, 0, cz), 180.0 if k < 3 else 0.0)   # seats toward the table
 			ch.rotation.y += randf_range(-0.3, 0.3)
 		B.box(geo, Vector3(1.6, 0.9, 0.04), Vector3(x0 + 3.0, 1.5, 23.88), m.black_plastic, false)
 		# Room name on the corridor side of the glass, readable from the corridor.
@@ -667,7 +667,7 @@ func _meeting_rooms() -> void:
 	B.wall(geo, Vector2(26, 17), Vector2(26, 24), 0, H, 0.12, m.plaster)
 	B.wall(geo, Vector2(14, 16), Vector2(14, 24), 0, H, 0.15, m.plaster)
 	B.wall(geo, Vector2(32, 17), Vector2(32, 24), 0, H, 0.15, m.plaster)
-	B.prop(geo, "projector_screen", Vector3(29.0, 0.0, 23.5), 180.0, 1.0, false)
+	B.prop(geo, "projector_screen", Vector3(29.0, 0.0, 23.25), 180.0, 1.0, false)
 
 
 # ---------------------------------------------------------------- Dana, copier, closet

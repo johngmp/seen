@@ -188,7 +188,7 @@ func _ground() -> void:
 		p.rotation.y = rng.randf_range(-0.4, 0.4)
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Manhole covers and drains
-	for mp in [Vector3(12, 0, 9.5), Vector3(64, 0, 7.0), Vector3(97, 0, 11.0), Vector3(150, 0, 8.0), Vector3(193, 0, -12.0)]:
+	for mp in [Vector3(12, 0, 9.5), Vector3(64, 0, 7.0), Vector3(97, 0, 11.0), Vector3(153.5, 0, 9.5), Vector3(193, 0, -12.0)]:
 		B.prop(geo, "water_manhole_cover", mp + Vector3(0, -ROAD_DROP + 0.01, 0), 0.0, 1.0, false)
 
 
@@ -359,7 +359,29 @@ func filler(o: Vector3, w: float, h: float, rot_y: float, depth: float) -> void:
 	b.position = o
 	b.rotation.y = deg_to_rad(rot_y)
 	B.box(b, Vector3(w, h, depth + 0.6), Vector3(w * 0.5, h * 0.5, -(depth + 0.6) * 0.5), m.dark_brick, true)
-	B.prop(b, "modular_metal_gutter", Vector3(w * 0.5, 0, 0.0), 0.0, 1.0, false)
+	downpipe(b, Vector3(w * 0.5, 0, 0.0), h - 0.3)
+
+
+## A drainpipe down a facade whose face is at local z = p.z (+Z is the street): a hopper at the
+## top, wall brackets, and a shoe at the bottom that kicks the water out onto the pavement.
+func downpipe(parent: Node3D, p: Vector3, top: float) -> void:
+	var r := 0.045
+	var c := p + Vector3(0, 0, 0.09)            # pipe centre, a few cm off the wall
+	var y0 := 0.22
+	var y1 := top - 0.32
+	var pipe := B.cylinder(parent, r, y1 - y0, c + Vector3(0, (y0 + y1) * 0.5, 0), m.dark_metal, false, 12)
+	pipe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Hopper head under the roof line.
+	B.box(parent, Vector3(0.26, 0.24, 0.18), c + Vector3(0, top - 0.2, 0.0), m.dark_metal, false)
+	# Shoe: a short piece bent out toward the street.
+	var shoe := B.cylinder(parent, r, 0.26, c + Vector3(0, 0.16, 0.09), m.dark_metal, false, 12)
+	shoe.rotation.x = deg_to_rad(55.0)
+	# Brackets every 1.8 m, from the wall face to the pipe.
+	var y := 1.0
+	while y < y1 - 0.4:
+		B.box(parent, Vector3(0.12, 0.035, 0.012), c + Vector3(0, y, -r - 0.004), m.dark_metal, false)
+		B.box(parent, Vector3(0.02, 0.035, 0.06), c + Vector3(0, y, -0.06), m.dark_metal, false)
+		y += 1.8
 
 
 func _tower() -> void:
@@ -485,7 +507,7 @@ func _ends_and_side_streets() -> void:
 	B.omni(geo, Vector3(WORKS_X - 1.5, 1.2, 9.0), Color(1, 0.55, 0.1), 1.2, 7.0)
 	# A dug-up trench and a covered digger beyond the fence.
 	B.box(geo, Vector3(8, 0.3, 4.6), Vector3(WORKS_X + 6, -0.1, 6.6), B.mat("rough_concrete", 0.5, Color(0.35, 0.3, 0.25)), false)
-	B.prop(geo, "covered_car", Vector3(WORKS_X + 9, 0, 6.0), 90.0, 1.3, false)
+	OfficeDressing.sit(B.prop(geo, "covered_car", Vector3(WORKS_X + 9, 0, 6.0), 90.0, 1.3, false), 0.05)
 
 
 func _fence_line(a: Vector3, b: Vector3, h := 2.4) -> void:
@@ -760,7 +782,7 @@ func _store() -> void:
 	B.cylinder(geo, 0.18, 0.02, cc + Vector3(0, 0.33, 0), B.color(Color(0.25, 0.3, 0.3), 0.15), false, 20)
 	var mop := B.cylinder(geo, 0.012, 1.4, cc + Vector3(0.05, 0.9, 0.05), B.color(Color(0.6, 0.6, 0.62), 0.3, 0.8), false, 8)
 	mop.rotation_degrees.z = 12.0
-	B.prop(geo, "wooden_broom", cc + Vector3(0.6, 0, -0.1), 10.0, 1.0, false)
+	OfficeDressing.sit(B.prop(geo, "wooden_broom", cc + Vector3(0.6, 0, -0.1), 10.0, 1.0, false), cc.y)
 	B.prop(geo, "bleach_bottle", cc + Vector3(-0.45, 0, 0.0), 30.0, 1.0, false)
 	B.prop(geo, "multi_cleaner_bottle", cc + Vector3(-0.6, 0, 0.15), -20.0, 1.0, false)
 	B.prop(geo, "dustpan", cc + Vector3(0.9, 0, 0.1), 80.0, 1.0, false)
@@ -773,7 +795,7 @@ func _store() -> void:
 	B.text(geo, "EMPLOYEES\nMUST WASH\nHANDS", Vector3(STOCK_DOOR.x - 1.4, 1.55, zb - 0.136), 0.035, 180.0, Color(0.1, 0.2, 0.5), Hud.font_bold)
 	B.box(geo, Vector3(0.22, 0.3, 0.01), Vector3(BACK_DOOR.x - 1.3, 1.6, sz0 + 0.13), note_m, false)
 	B.text(geo, "NO SMOKING", Vector3(BACK_DOOR.x - 1.3, 1.65, sz0 + 0.136), 0.03, 0.0, Color(0.6, 0.08, 0.06), Hud.font_bold)
-	B.prop(geo, "clipboard", Vector3(x1 - 0.13, 1.45, -13.4), -90.0, 1.0, false)
+	B.prop(geo, "clipboard", Vector3(x1 - 0.21, 1.45, -13.4), -90.0, 1.0, false)
 	# Damp: tide marks down the concrete and a dark wet patch spreading from under the racking.
 	B.decal(geo, "leak_013a_grime", Vector3(x0 + 2.0, 1.6, sz0 + 0.12), Vector3(1.6, 0.4, 3.0), Vector3.BACK, Color(1, 1, 1, 0.8))
 	B.decal(geo, "leak_017a_grime", Vector3(x1 - 0.12, 1.8, -13.0), Vector3(1.4, 0.4, 2.6), Vector3.LEFT, Color(1, 1, 1, 0.7))
@@ -887,7 +909,7 @@ func _alley() -> void:
 	B.prop(geo, "modular_fire_escape", Vector3(ALLEY_X1 - 0.75, 6.0, -11.0), -90.0, 1.0, false)
 	B.prop(geo, "metal_trash_can", Vector3(ALLEY_X1 - 0.55, 0, -12.0), -90.0, 0.9, true, "!rust")
 	bin_lid = B.box(geo, Vector3(0.9, 0.04, 0.55), Vector3(ALLEY_X1 - 0.55, 0.93, -12.0), B.color(Color(0.18, 0.2, 0.19), 0.5, 0.6), false)
-	B.prop(geo, "old_tyre", Vector3(ALLEY_X0 + 0.5, 0, -20.0), 0.0, 1.0, false)
+	OfficeDressing.sit(B.prop(geo, "old_tyre", Vector3(ALLEY_X0 + 0.5, 0, -20.0), 0.0, 1.0, false), 0.0)
 	B.prop(geo, "plastic_crate_02", Vector3(ALLEY_X0 + 0.5, 0, -21.0), 30.0, 1.0, false)
 	# A bare bulb on a bracket off the west wall (the fitting hangs from the bracket's underside).
 	B.box(geo, Vector3(1.56, 0.04, 0.04), Vector3(ALLEY_X0 + 0.78, 3.22, -16.0), m.dark_metal, false)
@@ -924,7 +946,7 @@ func _loading_bay() -> void:
 		for z in [-1.1, 1.1]:
 			var wh := B.cylinder(truck, 0.48, 0.3, Vector3(x, 0.48, z), B.color(Color(0.03, 0.03, 0.03), 0.8))
 			wh.rotation.x = PI * 0.5
-	B.box(truck, Vector3(6.8, 0.25, 2.0), Vector3(0, 0.55, 0), m.dark_metal, false)
+	B.box(truck, Vector3(6.8, 0.25, 1.7), Vector3(0, 0.55, 0), m.dark_metal, false)
 	# Dumpsters, pallets, crates, a hand truck.
 	for dp in [Vector3(108.0, 0, -42.5), Vector3(113.0, 0, -42.5), Vector3(146.0, 0, -19.4)]:
 		_dumpster(dp)
@@ -1019,7 +1041,7 @@ func _lot_and_passage() -> void:
 	# Lot clutter and a burning barrel someone left.
 	B.prop(geo, "covered_car", Vector3(168.0, 0, -40.0), 90.0, 1.0, true)
 	B.prop(geo, "covered_car", Vector3(176.0, 0, -40.5), 95.0, 1.0, true)
-	B.prop(geo, "old_tyre", Vector3(163.0, 0, -28.0), 0.0, 1.0, false)
+	OfficeDressing.sit(B.prop(geo, "old_tyre", Vector3(163.0, 0, -28.0), 0.0, 1.0, false), 0.0)
 	B.prop(geo, "concrete_road_barrier", Vector3(180.0, 0, -30.0), 10.0, 1.0, true)
 	B.prop(geo, "barrel_03", Vector3(165.0, 0, -32.0), 0.0, 1.0, true)
 	var fire := B.omni(geo, Vector3(165.0, 1.7, -32.0), Color(1.0, 0.5, 0.15), 2.2, 8.0, true)
@@ -1124,7 +1146,7 @@ func _halden_and_scaffold() -> void:
 	geo.add_child(planks)
 	planks.position = PLANKS
 	for i in 7:
-		var pl := B.box(planks, Vector3(0.22, 3.2, 0.04), Vector3(-0.3 + i * 0.09, 1.55, 0.02 * i), m.planks, false)
+		var pl := B.box(planks, Vector3(0.22, 2.4, 0.04), Vector3(-0.3 + i * 0.09, 1.19, 0.02 * i), m.planks, false)
 		pl.rotation.z = 0.12
 	plank_use = Interactable.create(planks, Vector3(1.0, 2.0, 0.8), Vector3(0, 1.0, 0), "Knock the planks down")
 	plank_use.enabled = false
@@ -1266,7 +1288,7 @@ func _street_props() -> void:
 		B.prop(geo, "covered_car", Vector3(spec[0], -ROAD_DROP, spec[1]), spec[2], 1.0, true)
 	# Gutters running down some facades.
 	for x in [18.8, 57.8, 109.0]:
-		B.prop(geo, "modular_metal_gutter", Vector3(x, 0, 0.0), 0.0, 1.0, false)
+		downpipe(geo, Vector3(x, 0, 0.0), 11.7)
 
 
 ## Two parked cars across the road, uncovered, with a dome light that can come on by itself

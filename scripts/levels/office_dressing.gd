@@ -205,7 +205,8 @@ static func partition(owner: OfficeBuild, c: Vector2) -> void:
 	o = owner
 	for side in [-1, 1]:
 		for i in r.randi_range(1, 3):
-			var x := c.x + r.randf_range(-1.45, 1.45)
+			# Either side of the centre spine, which crosses this partition at c.x.
+			var x := c.x + r.randf_range(0.16, 1.45) * (1.0 if r.randf() < 0.5 else -1.0)
 			var y := r.randf_range(0.95, 1.12)
 			var z: float = c.y + side * 0.027
 			var rot: float = 0.0 if side > 0 else 180.0
@@ -533,7 +534,7 @@ static func _ground_lobby() -> void:
 	B.prop(o.geo, "mid_century_lounge_chair", Vector3(ix - 1.6, 0, iz + 0.6), 120.0, 1.0, true)
 	B.prop(o.geo, "mid_century_lounge_chair", Vector3(ix + 1.6, 0, iz + 0.6), -120.0, 1.0, true)
 	B.prop(o.geo, "modern_coffee_table_01", Vector3(ix, 0, iz + 0.15), 0.0, 1.0, true)
-	B.prop(o.geo, "pachira_aquatica_01", Vector3(ix + 2.6, 0, iz - 1.1), 40.0, 1.2, true)
+	B.prop(o.geo, "pachira_aquatica_01", Vector3(ix + 2.6, 0, iz - 1.1), 40.0, 1.2, true, "!_d$")   # one tree from the set
 	# Tenant directory by the elevators: dark glass, white lettering.
 	var dirp := Vector3(x0 + 0.14, 1.55, c.z + 2.4)
 	B.box(o.geo, Vector3(0.04, 1.3, 0.9), dirp, B.color(Color(0.02, 0.02, 0.025), 0.12, 0.2), false)

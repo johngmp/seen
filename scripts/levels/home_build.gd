@@ -608,7 +608,7 @@ func _neighbours() -> void:
 	B.blocker(geo, Vector3(1.5, 2.0, 0.1), Vector3(12.05, 1.0, 0.1))
 	var al := B.omni(geo, Vector3(12.05, 4.0, -9.0), Color(0.55, 0.62, 0.8), 0.7, 7.0)
 	al.light_volumetric_fog_energy = 0.6
-	B.prop(geo, "industrial_caged_sconce", Vector3(12.75, 4.2, -9.0), -90.0, 1.0, false)
+	B.prop(geo, "industrial_caged_sconce", Vector3(12.7, 4.2, -9.0), -90.0, 1.0, false, "!sconce_a$")
 
 
 ## A street building from the facade kit (as in Chapter 2): its front starts at `o` and runs
@@ -918,7 +918,7 @@ func _lobby() -> void:
 	mailbox_use.enabled = false
 	# A shelf of parcels and junk mail under the bank.
 	B.box(geo, Vector3(0.3, 0.03, 1.4), Vector3(-4.85, 0.3, -5.16), m.oak, false)
-	B.prop(geo, "cardboard_box_01", Vector3(-4.82, 0.315, -5.5), 80.0, 0.45, false)
+	B.prop(geo, "cardboard_box_01", Vector3(-4.76, 0.315, -5.5), 80.0, 0.45, false)
 	for fy in 5:
 		var fl2 := B.box(geo, Vector3(0.21, 0.004, 0.15), Vector3(-4.82, 0.32 + fy * 0.005, -4.85 + rng.randf_range(-0.04, 0.04)), m.paper, false)
 		fl2.rotation.y = rng.randf_range(-0.4, 0.4)
@@ -1003,7 +1003,7 @@ func _stairwell() -> void:
 		B.text(geo, labels[k], Vector3(-6.2, y + 1.75, -7.993), 0.55, 180.0, Color(0.85, 0.82, 0.74), Hud.font_bold)
 		# Landing light: a caged bulkhead on the south wall.
 		var lx: float = -8.0 if k % 2 == 0 else -6.6
-		var lamp := B.prop(geo, "industrial_caged_sconce", Vector3(lx, y + 2.25, -8.0), 180.0, 1.0, false)
+		var lamp := B.prop(geo, "industrial_caged_sconce", Vector3(lx, y + 2.25, -8.09), 180.0, 1.0, false, "!sconce_a$")
 		lamp.name = "StairLamp%d" % k
 		var sl := B.omni(geo, Vector3(lx, y + 2.1, -8.35), Color(1.0, 0.84, 0.6), 0.9 if k != 2 else 0.35, 6.0, k == 3)
 		sl.light_volumetric_fog_energy = 0.4
@@ -1030,7 +1030,7 @@ func _stairwell() -> void:
 			if k != 1:
 				var ml := B.omni(geo, Vector3(-7.0, y + 3.6, -13.6), Color(1.0, 0.84, 0.6), 0.6, 5.0)
 				ml.light_volumetric_fog_energy = 0.3
-			B.prop(geo, "industrial_caged_sconce", Vector3(-7.0, y + 3.75, -14.0), 0.0, 1.0, false)
+			B.prop(geo, "industrial_caged_sconce", Vector3(-7.0, y + 3.75, -13.91), 0.0, 1.0, false, "!sconce_a$")
 			B.decal(geo, "leak_013a_grime", Vector3(-8.95, y + 2.6, -11.5), Vector3(1.2, 0.3, 1.6), Vector3.RIGHT, Color(1, 1, 1, 0.6))
 	# The top landing: a guard wall over the drop to the half-landing below, and the ceiling.
 	B.box(geo, Vector3(2.0, 1.0, 0.12), Vector3(-8.0, F + 0.5, -10.56), m.stair_wall)
@@ -1041,7 +1041,7 @@ func _stairwell() -> void:
 	B.prop(geo, "cardboard_box_01", Vector3(-6.3, 0, -12.9), 10.0, 0.8, false)
 	B.prop(geo, "wooden_crate_01", Vector3(-5.6, 0, -13.4), -20.0, 0.7, false)
 	B.prop(geo, "plastic_crate_02", Vector3(-6.4, 0, -11.9), 75.0, 0.8, false)
-	B.prop(geo, "wooden_broom", Vector3(-5.3, 0, -12.2), 0.0, 1.0, false)
+	OfficeDressing.sit(B.prop(geo, "wooden_broom", Vector3(-5.3, 0, -12.2), 0.0, 1.0, false), 0.0)
 	B.prop(geo, "trashbag", Vector3(-5.6, 0, -11.2), 120.0, 0.8, false)
 	# Fire doors: floors 2 and 3 locked, the 4th floor's wedged open.
 	for k2: int in [1, 2, 3]:
@@ -1253,7 +1253,7 @@ func _flat_4c() -> void:
 	B.box(geo, Vector3(0.1, 2.6, 3.0), Vector3(2.6, F + 1.3, -13.1), m.lind_wall)
 	B.box(geo, Vector3(0.1, 2.6, 3.0), Vector3(6.6, F + 1.3, -13.1), m.lind_wall)
 	B.prop(geo, "modern_arm_chair_01", Vector3(4.2, F, -12.6), 200.0, 1.0, false)
-	B.prop(geo, "Television_01", Vector3(4.9, F + 0.5, -14.3), 20.0, 1.0, false)
+	B.prop(geo, "Television_01", Vector3(4.9, F + 0.5, -14.2), 20.0, 1.0, false)
 	B.cbox(geo, Vector3(0.7, 0.5, 0.45), Vector3(4.9, F + 0.25, -14.3), m.oak, 0.01, false)
 	tv_4c = B.omni(geo, Vector3(4.8, F + 0.9, -13.8), Color(0.5, 0.62, 1.0), 0.7, 4.0)
 	tv_4c.light_volumetric_fog_energy = 0.0
@@ -2085,13 +2085,14 @@ func _living() -> void:
 	B.cbox(geo, Vector3(0.2, 0.03, 0.15), Vector3(2.15, tt + 0.015, -1.45), B.color(Color(0.2, 0.3, 0.35), 0.7), 0.004, false).rotation.y = 0.3
 	B.cylinder(geo, 0.035, 0.07, Vector3(1.6, tt + 0.035, -1.5), B.color(Color(0.92, 0.9, 0.84), 0.6))
 	# Plants: a tall money tree in the window corner, a smaller one on the sill.
-	_no_shadow(B.prop(geo, "pachira_aquatica_01", Vector3(0.45, F, -0.6), 0.0, 1.0, false, "_d$"))
-	B.cylinder(geo, 0.2, 0.01, Vector3(0.45, F + 0.005, -0.6), m.dark)
-	_no_shadow(B.prop(geo, "anthurium_botany_01", Vector3(2.25, F + 0.92, -0.32), 0.0, 1.0, false, "_01_a$"))
+	_no_shadow(B.prop(geo, "pachira_aquatica_01", Vector3(0.6, F, -0.72), 0.0, 1.0, false, "!_d$"))
+	B.cylinder(geo, 0.2, 0.01, Vector3(0.6, F + 0.005, -0.72), m.dark)
+	_no_shadow(B.prop(geo, "anthurium_botany_01", Vector3(1.9, F + 0.92, -0.32), 0.0, 1.0, false, "!_01_a$"))
 	# Shelves and books in the alcove by the hall, and Biscuit's bed.
-	B.prop(geo, "wooden_display_shelves_01", Vector3(6.155, F, -5.6), -90.0, 1.0, true)
+	# Back against the hall wall (face at x 6.34), open side to the room.
+	B.prop(geo, "wooden_display_shelves_01", Vector3(6.145, F, -5.7), 0.0, 1.0, true)
 	for bk in 3:
-		B.prop(geo, "book_encyclopedia_set_01", Vector3(6.12, F + 0.62 + bk * 0.42, -5.6), -90.0, 0.8, false)
+		B.prop(geo, "book_encyclopedia_set_01", Vector3(6.15, F + 0.62 + bk * 0.42, -5.665), 0.0, 0.8, false)
 	B.cylinder(geo, 0.26, 0.11, Vector3(5.6, F + 0.055, -6.45), m.boucle)
 	B.cylinder(geo, 0.2, 0.06, Vector3(5.6, F + 0.09, -6.45), B.mat("wool_boucle", 2.0, Color(0.6, 0.55, 0.5)))
 	# Pictures on the walls.
@@ -2226,7 +2227,7 @@ func _bedroom() -> void:
 	laptop_screen.position = Vector3(0.0025, 0.118, 0)
 	laptop_screen.rotation.y = PI * 0.5
 	laptop_use = _use(Vector3(6.78, F + 0.9, -1.5), Vector3(0.45, 0.35, 0.5), "Use the laptop")
-	OfficeDressing.sit(B.prop(geo, "desk_lamp_arm_01", Vector3(6.62, F + 0.757, -2.0), 90.0, 1.0, false), F + 0.757)
+	OfficeDressing.sit(B.prop(geo, "desk_lamp_arm_01", Vector3(6.78, F + 0.757, -2.0), 90.0, 1.0, false), F + 0.757)
 	OfficeDressing.sit(B.prop(geo, "vintage_stapler", Vector3(6.6, F + 0.757, -1.0), 70.0, 1.0, false), F + 0.757)
 	OfficeDressing.pencil_cup(geo, Vector3(6.6, F + 0.757, -1.22))
 	var mug := B.cylinder(geo, 0.04, 0.09, Vector3(6.95, F + 0.802, -1.95), B.color(Color(0.85, 0.65, 0.3), 0.2))
@@ -2246,7 +2247,7 @@ func _bedroom() -> void:
 	B.box(geo, Vector3(0.005, 1.52, 0.42), Vector3(10.943, F + 0.92, -1.3), m.mirror, false)
 	B.box(geo, Vector3(1.7, 0.008, 1.1), Vector3(9.7, F + 0.004, -2.85), B.mat("quatrefoil_jacquard_fabric", 1.2, Color(0.66, 0.66, 0.72)), false)
 	_no_shadow(B.prop(geo, "potted_plant_01", Vector3(10.72, F, -0.55), 0.0, 1.0, true))
-	_no_shadow(B.prop(geo, "potted_plant_02", Vector3(6.72, F, -0.45), 0.0, 1.0, true))
+	_no_shadow(B.prop(geo, "potted_plant_02", Vector3(6.88, F, -0.45), 0.0, 1.0, true))
 	_print(Vector3(10.97, F + 1.7, -4.4), 0.95, 0.62, -90.0, Color(0.5, 0.6, 0.62), m.oak)
 	_print(Vector3(8.0, F + 1.55, -8.37), 0.4, 0.5, 0.0, Color(0.62, 0.5, 0.42), m.black)
 	_socket(Vector3(10.97, F + 0.3, -3.3), -90.0)
@@ -2351,7 +2352,9 @@ func _wardrobe() -> void:
 	_rod(geo, Vector3(6.15, F + 0.3, -8.15), Vector3(6.1, F + 0.95, -8.05), 0.015, m.grey_plastic)
 	for bb in 2:
 		B.cbox(geo, Vector3(0.45, 0.3, 0.38), Vector3(5.75, F + 2.25, -8.05 + bb * 0.5), B.color([Color(0.72, 0.58, 0.42), Color(0.66, 0.55, 0.4)][bb], 0.85), 0.01, false)
-	B.prop(geo, "wooden_broom", Vector3(6.25, F, -7.05), 0.0, 1.0, false).rotation.z = -0.06
+	var hbroom := B.prop(geo, "wooden_broom", Vector3(6.2, F, -7.05), 0.0, 1.0, false)
+	hbroom.rotation.z = -0.06
+	OfficeDressing.sit(hbroom, F)
 
 
 # ---------------------------------------------------------------- 4B's windows, street spill, lightning

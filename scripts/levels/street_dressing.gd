@@ -175,6 +175,7 @@ static func _litter() -> void:
 	for i in 8:
 		var c := B.prop(s.geo, "can_rusted", Vector3(r.randf_range(-10.0, 170.0), -StreetBuild.ROAD_DROP, [StreetBuild.ROAD_N + 0.15, StreetBuild.ROAD_S - 0.15][i % 2]), r.randf() * 360.0, 0.9, false)
 		c.rotation.x = PI * 0.5
+		OfficeDressing.sit(c, -StreetBuild.ROAD_DROP)
 
 
 # ---------------------------------------------------------------- the store, and across from it
@@ -198,7 +199,7 @@ static func _store_front() -> void:
 	B.prop(s.geo, "can_rusted", bd + Vector3(-3.0, 0, -0.4), 0.0, 1.0, false)
 	for i in 14:
 		_cig(bd + Vector3(-3.6 + r.randf_range(-0.6, 0.6), 0.0, -0.7 + r.randf_range(-0.6, 0.6)))
-	B.prop(s.geo, "power_box_01", bd + Vector3(2.6, 1.5, 0.02), 180.0, 1.0, false)
+	B.prop(s.geo, "power_box_01", bd + Vector3(2.6, 1.5, -0.175), 180.0, 1.0, false)
 
 
 static func _where_he_waited() -> void:
@@ -234,7 +235,9 @@ static func _bay_and_lot() -> void:
 	# Everything here sits against the walls, clear of the run from the back door to the fence gap.
 	for p in [Vector3(101.0, 0, -36.5), Vector3(101.6, 0, -37.1), Vector3(101.0, 0, -37.7)]:
 		B.prop(s.geo, "Barrel_02", p, r.randf() * 360.0, 1.0, false)
-	B.prop(s.geo, "wooden_ladder", Vector3(118.0, 0, -43.6), 0.0, 1.0, false).rotation.x = -0.25
+	var lad := B.prop(s.geo, "wooden_ladder", Vector3(118.0, 0, -43.6), 0.0, 1.0, false)
+	lad.rotation.x = -0.25
+	OfficeDressing.sit(lad, 0.0)
 	B.prop(s.geo, "barrel_stove", Vector3(104.0, 0, -42.6), 0.0, 1.0, false)
 	B.prop(s.geo, "rusted_wheel_rim_01", Vector3(155.5, 0.2, -43.6), 0.0, 1.0, false).rotation.x = -0.3
 	for i in 4:
@@ -242,7 +245,9 @@ static func _bay_and_lot() -> void:
 	B.prop(s.geo, "industrial_wall_lamp", Vector3(122.0, 3.2, -43.75), 0.0, 1.0, false)
 	B.prop(s.geo, "power_box_01", Vector3(131.0, 1.5, -43.8), 0.0, 1.0, false)
 	B.prop(s.geo, "spray_paint_bottles_02", Vector3(179.5, 0, -43.0), 200.0, 1.0, false)
-	B.prop(s.geo, "rusted_wheel_rim_01", Vector3(171.5, 0, -42.0), 0.0, 1.0, false).rotation.x = PI * 0.5
+	var rim := B.prop(s.geo, "rusted_wheel_rim_01", Vector3(171.5, 0, -42.0), 0.0, 1.0, false)
+	rim.rotation.x = PI * 0.5
+	OfficeDressing.sit(rim, 0.0)
 	for i in 14:
 		_scrap(Vector3(r.randf_range(101.0, 158.0), 0.0, r.randf_range(-43.5, -40.0)), Vector2(r.randf_range(0.1, 0.4), r.randf_range(0.1, 0.4)), Color(0.35, 0.3, 0.25))
 

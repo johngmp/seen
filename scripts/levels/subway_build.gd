@@ -358,7 +358,9 @@ func services(parent: Node3D, a: Vector3, b: Vector3, ceil_y: float, kinds := "d
 			var dist := 0.0
 			while dist < length - 0.05:
 				var p := o + side * off + dir * dist
-				B.part(parent, PIPES, nm, Transform3D(B.y_along(dir), Vector3(p.x, py, p.z)), false)
+				var pb := B.y_along(dir)
+				pb.y *= minf(2.0, length - dist) / 2.0   # the last piece is cut to fit
+				B.part(parent, PIPES, nm, Transform3D(pb, Vector3(p.x, py, p.z)), false)
 				dist += 2.0
 		var cd := 0.6
 		while cd < length:
@@ -670,6 +672,7 @@ func _dress_ticket_hall() -> void:
 	B.prop(geo, "multi_cleaner_bottle", Vector3(8.78, 0.96, -9.8), -40.0, 1.0, false)
 	var broom := B.prop(geo, "wooden_broom", Vector3(9.55, 0.0, -11.1), 90.0, 1.0, false)
 	broom.rotation.z = 0.18
+	OfficeDressing.sit(broom, 0.0)
 	B.prop(geo, "dustpan", Vector3(9.3, 0, -11.5), 70.0, 1.0, false)
 	B.prop(geo, "trashbag", Vector3(-9.3, 0, -13.0), 20.0, 1.0, true)
 	# Signs: way out, CCTV, no smoking; a clock over the gates that is two minutes slow.
@@ -1163,7 +1166,7 @@ func _platform_hall() -> void:
 		var k := 0
 		var x := x0 + 6.0
 		while x < x1 - 4.0:
-			if absf(x) < 4.0 and face == 180.0:
+			if (absf(x) < 4.0 and face == 180.0) or (face == 0.0 and absf(x - (x0 + HALL_X + P2_EXIT_X + 1.5)) < 2.8):
 				x += 6.0
 				continue
 			if k % 2 == 0:
@@ -1296,12 +1299,12 @@ func _platform_dressing() -> void:
 	for bx in [-14.0, 8.0, 22.0]:
 		bench(geo, Vector3(bx, y, P2_Z1 + 0.55), 0.0)
 	for bx in [-11.5, 17.0]:
-		bin(geo, Vector3(bx, y, P1_Z0 - 0.45))
-	bin(geo, Vector3(3.5, y, P2_Z1 + 0.45), true)
+		bin(geo, Vector3(bx, y, P1_Z0 - 0.55))
+	bin(geo, Vector3(3.5, y, P2_Z1 + 0.55), true)
 	_help_point(Vector3(4.0, y, P1_Z0 - 0.18), 180.0)
 	for cx in [-25.0, 25.0]:
-		B.prop(geo, "security_camera_01", Vector3(cx, y + 3.9, P1_Z0 - 0.3), 180.0 + (20.0 if cx < 0 else -20.0), 1.0, false)
-	B.prop(geo, "security_camera_01", Vector3(-4.0, y + 3.9, P2_Z1 + 0.3), 15.0, 1.0, false)
+		B.prop(geo, "security_camera_01", Vector3(cx, y + 3.9, P1_Z0 - 0.44), 180.0 + (20.0 if cx < 0 else -20.0), 1.0, false)
+	B.prop(geo, "security_camera_01", Vector3(-4.0, y + 3.9, P2_Z1 + 0.44), 15.0, 1.0, false)
 	B.extinguisher(geo, Vector3(-4.8, y, P1_Z0 - 0.25), 180.0, 1.0)
 	B.prop(geo, "WetFloorSign_01", Vector3(30.0, y, -38.3), 30.0, 1.0, false)
 	# Speakers for the broken PA.
@@ -1700,7 +1703,7 @@ func _m_platform(s: Node3D) -> void:
 	B.prop(s, "cardboard_box_01", e + Vector3(2.0, 1.0, 0.05), 90.0, 1.0, false)
 	B.prop(s, "plastic_crate_03", e + Vector3(1.3, 0, 0.8), -30.0, 1.0, true)
 	B.prop(s, "plastic_crate_03", e + Vector3(1.3, 0.27, 0.8), -25.0, 1.0, false)
-	B.prop(s, "industrial_caged_sconce", e + Vector3(1.0, 2.4, -0.33), 0.0, 1.0, false, "_a")
+	B.prop(s, "industrial_caged_sconce", e + Vector3(1.0, 2.4, -0.33), 0.0, 1.0, false, "!sconce_a$")
 	B.prop(s, "portable_generator", e + Vector3(-1.2, 0, 0.3), 15.0, 1.0, true)
 	B.prop(s, "metal_toolbox", e + Vector3(0.3, 0.88, 0.05), 10.0, 1.0, false)
 	var cl := B.omni(s, e + Vector3(1.0, 2.2, 0.2), Color(1.0, 0.72, 0.4), 0.7, 4.5)
