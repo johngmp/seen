@@ -249,10 +249,10 @@ func _car_light() -> void:
 		return
 	var pos: Vector3 = (car.node as Node3D).global_position + Vector3(0, 1.2, 0)
 	await wait(0.3)
-	Audio.play_at("switch_02", pos, -14.0, 0.1, 25.0)
+	Audio.play_at("switch_02", pos, -4.0, 0.1, 25.0)   # from inside the car: its body muffles it
 	set_car_light(car, true)
 	await wait(randf_range(1.8, 2.6))
-	Audio.play_at("switch_02", pos, -18.0, 0.1, 25.0)
+	Audio.play_at("switch_02", pos, -8.0, 0.1, 25.0)
 	set_car_light(car, false)
 	await wait(1.1)
 	set_car_light(car, true)

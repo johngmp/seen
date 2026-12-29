@@ -589,7 +589,7 @@ func _neighbour_below() -> void:
 	await wait(1.4)
 	Hud.caption("footsteps, a few floors below", 2.5)
 	for i in 7:
-		Audio.step("hard", Vector3(-8.0 + (i % 2) * 2.0, 0.5 + i * 0.3, -11.5), -12.0)
+		Audio.step("hard", Vector3(-8.0 + (i % 2) * 2.0, 0.5 + i * 0.3, -11.5), -2.0)   # two floors down, through the walls: loud enough to hear
 		await wait(0.55)
 	await wait(0.6)
 	whisper("Just a neighbor.", 2.0)
@@ -606,7 +606,7 @@ func _neighbour_up() -> void:
 		var flight := int(i / 6.0)
 		var x := -8.0 + flight * 2.0 + (i % 2) * 0.5
 		var z := -11.0 - (i % 6) * 0.35 if flight == 0 else -12.75 + (i % 6) * 0.35
-		Audio.step("hard", Vector3(x, 4.6 + i * 0.25, z), lerpf(-15.0, -6.0, i / 11.0))
+		Audio.step("hard", Vector3(x, 4.6 + i * 0.25, z), lerpf(-8.0, 0.0, i / 11.0))
 		await wait(0.62)
 
 
@@ -1836,6 +1836,9 @@ func _set_collision(on: bool) -> void:
 	for c in stalker.get_children():
 		if c is CollisionShape3D:
 			(c as CollisionShape3D).disabled = not on
+	# With nothing to stand on he must not fall: sitting on the bed, he used to drop through the
+	# floor and out of the building.
+	stalker.pinned = not on
 
 
 func _reset_collision() -> void:
@@ -2421,7 +2424,7 @@ func _start_call() -> void:
 	await wait(2.0)
 	phone.locked_raised = false
 	call_left = 150.0
-	Audio.loop("sirens", "siren_far", -48.0, 0.5, "Exterior")
+	Audio.loop("sirens", "siren_loop", -48.0, 0.5, "Exterior")
 	_set_objectives()
 	Hud.hint("Hide. Stay quiet. About two and a half minutes.", 5.0)
 
@@ -2564,7 +2567,7 @@ func _ending_door() -> void:
 	# Later: inside 4C's doorway, looking out at the corridor. Officers, radios, lights.
 	_place_facing(door_4c.global_position + Vector3(0.45, 0.05, -0.9), Vector3(4.4, F + 1.5, -8.6))
 	_strobe(Vector3(2.0, F + 2.2, -9.2), 9.0)
-	Audio.loop("police_radio", "police_radio", -14.0, 1.0, "SFX")
+	_police_radio(-14.0)
 	await Hud.title_card("", "Twenty minutes later", 2.0)
 	Hud.fade_in(1.5)
 	await wait(1.6)
@@ -2590,7 +2593,7 @@ func _ending_window() -> void:
 		rain.emitting = false
 	Audio.set_exterior_cutoff(20000.0, 0.0)
 	Audio.loop("city", "city_amb", -16.0, 2.0, "Exterior")
-	Audio.loop("sirens", "siren_far", -26.0, 2.0, "Exterior")
+	Audio.loop("sirens", "siren_loop", -26.0, 2.0, "Exterior")
 	var win := Vector3(7.6, F + 1.5, 0.0)
 	_place_facing(ESCAPE_DOWN + Vector3(-1.2, 0.0, 3.2), win, 32.0)
 	stalker.show_at(Vector3(7.6, F, -0.7), Vector3(7.6, F, 3.0), "Idle")
@@ -2610,6 +2613,20 @@ func _ending_window() -> void:
 	await Hud.fade_out(2.0)
 
 
+## Police radios: bursts of chatter with gaps, never the same 2.6 s loop over and over.
+var _radio_vol := -60.0
+var _radio_on := false
+
+func _police_radio(volume_db: float) -> void:
+	_radio_vol = volume_db
+	if _radio_on:
+		return
+	_radio_on = true
+	while is_inside_tree():
+		Audio.play("police_radio", _radio_vol + randf_range(-3.0, 1.0), 0.07)
+		await wait(randf_range(2.8, 6.5))
+
+
 ## C: sirens and torches. He's in the hall closet. Biscuit in her lap. "Session ended."
 func _ending_call() -> void:
 	set_power(false)
@@ -2617,8 +2634,8 @@ func _ending_call() -> void:
 		rain.emitting = true
 	Audio.set_exterior_cutoff(20000.0, 0.0)
 	Audio.loop("rain", "rain_loop", -14.0, 1.0, "Exterior")
-	Audio.loop("sirens", "siren_far", -12.0, 1.0, "Exterior")
-	Audio.loop("police_radio", "police_radio", -12.0, 1.0, "SFX")
+	Audio.loop("sirens", "siren_loop", -12.0, 1.0, "Exterior")
+	_police_radio(-12.0)
 	_strobe(Vector3(-2.0, 1.6, 6.0), 16.0)
 	_strobe(Vector3(3.0, 1.6, 8.0), 16.0)
 	# Sitting on the ambulance step across from the entrance, Biscuit on her knees.
@@ -3236,7 +3253,7 @@ func _tick_his_breath(delta: float) -> void:
 	_breath_cd -= delta
 	if _breath_cd > 0.0 or not stalker.visible or hunt_state == "intro":
 		return
-	if _flat_dist(stalker.global_position, player.global_position) > 2.0:
+	if _flat_dist(stalker.global_position, player.global_position) > 2.0 or absf(stalker.global_position.y - player.global_position.y) > 2.0:
 		return
 	if not player.hidden and stalker.is_seen_by(player.cam, 3.0):
 		return

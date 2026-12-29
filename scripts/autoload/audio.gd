@@ -24,7 +24,7 @@ const LOOPING := [
 
 ## Recorded steps are short and sharp next to the old synth thuds: per-set gain (dB) so they
 ## sit at the same perceived level.
-const STEP_GAIN := {"carpet": 6.0, "hard": 4.0, "wet": 4.0, "heavy": 6.0, "run": 4.0}
+const STEP_GAIN := {"carpet": 6.0, "hard": 4.0, "wet": 4.0, "heavy": 6.0, "run": 4.0, "concrete": 16.0} # concrete's recordings are ~14 dB quieter
 const STEPS := {
 	"carpet": ["step_carpet_0", "step_carpet_1", "step_carpet_2", "step_carpet_3", "step_carpet_4", "step_carpet_5"],
 	"hard": ["step_hard_0", "step_hard_1", "step_hard_2", "step_hard_3", "step_hard_4", "step_hard_5"],
@@ -123,7 +123,31 @@ func _ready() -> void:
 	Game.apply_audio_settings()
 
 
+## Dev: SEEN_AUDIO_LOG=1 prints every sound with where her ear was, for tools/check sound review.
+var _log_on := OS.has_environment("SEEN_AUDIO_LOG")
+var _log_scene: Node = null
+
+
+func _alog(what: String) -> void:
+	if not _log_on:
+		return
+	var cam := _listener()
+	var sc := get_tree().current_scene
+	print("ALOG t=%.1f scene=%s %s%s" % [Time.get_ticks_msec() * 0.001, sc.name if sc else "-", what,
+			(" ear=%s" % cam.global_position.snapped(Vector3.ONE * 0.1)) if cam and cam.is_inside_tree() else ""])
+
+
 func _process(delta: float) -> void:
+	if get_tree().current_scene != _log_scene:
+		_log_scene = get_tree().current_scene
+		_reset_mix()
+	if _log_on and _log_scene and not _log_scene.has_meta("alog_listed"):
+		_log_scene.set_meta("alog_listed", true)
+		var live := []
+		for id in _loops:
+			if is_instance_valid(_loops[id]):
+				live.append("%s(%.0f)" % [id, _loops[id].volume_db])
+		_alog("SCENE loops still playing: %s" % ", ".join(live))
 	_update_space(delta)
 	_update_occlusion(delta)
 	intensity = move_toward(intensity, _intensity_target, delta * 0.35)
@@ -183,6 +207,7 @@ func play(name: String, volume_db := 0.0, pitch_var := 0.04, bus := "SFX") -> Au
 	add_child(p)
 	p.play()
 	p.finished.connect(p.queue_free)
+	_alog("PLAY %s vol=%.1f bus=%s" % [name, volume_db, bus])
 	return p
 
 
@@ -205,6 +230,14 @@ func play_at(name: String, pos: Vector3, volume_db := 0.0, pitch_var := 0.05, ma
 	_track(p, volume_db, true)
 	p.play()
 	p.finished.connect(p.queue_free)
+	if _log_on:
+		var cam := _listener()
+		var blocked := false
+		if cam and cam.is_inside_tree():
+			var to := p.global_position
+			blocked = not _ray(cam.get_world_3d().direct_space_state, cam.global_position, to + (cam.global_position - to).normalized() * 0.35, _exclude()).is_empty()
+		_alog("PLAY_AT %s vol=%.1f bus=%s at=%s maxd=%.0f unit=%.1f dist=%.1f%s" % [name, volume_db, bus, pos.snapped(Vector3.ONE * 0.1), max_distance, p.unit_size,
+				cam.global_position.distance_to(pos) if cam and cam.is_inside_tree() else -1.0, " BLOCKED" if blocked else ""])
 	return p
 
 
@@ -236,7 +269,7 @@ func push_world_back(db := -9.0, back := 2.0) -> void:
 	if amp == null:
 		return
 	amp.volume_db = db
-	var tw := create_tween()
+	var tw := _mix_tween()
 	tw.tween_interval(0.25)
 	tw.tween_property(amp, "volume_db", 0.0, back).set_trans(Tween.TRANS_SINE)
 
@@ -248,10 +281,10 @@ func set_inner(on: bool, time := 0.5) -> void:
 		for k in AudioServer.get_bus_effect_count(bi):
 			var f := AudioServer.get_bus_effect(bi, k)
 			if f is AudioEffectLowPassFilter and f.resource_name == "inner":
-				var tw := create_tween()
+				var tw := _mix_tween()
 				tw.tween_property(f, "cutoff_hz", 1400.0 if on else 20500.0, time).set_trans(Tween.TRANS_SINE)
 	var body := AudioServer.get_bus_index("Body")
-	var tb := create_tween()
+	var tb := _mix_tween()
 	tb.tween_method(func(v): AudioServer.set_bus_volume_db(body, v), AudioServer.get_bus_volume_db(body), 4.0 if on else 0.0, time)
 
 
@@ -288,6 +321,7 @@ func loop(id: String, name: String, volume_db := 0.0, fade := 1.0, bus := "Ambie
 	_loops[id] = p
 	if fade > 0.0:
 		_fade(p, volume_db, fade)
+	_alog("LOOP %s %s vol=%.1f bus=%s" % [id, name, volume_db, bus])
 	return p
 
 
@@ -311,6 +345,10 @@ func loop_at(id: String, name: String, pos: Vector3, volume_db := 0.0, max_dista
 	_track(p, volume_db, false)
 	p.play(randf() * max(0.0, s.get_length() - 0.5))
 	_loops[id] = p
+	if _log_on:
+		var cam := _listener()
+		_alog("LOOP_AT %s %s vol=%.1f at=%s maxd=%.0f dist=%.1f" % [id, name, volume_db, pos.snapped(Vector3.ONE * 0.1), max_distance,
+				cam.global_position.distance_to(pos) if cam and cam.is_inside_tree() else -1.0])
 	return p
 
 
@@ -319,6 +357,7 @@ func stop_loop(id: String, fade := 1.0) -> void:
 		return
 	var p = _loops[id]
 	_loops.erase(id)
+	_alog("STOP %s" % id)
 	if not is_instance_valid(p):
 		return
 	if fade <= 0.0:
@@ -338,6 +377,9 @@ func stop_all_loops(fade := 1.0) -> void:
 func set_loop_volume(id: String, volume_db: float, fade := 0.5) -> void:
 	if _loops.has(id) and is_instance_valid(_loops[id]):
 		_fade(_loops[id], volume_db, fade)
+		if _log_on and absf(float(_loops[id].get_meta("alog_vol", 999.0)) - volume_db) > 1.0:
+			_loops[id].set_meta("alog_vol", volume_db)
+			_alog("LOOPVOL %s vol=%.1f" % [id, volume_db])
 
 
 func _set_loop_volume(id: String, volume_db: float) -> void:
@@ -354,15 +396,44 @@ func _fade(p: Node, volume_db: float, time: float) -> void:
 
 
 ## Silence the ambience for a moment before a scare (DESIGN §12.2, "silence before peaks").
+## A new scene starts with the mix level: nothing ducked, muffled or pushed back from the last one
+## (a catch while she held her breath used to carry the muffle into the restart).
+var _mix_tweens: Array[Tween] = []
+
+
+func _mix_tween() -> Tween:
+	var tw := create_tween()
+	_mix_tweens = _mix_tweens.filter(func(t): return t.is_valid())
+	_mix_tweens.append(tw)
+	return tw
+
+
+func _reset_mix() -> void:
+	for t in _mix_tweens:
+		if t.is_valid():
+			t.kill()
+	_mix_tweens.clear()
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Ambience"), 0.0)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Body"), 0.0)
+	for bus in ["SFX", "Ambience", "Music"]:
+		var bi := AudioServer.get_bus_index(bus)
+		for k in AudioServer.get_bus_effect_count(bi):
+			var f := AudioServer.get_bus_effect(bi, k)
+			if f is AudioEffectLowPassFilter and f.resource_name == "inner":
+				f.cutoff_hz = 20500.0
+			elif f is AudioEffectAmplify:
+				f.volume_db = 0.0
+
+
 func duck_all(to_db := -40.0, time := 0.6) -> void:
 	var amb := AudioServer.get_bus_index("Ambience")
-	var tw := create_tween()
+	var tw := _mix_tween()
 	tw.tween_method(func(v): AudioServer.set_bus_volume_db(amb, v), AudioServer.get_bus_volume_db(amb), to_db, time)
 
 
 func unduck_all(time := 2.0) -> void:
 	var amb := AudioServer.get_bus_index("Ambience")
-	var tw := create_tween()
+	var tw := _mix_tween()
 	tw.tween_method(func(v): AudioServer.set_bus_volume_db(amb, v), AudioServer.get_bus_volume_db(amb), 0.0, time)
 
 

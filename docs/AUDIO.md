@@ -60,3 +60,10 @@ are in `assets/CREDITS.md`.
 - **Still synthesized:** the score (drones, stingers, risers, the chase pulse), phone and UI tones, and machinery no CC0 recording was found for: train, escalator, turnstiles, printer, shutters, sirens, TV, cars and the bus.
 
 Recorded loudness: footsteps get a per-surface gain in `Audio.STEP_GAIN`. Loops were mastered to about -20 LUFS and their call sites adjusted. Long recordings used as short moments (tunnel gusts, a burst of typing, rain on the window) fade out with `Audio.cut()`.
+
+## Sound pass (1.2.7)
+
+Checked with `tools/check/sound/` (see its README): every sound name in the code has a file; no file
+peaks over full scale; loops have no gap or jump at the seam (`siren_loop` is a seamless copy of
+`siren_far` for the looping sirens; the one-shot keeps its fades); street footsteps (`concrete`)
+are lifted to match the others; the duplicate synthesized copies of recorded sounds were removed.

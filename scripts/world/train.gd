@@ -533,7 +533,7 @@ func set_lights(on: bool) -> void:
 func open_doors(side := -1.0, sound := true) -> void:
 	doors_open = true
 	if sound:
-		Audio.play_at("door_slide", global_position + Vector3(0, 1.2, side * 1.5), -2.0, 0.05, 30.0)
+		Audio.play_at("door_slide", global_position + Vector3(0, 1.2, side * 1.5), -2.0, 0.05, 55.0)
 	for lf in leaves:
 		if lf[3] != side:
 			continue
@@ -547,7 +547,7 @@ func close_doors(side := -1.0, sound := true) -> void:
 		Audio.play_at("door_chime", global_position + Vector3(0, 2.0, 0), -4.0, 0.0, 40.0)
 	await get_tree().create_timer(1.1 if sound else 0.0, false).timeout
 	if sound:
-		Audio.play_at("door_slide", global_position + Vector3(0, 1.2, side * 1.5), -2.0, 0.05, 30.0)
+		Audio.play_at("door_slide", global_position + Vector3(0, 1.2, side * 1.5), -2.0, 0.05, 55.0)
 	for lf in leaves:
 		if lf[3] != side:
 			continue

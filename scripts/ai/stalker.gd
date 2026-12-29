@@ -41,6 +41,8 @@ var chase_speed_scale := 1.0
 var catch_distance := 0.95
 var stunned := 0.0
 var look_at_player := false
+## Set while his collision is off (sitting on her bed): no gravity, so he can't fall through.
+var pinned := false
 var look_point = null # a fixed world point to look at, overrides look_at_player
 var footsteps := true
 var _goal := Vector3.ZERO
@@ -462,7 +464,7 @@ func _physics_process(delta: float) -> void:
 	if mode == Mode.WATCH:
 		velocity.x = 0.0 # not a sway, not a shuffle
 		velocity.z = 0.0
-	velocity.y = 0.0 if is_on_floor() else velocity.y - 9.8 * delta
+	velocity.y = 0.0 if (pinned or is_on_floor()) else velocity.y - 9.8 * delta
 	move_and_slide()
 
 	var hs := Vector2(velocity.x, velocity.z).length()
