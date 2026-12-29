@@ -243,6 +243,7 @@ static func _bay_and_lot() -> void:
 	for i in 4:
 		B.prop(s.geo, "cement_bag", Vector3(142.0 + (i % 2) * 0.5, 0.18 * (i / 2), -43.2), 90.0 + r.randf_range(-8, 8), 1.0, false)
 	B.prop(s.geo, "industrial_wall_lamp", Vector3(122.0, 3.2, -43.75), 0.0, 1.0, false)
+	B.omni(s.geo, Vector3(122.0, 3.0, -43.4), Color(0.75, 0.85, 1.0), 0.45, 5.0).name = "BayWallLamp"
 	B.prop(s.geo, "power_box_01", Vector3(131.0, 1.5, -43.8), 0.0, 1.0, false)
 	B.prop(s.geo, "spray_paint_bottles_02", Vector3(179.5, 0, -43.0), 200.0, 1.0, false)
 	var rim := B.prop(s.geo, "rusted_wheel_rim_01", Vector3(171.5, 0, -42.0), 0.0, 1.0, false)

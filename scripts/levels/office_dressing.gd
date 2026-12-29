@@ -522,8 +522,12 @@ static func _ground_lobby() -> void:
 			var zw: float = (z1 - 0.12) if side == 1 else (z0 + 0.12)
 			B.painting(o.geo, Vector3(x, 2.25, zw), Vector2(1.6, 2.0), 180.0 if side == 1 else 0.0, seed)
 			seed += 1
-			var sp := B.spot(o, Vector3(x, 3.7, zw - side * 0.9), Color(1.0, 0.88, 0.72), 1.6, 3.5, 32.0, false)
-			sp.rotation_degrees.x = -58
+			# A recessed can in the ceiling (5 m), aimed down at the canvas.
+			var cz: float = zw - side * 0.9
+			B.cylinder(o.geo, 0.09, 0.02, Vector3(x, 4.99, cz), B.color(Color(0.12, 0.12, 0.12), 0.4), false, 16)
+			B.cylinder(o.geo, 0.055, 0.01, Vector3(x, 4.975, cz), B.emissive(Color(1.0, 0.88, 0.72), 3.0), false, 16)
+			var sp := B.spot(o, Vector3(x, 4.94, cz), Color(1.0, 0.88, 0.72), 4.5, 4.5, 32.0, false)
+			sp.rotation_degrees.x = -72
 			sp.rotation_degrees.y = 0.0 if side == 1 else 180.0
 	# A seating island halfway along so the long room isn't an empty runway: a rug, two lounge
 	# chairs and a sofa round a low table, a tall plant at the end.

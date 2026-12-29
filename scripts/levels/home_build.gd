@@ -1005,8 +1005,12 @@ func _stairwell() -> void:
 		var lx: float = -8.0 if k % 2 == 0 else -6.6
 		var lamp := B.prop(geo, "industrial_caged_sconce", Vector3(lx, y + 2.25, -8.09), 180.0, 1.0, false, "!sconce_a$")
 		lamp.name = "StairLamp%d" % k
-		var sl := B.omni(geo, Vector3(lx, y + 2.1, -8.35), Color(1.0, 0.84, 0.6), 0.9 if k != 2 else 0.35, 6.0, k == 3)
+		var sl := B.omni(geo, Vector3(lx, y + 2.1, -8.35), Color(1.0, 0.84, 0.6), 0.9 if k != 2 else 0.35, 6.0, true)
 		sl.light_volumetric_fog_energy = 0.4
+		sl.distance_fade_enabled = true   # one stairwell at a time: far landings cost nothing
+		sl.distance_fade_begin = 16.0
+		sl.distance_fade_shadow = 9.0
+		sl.distance_fade_length = 4.0
 		if k < 3:
 			# Flights up to the next floor, the half-landing between them and its little window.
 			_stair_flight(Vector3(-8.0, y, -10.5), Vector3(-8.0, y + 1.5, -13.0), 1.9, 9)
@@ -1028,9 +1032,15 @@ func _stairwell() -> void:
 			_rod(geo, Vector3(-5.07, y + 2.4, -13.0), Vector3(-5.07, y + 3.9, -10.6), 0.02, m.iron)
 			# Half-landing light, except on the second flight where it has died.
 			if k != 1:
-				var ml := B.omni(geo, Vector3(-7.0, y + 3.6, -13.6), Color(1.0, 0.84, 0.6), 0.6, 5.0)
+				var ml := B.omni(geo, Vector3(-7.0, y + 3.6, -13.6), Color(1.0, 0.84, 0.6), 0.6, 5.0, true)
+				ml.distance_fade_enabled = true
+				ml.distance_fade_begin = 16.0
+				ml.distance_fade_shadow = 9.0
+				ml.distance_fade_length = 4.0
 				ml.light_volumetric_fog_energy = 0.3
-			B.prop(geo, "industrial_caged_sconce", Vector3(-7.0, y + 3.75, -13.91), 0.0, 1.0, false, "!sconce_a$")
+			var hl := B.prop(geo, "industrial_caged_sconce", Vector3(-7.0, y + 3.75, -13.91), 0.0, 1.0, false, "!sconce_a$")
+			if k == 1:
+				_unlit(hl)   # the dead one: a cold bulb
 			B.decal(geo, "leak_013a_grime", Vector3(-8.95, y + 2.6, -11.5), Vector3(1.2, 0.3, 1.6), Vector3.RIGHT, Color(1, 1, 1, 0.6))
 	# The top landing: a guard wall over the drop to the half-landing below, and the ceiling.
 	B.box(geo, Vector3(2.0, 1.0, 0.12), Vector3(-8.0, F + 0.5, -10.56), m.stair_wall)
@@ -1270,6 +1280,19 @@ func _use(pos: Vector3, size: Vector3, prompt_text: String, hold := 0.0) -> Inte
 
 ## The top of a prop, in world y (for setting things on tables).
 ## Turns off shadow casting on everything under `n` (leaves near lights throw huge shapes).
+## Turns off the glow of a fixture's bulb (a dead lamp).
+func _unlit(n: Node3D) -> void:
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var g := mi as MeshInstance3D
+		for i in g.get_surface_override_material_count():
+			var mat := g.get_active_material(i)
+			if mat is BaseMaterial3D and (mat as BaseMaterial3D).emission_enabled:
+				var off := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
+				off.emission_enabled = false
+				off.albedo_color = off.albedo_color.darkened(0.3)
+				g.set_surface_override_material(i, off)
+
+
 func _no_shadow(n: Node3D) -> Node3D:
 	for c in n.find_children("*", "GeometryInstance3D", true, false):
 		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1630,7 +1653,7 @@ func _bathroom() -> void:
 	mirror_fog.visible = false
 	var strip := B.box(geo, Vector3(0.6, 0.03, 0.04), Vector3(2.8, F + 2.02, -8.34), _glow(Color(1.0, 0.95, 0.88), 2.5, apt_emissives), false)
 	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_apt_light(Vector3(2.8, F + 1.95, -8.15), Color(1.0, 0.94, 0.86), 0.5, 2.2)
+	_apt_light(Vector3(2.8, F + 1.95, -8.15), Color(1.0, 0.94, 0.86), 0.5, 2.2, true)
 	# The toilet on the west wall, facing into the room.
 	B.cbox(geo, Vector3(0.18, 0.42, 0.44), Vector3(0.12, F + 0.62, -6.0), m.ceramic, 0.03, false)
 	B.cbox(geo, Vector3(0.2, 0.03, 0.46), Vector3(0.12, F + 0.845, -6.0), m.ceramic, 0.012, false)

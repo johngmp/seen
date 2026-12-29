@@ -390,7 +390,15 @@ func _tower() -> void:
 	var x1 := 1.0
 	var tower := B.box(geo, Vector3(x1 - x0, 90.0, 24.0), Vector3((x0 + x1) * 0.5, 45.0 + 5.0, -12.6), B.shader_mat("res://shaders/city_building.gdshader", {"seed": 3.3, "lit_fraction": 0.12}), false)
 	tower.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	B.box(geo, Vector3(x1 - x0, 5.0, 0.4), Vector3((x0 + x1) * 0.5, 2.5, -0.4), m.frame, false)
+	# The glass wall's frame: a header and a sill, posts at the ends. (It used to be a solid 5 m
+	# slab right behind the glass, so the lobby read as a grey wall.)
+	B.box(geo, Vector3(x1 - x0, 0.6, 0.4), Vector3((x0 + x1) * 0.5, 4.7, -0.4), m.frame, false)
+	B.box(geo, Vector3(x1 - x0, 0.1, 0.4), Vector3((x0 + x1) * 0.5, 0.05, -0.4), m.frame, false)
+	for ex in [x0 + 0.15, x1 - 0.15]:
+		B.box(geo, Vector3(0.3, 5.0, 0.4), Vector3(ex, 2.5, -0.4), m.frame, false)
+		# Lobby side walls, so its ends are closed when seen at an angle through the glass.
+		B.box(geo, Vector3(0.1, 5.0, 6.0), Vector3(ex, 2.5, -3.2), B.color(Color(0.42, 0.38, 0.34), 0.7), false)
+	B.box(geo, Vector3(x1 - x0, 0.1, 6.4), Vector3((x0 + x1) * 0.5, 4.95, -3.2), B.color(Color(0.25, 0.23, 0.21), 0.8), false)   # lobby ceiling
 	B.blocker(geo, Vector3(x1 - x0, 5.0, 0.6), Vector3((x0 + x1) * 0.5, 2.5, -0.3))
 	# Lobby glass with the warm lobby behind it.
 	for i in 10:
@@ -399,15 +407,32 @@ func _tower() -> void:
 		B.box(geo, Vector3(0.12, 4.6, 0.25), Vector3(gx + 1.5, 2.3, 0.0), m.frame, false)
 	B.box(geo, Vector3(x1 - x0 - 1, 4.4, 0.05), Vector3((x0 + x1) * 0.5, 2.3, -6.0), B.mat("oak_wood_planks", 0.5, Color(0.6, 0.5, 0.42)), false)
 	B.box(geo, Vector3(x1 - x0 - 1, 0.05, 6.0), Vector3((x0 + x1) * 0.5, 0.02, -3.0), B.mat("large_grey_tiles", 0.4), false)
+	var pend_m := B.emissive(Color(1.0, 0.82, 0.6), 3.0)
 	for lx in [-24.0, -16.0, -8.0]:
-		B.omni(geo, Vector3(lx, 3.8, -3.0), Color(1.0, 0.82, 0.6), 1.6, 9.0)
+		# A drum pendant on a cord from the lobby ceiling (the tower's underside, 5 m).
+		B.cylinder(geo, 0.006, 1.0, Vector3(lx, 4.5, -3.0), m.frame, false, 6)
+		B.cylinder(geo, 0.32, 0.14, Vector3(lx, 3.95, -3.0), m.frame, false, 24)
+		B.cylinder(geo, 0.29, 0.01, Vector3(lx, 3.875, -3.0), pend_m, false, 24)
+		B.omni(geo, Vector3(lx, 3.75, -3.0), Color(1.0, 0.82, 0.6), 1.6, 9.0)
 	# Revolving door Nora came out of.
 	var door := B.cylinder(geo, 1.3, 2.6, Vector3(START.x, 1.3, -0.9), m.glass, false, 32)
 	door.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# What the glass shows: a reception counter, the firm's name in brass, plants, a bench.
+	var oak := B.mat("oak_wood_planks", 0.5, Color(0.5, 0.4, 0.33))
+	var stone := B.mat("marble_tiles", 0.8, Color(0.3, 0.3, 0.31), 0.4)
+	B.box(geo, Vector3(3.2, 1.05, 0.7), Vector3(-20.0, 0.525, -4.4), oak, false)
+	B.box(geo, Vector3(3.3, 0.05, 0.8), Vector3(-20.0, 1.075, -4.4), stone, false)
+	B.text(geo, "HALVORSEN & PIKE", Vector3(-20.0, 2.9, -5.97), 0.28, 0.0, Color(0.78, 0.62, 0.36), Hud.font_light)
+	for px in [-27.6, -1.6]:
+		B.prop(geo, "potted_plant_02", Vector3(px, 0.05, -5.3), px * 17.0, 1.8, false)
+	B.box(geo, Vector3(2.4, 0.08, 0.5), Vector3(-4.5, 0.45, -5.5), oak, false)
+	for bx in [-5.5, -3.5]:
+		B.box(geo, Vector3(0.06, 0.41, 0.42), Vector3(bx, 0.205, -5.5), m.frame, false)
 	B.box(geo, Vector3(2.8, 0.3, 2.8), Vector3(START.x, 2.75, -0.9), m.frame, false)
 	B.text(geo, "HALVORSEN & PIKE", Vector3(-14.0, 4.6, 0.25), 0.5, 0.0, Color(0.85, 0.82, 0.75), Hud.font_light, 0.0, true)
 	# A canopy over the entrance.
 	B.box(geo, Vector3(8.0, 0.18, 2.6), Vector3(START.x, 3.3, 0.9), m.frame, false)
+	B.cylinder(geo, 0.12, 0.012, Vector3(START.x, 3.205, 1.2), B.emissive(Color(1.0, 0.9, 0.75), 4.0), false, 16)   # downlight in the canopy
 	B.spot(geo, Vector3(START.x, 3.15, 1.2), Color(1.0, 0.9, 0.75), 4.0, 6.0, 70.0, false)
 
 
@@ -716,7 +741,7 @@ func _store() -> void:
 	for z in [-2.5, -6.0, -9.5]:
 		for x in [cx - 4.5, cx, cx + 4.5]:
 			B.box(geo, Vector3(1.2, 0.04, 0.6), Vector3(x, 2.88, z), panel_m, false)
-		var l := B.omni(geo, Vector3(cx, 2.2, z), Color(0.92, 0.97, 1.0), 1.5, 9.0, z == -6.0)
+		var l := B.omni(geo, Vector3(cx, 2.7, z), Color(0.92, 0.97, 1.0), 1.5, 9.0, z == -6.0)
 		store_lights.append(l)
 	store_window_light = B.omni(geo, Vector3(cx, 2.0, 1.2), Color(0.9, 0.95, 1.0), 2.0, 6.0)
 	# Shelves with products, fridges, the counter and Mrs. Okafor.
@@ -804,7 +829,7 @@ func _store() -> void:
 	stock_light = B.omni(geo, Vector3(cx + 2.0, 2.6, (sz0 + zb) * 0.5), Color(0.95, 1.0, 0.92), 1.4, 7.5, true)
 	B.prop(geo, "mounted_fluorescent_lights", Vector3(cx + 2.0, 3.0, (sz0 + zb) * 0.5), 90.0, 1.0, false)
 	B.box(geo, Vector3(1.2, 0.03, 0.08), Vector3(cx + 2.0, 2.9, (sz0 + zb) * 0.5), B.emissive(Color(0.95, 1.0, 0.92), 2.0), false)
-	var dying := B.omni(geo, Vector3(x0 + 3.5, 2.6, (sz0 + zb) * 0.5), Color(0.9, 1.0, 0.95), 0.9, 6.0, false)
+	var dying := B.omni(geo, Vector3(x0 + 3.5, 2.6, (sz0 + zb) * 0.5), Color(0.9, 1.0, 0.95), 0.9, 6.0, true)
 	dying.name = "DyingTube"
 	B.prop(geo, "mounted_fluorescent_lights", Vector3(x0 + 3.5, 3.0, (sz0 + zb) * 0.5), 90.0, 1.0, false)
 	var tube := B.box(geo, Vector3(1.2, 0.03, 0.08), Vector3(x0 + 3.5, 2.9, (sz0 + zb) * 0.5), B.emissive(Color(0.9, 1.0, 0.95), 1.6), false)
@@ -1205,7 +1230,7 @@ func _station() -> void:
 	B.box(geo, Vector3(4.6, 2.0, 0.05), Vector3(STEPS_BOTTOM_X - 2.0, y1 + 1.2, STEPS_Z0 - 4.0), B.mat("large_grey_tiles", 0.6), false)
 	B.text(geo, "Platforms 1 & 2  ↑", Vector3(STEPS_BOTTOM_X - 2.0, y1 + 2.2, STEPS_Z0 - 3.96), 0.16, 0.0, Color(0.95, 0.95, 0.9), Hud.font_bold, 0.0, true)
 	B.box(geo, Vector3(2.4, 0.3, 0.05), Vector3(STEPS_BOTTOM_X - 2.0, y1 + 2.2, STEPS_Z0 - 3.98), B.color(Color(0.05, 0.2, 0.45), 0.5), false)
-	B.omni(geo, Vector3(STEPS_BOTTOM_X - 2.0, y1 + 2.5, cz - 1.5), Color(0.9, 0.97, 1.0), 2.0, 8.0, true)
+	B.omni(geo, Vector3(STEPS_BOTTOM_X - 2.5, y1 + 2.5, cz - 2.2), Color(0.9, 0.97, 1.0), 2.0, 8.0, true)
 	for i in 3:
 		B.box(geo, Vector3(1.2, 0.04, 0.2), Vector3(STEPS_BOTTOM_X - 2.0, y1 + 2.78, cz - 0.5 - i * 1.2), B.emissive(Color(0.9, 0.97, 1.0), 2.5), false)
 	# Station sign at the top, on a post: the goal you can see from the corner. A lit teal totem.

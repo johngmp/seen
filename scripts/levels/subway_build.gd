@@ -1288,7 +1288,7 @@ func _platform_dressing() -> void:
 				add_flicker(t, l, fmode)
 			x += 6.0
 	# Two shadow-casting lights where she waits, and one over the far wall where he will stand.
-	for sp in [Vector3(-3.0, y + 3.3, -38.0), Vector3(9.0, y + 3.3, -38.0), Vector3(-9.0, y + 3.3, -52.8)]:
+	for sp in [Vector3(0.0, y + 3.3, -38.1), Vector3(6.0, y + 3.3, -38.1), Vector3(-6.0, y + 3.3, -52.9)]:   # under troughs
 		var s := B.spot(geo, sp, Color(0.86, 0.96, 1.0), 2.2, 9.0, 70.0, true)
 		s.light_volumetric_fog_energy = 1.5
 	# Departure board hanging over Platform 1.

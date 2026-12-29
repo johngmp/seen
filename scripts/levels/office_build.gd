@@ -543,8 +543,11 @@ func _kitchenette() -> void:
 	radio.rotation.y = deg_to_rad(90)
 	interact.radio = Interactable.create(self, Vector3(0.3, 0.2, 0.2), radio_pos, "Turn radio off")
 	# Warm pendant light
-	B.prop(geo, "modern_ceiling_lamp_01", Vector3(3.3, H, 12.0), 0.0, 1.0, false)
-	B.omni(self, Vector3(3.3, 1.9, 12.0), Color(1.0, 0.72, 0.45), 1.6, 6.5, true)
+	# The model's origin is under its shade (mesh 0.22..1.17 up), so it hangs from the ceiling.
+	var pendant := B.prop(geo, "modern_ceiling_lamp_01", Vector3(3.3, H - 1.17, 12.0), 0.0, 1.0, false)
+	for g in pendant.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	B.omni(self, Vector3(3.3, H - 0.86, 12.0), Color(1.0, 0.72, 0.45), 1.6, 6.5, true)
 	B.omni(self, Vector3(0.6, 1.6, 11.4), Color(1.0, 0.8, 0.55), 0.35, 3.0)
 	var post := Node3D.new()
 	add_child(post)
@@ -793,11 +796,14 @@ func _stairwell() -> void:
 	for y in [0.0, F13]:
 		var es := B.box(geo, Vector3(0.05, 0.15, 0.35), Vector3(5.85, y + 2.45, 5.5), m.exit_sign, false)
 		B.text(es, "EXIT", Vector3(-0.03, 0, 0), 0.08, -90.0, Color(1, 1, 1), Hud.font_bold, 0.0, true)
-		B.omni(self, Vector3(5.6, y + 2.4, 5.5), Color(0.2, 1.0, 0.45), 0.35, 3.0)
+		B.omni(self, Vector3(5.6, y + 2.4, 5.5), Color(0.2, 1.0, 0.45), 0.35, 2.0, true)   # shadowed: not through the door
 		B.prop(geo, "mounted_fluorescent_lights", Vector3(5.0, y + 2.85, 2.5), 90.0, 1.0, false)
 		var l := B.omni(self, Vector3(5.0, y + 2.5, 2.5), Color(0.85, 0.95, 0.9), 0.55, 5.0, true)
 		l.name = "StairLight14" if y == 0.0 else "StairLight13"
-	B.omni(self, Vector3(0.7, ym + 2.3, 1.5), Color(0.85, 0.95, 0.9), 0.3, 4.0)
+	# A caged bulkhead on the wall of the half-landing.
+	B.box(geo, Vector3(0.09, 0.16, 0.3), Vector3(0.05, ym + 2.3, 1.5), m.dark_metal, false)
+	B.box(geo, Vector3(0.02, 0.11, 0.24), Vector3(0.1, ym + 2.3, 1.5), B.emissive(Color(0.85, 0.95, 0.9), 2.0), false)
+	B.omni(self, Vector3(0.35, ym + 2.3, 1.5), Color(0.85, 0.95, 0.9), 0.3, 4.0)
 	# Doors (heavy fire doors)
 	stair_door_14 = Door.create(self, Vector3(6, 0, 6.0), 1.0, 2.2, m.fire_door, 90.0, m.brushed)
 	stair_door_14.open_sound = "door_open"
@@ -1159,7 +1165,7 @@ func _ground_lobby() -> void:
 	var glow := B.omni(self, Vector3(dx + 0.9, 1.0, dz), Color(0.55, 0.7, 1.0), 0.35, 2.5)
 	glow.name = "DeskMonitorGlow"
 	OfficeDressing.sit(B.prop(geo, "desk_lamp_arm_01", Vector3(dx + 0.6, 0.76, dz + 1.55), -120.0, 1.0, false), 0.76)
-	B.omni(self, Vector3(dx + 0.5, 1.1, dz + 1.5), Color(1.0, 0.82, 0.6), 0.6, 2.2)
+	B.omni(self, Vector3(dx + 0.75, 1.15, dz + 1.4), Color(1.0, 0.82, 0.6), 0.6, 2.2, true)   # in the lamp's head; the counter shades the visitors' side
 	_office_chair(Vector3(dx + 1.35, 0, dz + 0.4), 115.0)
 	OfficeDressing.notepad(geo, Vector3(dx - 0.2, 1.13, dz - 0.9), 85.0, "_yellow_pad")
 	B.text(geo, "SECURITY", Vector3(dx - 0.53, 0.86, dz), 0.09, -90.0, Color(0.85, 0.8, 0.7), Hud.font_light)
@@ -1176,9 +1182,11 @@ func _ground_lobby() -> void:
 	B.omni(self, Vector3(x0 + 10.0, 3.0, o.z), Color(1.0, 0.9, 0.8), 1.2, 16.0)
 	# Outside: wet street, a streetlight, rain
 	B.slab(geo, x1, z0 - 20, x1 + 30, z1 + 20, -0.15, 0.3, B.wet("concrete_pavers", 0.5, Color(0.55, 0.55, 0.57), 0.3, 7.0), "concrete")
-	var street := B.spot(self, Vector3(x1 + 6.0, 6.0, o.z - 3.0), Color(1.0, 0.62, 0.3), 6.0, 16.0, 55.0, true)
+	var street := B.spot(self, Vector3(x1 + 5.75, 5.8, o.z - 3.0), Color(1.0, 0.62, 0.3), 6.0, 16.0, 55.0, true)
 	street.name = "Streetlamp"
 	B.cylinder(geo, 0.08, 6.0, Vector3(x1 + 6.4, 3.0, o.z - 3.0), m.dark_metal)
+	B.prop(geo, "street_lamp_02", Vector3(x1 + 6.4, 6.0, o.z - 3.0), -90.0, 1.0, false)   # head reaches toward the lobby
+	B.box(geo, Vector3(0.4, 0.05, 0.3), Vector3(x1 + 5.75, 5.88, o.z - 3.0), B.emissive(Color(1.0, 0.62, 0.28), 8.0), false)
 	var rain := _rain(Vector3(x1 + 11.5, 6.0, o.z), Vector3(10, 1, 22))
 	rain.name = "LobbyRain"
 
