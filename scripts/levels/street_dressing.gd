@@ -189,8 +189,9 @@ static func _store_front() -> void:
 	cb.add_child(cb2)
 	cb2.position = Vector3(0, 0.95, -0.17)
 	cb2.rotation_degrees = Vector3(12, 180, 0)
-	B.prop(s.geo, "security_camera_02", Vector3(StreetBuild.STORE_X0 + 0.4, 2.95, 0.1), 160.0, 1.0, false)
-	B.prop(s.geo, "security_camera_02", Vector3(StreetBuild.STORE_X1 - 0.4, 2.95, 0.1), 200.0, 1.0, false)
+	# On the shop front's corners, looking out along the sidewalk toward the door (the lens is the model's +Z).
+	B.prop(s.geo, "security_camera_02", Vector3(StreetBuild.STORE_X0 + 0.4, 2.95, 0.02), 25.0, 1.0, false)
+	B.prop(s.geo, "security_camera_02", Vector3(StreetBuild.STORE_X1 - 0.4, 2.95, 0.02), -25.0, 1.0, false)
 	var bd := StreetBuild.BACK_DOOR
 	B.prop(s.geo, "plastic_monobloc_chair_01", bd + Vector3(-3.6, 0, -0.7), 200.0, 1.0, false)
 	B.prop(s.geo, "cigarette_pack", bd + Vector3(-3.45, 0.42, -0.62), 40.0, 1.0, false)

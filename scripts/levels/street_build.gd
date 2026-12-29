@@ -889,13 +889,17 @@ func _alley() -> void:
 	bin_lid = B.box(geo, Vector3(0.9, 0.04, 0.55), Vector3(ALLEY_X1 - 0.55, 0.93, -12.0), B.color(Color(0.18, 0.2, 0.19), 0.5, 0.6), false)
 	B.prop(geo, "old_tyre", Vector3(ALLEY_X0 + 0.5, 0, -20.0), 0.0, 1.0, false)
 	B.prop(geo, "plastic_crate_02", Vector3(ALLEY_X0 + 0.5, 0, -21.0), 30.0, 1.0, false)
+	# A bare bulb on a bracket off the west wall (the fitting hangs from the bracket's underside).
+	B.box(geo, Vector3(1.56, 0.04, 0.04), Vector3(ALLEY_X0 + 0.78, 3.22, -16.0), m.dark_metal, false)
+	B.box(geo, Vector3(0.02, 0.16, 0.12), Vector3(ALLEY_X0 + 0.01, 3.22, -16.0), m.dark_metal, false)
 	B.prop(geo, "pull_chain_light_socket", Vector3(ALLEY_X0 + 1.5, 3.2, -16.0), 0.0, 1.0, false)
 	B.omni(geo, Vector3(ALLEY_X0 + 1.5, 2.95, -16.0), Color(1.0, 0.75, 0.45), 0.5, 4.5, true)
 	B.cylinder(geo, 0.03, 0.06, Vector3(ALLEY_X0 + 1.5, 3.0, -16.0), B.emissive(Color(1.0, 0.75, 0.45), 3.0))
 	rat = B.prop(geo, "street_rat", Vector3(ALLEY_X0 + 0.4, 0.0, -18.0), 0.0, 2.2, false)
 	rat.visible = false
 	# The far end opens into the loading bay, with a security light.
-	B.prop(geo, "security_light", Vector3(99.6, 3.4, ALLEY_TURN_Z - 1.5), -90.0, 1.0, false)
+	# On the passage's north wall (face at ALLEY_TURN_Z), lamp head into the passage.
+	B.prop(geo, "security_light", Vector3(98.6, 3.4, ALLEY_TURN_Z - 0.035), 180.0, 1.0, false)
 
 
 func _loading_bay() -> void:
@@ -937,10 +941,10 @@ func _loading_bay() -> void:
 	B.prop(geo, "pull_chain_light_socket", BACK_DOOR + Vector3(0, 2.75, -0.35), 0.0, 1.0, false)
 	B.omni(geo, BACK_DOOR + Vector3(0, 2.5, -0.6), Color(1.0, 0.78, 0.5), 0.9, 7.0, true)
 	for x in [112.0, 136.0, 152.0]:
-		B.prop(geo, "security_light", Vector3(x, 4.2, -43.75), 180.0, 1.0, false)
-		var l := B.spot(geo, Vector3(x, 4.0, -43.4), Color(0.8, 0.88, 1.0), 6.0, 14.0, 60.0, x == 136.0)
-		l.rotation_degrees = Vector3(-55, 0, 0)
-		l.rotation_degrees.y = 180.0
+		# Mounted on the warehouse wall, the lamp head out over the bay (the model's plate is its back).
+		B.prop(geo, "security_light", Vector3(x, 4.2, -43.965), 0.0, 1.0, false)   # warehouse fronts are at z = -44
+		var l := B.spot(geo, Vector3(x, 3.9, -43.6), Color(0.8, 0.88, 1.0), 6.0, 14.0, 60.0, x == 136.0)
+		l.rotation_degrees = Vector3(-55, 180, 0)   # down and out into the bay
 	# Corrugated canopy on the store's back wall: rain drums on it.
 	B.box(geo, Vector3(5.0, 0.06, 1.8), BACK_DOOR + Vector3(0, 3.1, -0.9), m.corrugated, false)
 	Audio.loop_at("roof_rain", "rain_roof", BACK_DOOR + Vector3(0, 3.0, -1.0), -5.0, 14.0)
@@ -1029,7 +1033,8 @@ func _lot_and_passage() -> void:
 	B.slab(geo, PASSAGE_X0, -20.0, PASSAGE_X1, 0.0, 3.0, 0.2, m.concrete, "hard", false)
 	B.box(geo, Vector3(0.3, 3.0, 20.0), Vector3(PASSAGE_X0 - 0.15, 1.5, -10.0), m.store_wall, false)
 	B.box(geo, Vector3(0.3, 3.0, 20.0), Vector3(PASSAGE_X1 + 0.15, 1.5, -10.0), m.store_wall, false)
-	B.text(geo, "SPOKES CYCLE REPAIR  →", Vector3(PASSAGE_X1 + 0.02, 2.0, -15.0), 0.12, 90.0, Color(0.2, 0.2, 0.25), Hud.font_bold)
+	# On the passage's east wall, readable from inside the passage.
+	B.text(geo, "SPOKES CYCLE REPAIR  →", Vector3(PASSAGE_X1 - 0.01, 2.0, -15.0), 0.12, -90.0, Color(0.2, 0.2, 0.25), Hud.font_bold)
 	B.omni(geo, Vector3((PASSAGE_X0 + PASSAGE_X1) * 0.5, 2.6, -10.0), Color(0.9, 0.95, 1.0), 0.8, 6.0)
 	B.box(geo, Vector3(3.2, 0.4, 0.4), Vector3((PASSAGE_X0 + PASSAGE_X1) * 0.5, 2.85, -19.6), m.dark_metal, false)
 	passage_shutter = Node3D.new()

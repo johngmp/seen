@@ -944,7 +944,8 @@ func _lobby() -> void:
 	_radiator(Vector3(1.94, 0.0, -4.2), 1.0, -90.0)
 	_no_shadow(B.prop(geo, "potted_plant_01", Vector3(1.55, 0, -1.0), 30.0, 1.0, true))
 	B.extinguisher(geo, Vector3(1.88, 0, -8.6), -90.0)
-	B.text(geo, "STAIRS  FLOORS 2 - 4", Vector3(-4.989, 1.85, -8.0), 0.05, 90.0, Color(0.1, 0.1, 0.1), Hud.font_bold)
+	# Over the stair door, on the stairwell wall's hall face (x = -4.8).
+	B.text(geo, "STAIRS  FLOORS 2 - 4", Vector3(-4.789, 2.6, -9.25), 0.05, 90.0, Color(0.1, 0.1, 0.1), Hud.font_bold)
 	_skirt(-4.99, -8.5, -4.99, -0.2, 0.0, m.oak)
 	_skirt(1.99, -10.0, 1.99, -0.2, 0.0, m.oak)
 	_switch(Vector3(-4.99, 1.25, -1.0), 90.0)

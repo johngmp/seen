@@ -323,9 +323,10 @@ static func _walls_and_safety() -> void:
 	for z in [10.4, 14.5]:
 		_socket(Vector3(6.08, 0.3, z), 90.0)
 	# (The z = 17 side is glass meeting rooms and an open lobby: no sockets there.)
-	# Cameras in the open plan. You are always on someone's screen.
-	B.prop(o.geo, "security_camera_02", Vector3(6.25, 2.78, 0.35), 135.0, 1.0, false)
-	B.prop(o.geo, "security_camera_02", Vector3(33.75, 2.78, 16.75), -45.0, 1.0, false)
+	# Cameras in the open plan, in corners, looking out across the room (the model looks along +Z).
+	# You are always on someone's screen.
+	B.prop(o.geo, "security_camera_02", Vector3(6.25, 2.78, 0.35), 45.0, 1.0, false)
+	B.prop(o.geo, "security_camera_02", Vector3(33.75, 2.78, 16.75), -135.0, 1.0, false)
 	# Reception walls: framed prints.
 	B.prop(o.geo, "hanging_picture_frame_02", Vector3(13.92, 1.6, 20.0), -90.0, 1.0, false)
 	B.prop(o.geo, "potted_plant_02", Vector3(13.4, 0, 23.35), 40.0, 1.0, true)
@@ -487,7 +488,7 @@ static func _elevator_lobby() -> void:
 	var sb := B.cylinder(o.geo, 0.16, 0.62, Vector3(0.35, 0.31, 21.0), o.m.brushed, true, 20)
 	B.cylinder(sb, 0.15, 0.005, Vector3(0, 0.31, 0), B.color(Color(0.55, 0.5, 0.42), 0.95), false, 20)
 	_switch_plate(Vector3(7.92, 1.25, 17.2), -90.0)
-	B.prop(o.geo, "security_camera_02", Vector3(7.7, 2.75, 16.3), -135.0, 1.0, false)
+	B.prop(o.geo, "security_camera_02", Vector3(7.7, 2.75, 16.3), -45.0, 1.0, false)
 
 
 # ---------------------------------------------------------------- floor 12, ground lobby

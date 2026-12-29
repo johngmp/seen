@@ -602,7 +602,7 @@ func _lobby_and_reception() -> void:
 	for p in [Vector3(4, H - 0.05, 18.5), Vector3(4, H - 0.05, 22), Vector3(11, H - 0.05, 19.5)]:
 		B.cylinder(geo, 0.08, 0.02, p, B.emissive(Color(1, 0.95, 0.85), 4.0))
 		B.spot(self, p - Vector3(0, 0.05, 0), Color(1.0, 0.92, 0.8), 2.2, 5.0, 55.0, false)
-	B.prop(geo, "security_camera_01", Vector3(7.7, 2.75, 23.6), 225.0, 1.0, false)
+	# (The reception's camera is CAM 01, placed with the CCTV feeds.)
 
 
 func _staff_board(p: Vector3) -> void:
@@ -659,7 +659,8 @@ func _meeting_rooms() -> void:
 			var ch := _office_chair(Vector3(cx, 0, cz), 0.0 if k < 3 else 180.0)
 			ch.rotation.y += randf_range(-0.3, 0.3)
 		B.box(geo, Vector3(1.6, 0.9, 0.04), Vector3(x0 + 3.0, 1.5, 23.88), m.black_plastic, false)
-		B.text(geo, ["CEDAR", "BIRCH", "WILLOW"][i], Vector3(door_x + 0.8, 1.9, 16.97), 0.05, 180.0, Color(0.85, 0.85, 0.85), Hud.font_bold).rotation_degrees.y = 0.0
+		# Room name on the corridor side of the glass, readable from the corridor.
+		B.text(geo, ["CEDAR", "BIRCH", "WILLOW"][i], Vector3(door_x + 0.8, 1.9, 16.975), 0.05, 180.0, Color(0.85, 0.85, 0.85), Hud.font_bold)
 		var l := B.omni(self, Vector3(x0 + 3.0, H - 0.3, 20.8), Color(0.95, 0.97, 1.0), 0.0, 6.0)
 		l.name = "MeetingLight%d" % i
 	B.wall(geo, Vector2(20, 17), Vector2(20, 24), 0, H, 0.12, m.plaster)
@@ -987,7 +988,10 @@ func _cctv(base: Vector3) -> void:
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	# The physical cameras on floor 14 (so the player notices them before seeing the feeds)
 	for i in 4:
-		B.prop(geo, "security_camera_01", feeds[i][1], 0.0, 1.0, false).look_at(feeds[i][2] + Vector3(0, 0.0, 0), Vector3.UP)
+		# look_at turns -Z toward the target; the camera's lens is its +Z, so turn it round after.
+		var cam := B.prop(geo, "security_camera_01", feeds[i][1], 0.0, 1.0, false)
+		cam.look_at(feeds[i][2], Vector3.UP)
+		cam.rotate_object_local(Vector3.UP, PI)
 
 
 func set_cctv_active(on: bool) -> void:

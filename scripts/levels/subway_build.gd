@@ -673,8 +673,10 @@ func _dress_ticket_hall() -> void:
 	B.prop(geo, "dustpan", Vector3(9.3, 0, -11.5), 70.0, 1.0, false)
 	B.prop(geo, "trashbag", Vector3(-9.3, 0, -13.0), 20.0, 1.0, true)
 	# Signs: way out, CCTV, no smoking; a clock over the gates that is two minutes slow.
-	_hanging_sign(Vector3(0, h - 0.55, -2.6), 180.0, "↑  Way out  ·  Arbor Street")
-	_hanging_sign(Vector3(0, h - 0.55, -8.4), 0.0, "Platforms 1 & 2  ↑")
+	# Each face reads for the people walking toward it (a label at rot_y reads from that side):
+	# the way out for those leaving (walking +Z), the platforms for those coming in (walking -Z).
+	_hanging_sign(Vector3(0, h - 0.55, -2.6), 180.0, "↑  Way out  ·  Arbor Street", "Platforms 1 & 2  ↑")
+	_hanging_sign(Vector3(0, h - 0.55, -8.4), 0.0, "Platforms 1 & 2  ↑", "↑  Way out  ·  Arbor Street")
 	_wall_sign(Vector3(-9.83, 2.2, -11.4), 90.0, "CCTV in operation\nfor your safety", Color(0.95, 0.8, 0.15))
 	_wall_sign(Vector3(9.83, 2.2, -2.4), -90.0, "No smoking\nanywhere on the network", Color(0.85, 0.85, 0.83))
 	B.prop(geo, "wall_clock", Vector3(4.2, 2.9, -15.83), 0.0, 1.6, false)
@@ -720,14 +722,16 @@ func _totem(p: Vector3, rot_y: float) -> void:
 
 
 ## A suspended double-sided sign panel.
-func _hanging_sign(p: Vector3, rot_y: float, txt: String) -> void:
+## A sign hung from the ceiling. txt reads on the side it faces (rot_y), back_txt on the other.
+func _hanging_sign(p: Vector3, rot_y: float, txt: String, back_txt := "") -> void:
 	B.cbox(geo, Vector3(2.6, 0.36, 0.08), p, m.teal, 0.015, false, rot_y)
 	for dx in [-1.0, 1.0]:
 		var off := Vector3(dx, 0, 0).rotated(Vector3.UP, deg_to_rad(rot_y))
 		B.box(geo, Vector3(0.015, 0.4, 0.015), p + off + Vector3(0, 0.38, 0), m.housing, false)
 	for face in [0.0, 180.0]:
 		var f := Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(rot_y + face))
-		B.text(geo, txt, p + f * 0.045, 0.1, rot_y + face, Color(1, 1, 1), Hud.font_bold, 0.0, true)
+		var t: String = back_txt if face > 0.0 and back_txt != "" else txt
+		B.text(geo, t, p + f * 0.045, 0.1, rot_y + face, Color(1, 1, 1), Hud.font_bold, 0.0, true)
 
 
 ## A small enamel sign on a wall.
@@ -1117,7 +1121,8 @@ func _lower_concourse() -> void:
 	var t := fixture(geo, Vector3(0, y + 3.45, (z0 + P1_Z0) * 0.5), 1.6, 0.0, m.tube)
 	B.omni(geo, Vector3(0, y + 3.2, (z0 + P1_Z0) * 0.5), Color(0.86, 0.96, 1.0), 1.4, 7.0)
 	B.box(geo, Vector3(3.6, 0.36, 0.06), Vector3(0, y + 2.9, P1_Z0 + 0.2), m.teal, false)
-	B.text(geo, "Platform 1   ·   Marlowe Park, Ashby Lane  →", Vector3(0, y + 2.9, P1_Z0 + 0.24), 0.11, 180.0, Color(1, 1, 1), Hud.font_bold, 0.0, true)
+	# On the passage side of its board, facing the people walking down to the platform.
+	B.text(geo, "Platform 1   ·   Marlowe Park, Ashby Lane  →", Vector3(0, y + 2.9, P1_Z0 + 0.24), 0.11, 0.0, Color(1, 1, 1), Hud.font_bold, 0.0, true)
 	lightbox(geo, Vector3(-5.82, y + 1.5, (z0 + P1_Z0) * 0.5), 90.0, posters[1], 0.5)
 	paper(geo, Vector3(5.83, y + 1.5, (z0 + P1_Z0) * 0.5 + 0.8), -90.0, posters[6])
 
