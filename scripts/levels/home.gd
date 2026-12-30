@@ -3355,3 +3355,7 @@ func debug_take_exit(e: String) -> void:
 	if not hunting:
 		return
 	_finish(e)
+
+
+func perf_fades() -> Vector2:
+	return Vector2(22.0, 9.0)

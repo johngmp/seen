@@ -1134,3 +1134,7 @@ func _end_card() -> void:
 	Game.chapter = "home"
 	Game.reach_checkpoint("c4_start")
 	Game.go_to(Game.chapter_scene("home"), 1.0)
+
+
+func perf_fades() -> Vector2:
+	return Vector2(36.0, 18.0)

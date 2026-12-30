@@ -67,8 +67,56 @@ func _run() -> void:
 		var path := "%s/%s_%d.png" % [out, tag, i]
 		get_viewport().get_texture().get_image().save_png(path)
 		print("TOUR ", path, " at ", pl.global_position if pl else Vector3.ZERO)
+		if args.get("stats", "0") == "1":
+			_print_stats(tag, i, v)
 		if pl and args.get("phone", "0") == "1":
 			var c := get_viewport().get_camera_3d()
 			print("TOUR phone raised ", pl.phone.raised, " mesh ", pl.phone._mesh_root.visible, " rel ", c.global_transform.affine_inverse() * pl.phone.global_position, " player cam ", c == pl.cam, " fps ", Engine.get_frames_per_second())
 		i += 1
 	get_tree().quit()
+
+
+## Dev: render cost of this view (stats=1).
+func _print_stats(tag: String, i: int, v: String) -> void:
+	var vp := get_viewport()
+	var V := Viewport.RENDER_INFO_TYPE_VISIBLE
+	var S := Viewport.RENDER_INFO_TYPE_SHADOW
+	var cam := vp.get_camera_3d()
+	var planes := cam.get_frustum()
+	var lit := 0
+	var shad := 0
+	var shad_omni := 0
+	var shad_moving := 0
+	for l in inst.find_children("*", "Light3D", true, false):
+		var L := l as Light3D
+		if not L.is_visible_in_tree() or L.light_energy <= 0.0:
+			continue
+		if L is DirectionalLight3D:
+			lit += 1
+			if L.shadow_enabled:
+				shad += 1
+			continue
+		var r: float = (L as OmniLight3D).omni_range if L is OmniLight3D else (L as SpotLight3D).spot_range
+		var inside := true
+		for pl in planes:
+			if pl.distance_to(L.global_position) > r:
+				inside = false
+				break
+		if not inside:
+			continue
+		lit += 1
+		if L.shadow_enabled:
+			shad += 1
+			if L is OmniLight3D:
+				shad_omni += 1
+	var mem := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0
+	var vmem := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0
+	print("PERF %s_%d view=%s objects=%d prims=%d draws=%d shadow_objects=%d shadow_draws=%d lights_in_view=%d shadowed=%d shadowed_omni=%d tex_mb=%.0f vid_mb=%.0f setup_ms=%.2f nodes=%d" % [
+		tag, i, v,
+		vp.get_render_info(V, Viewport.RENDER_INFO_OBJECTS_IN_FRAME),
+		vp.get_render_info(V, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME),
+		vp.get_render_info(V, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME),
+		vp.get_render_info(S, Viewport.RENDER_INFO_OBJECTS_IN_FRAME),
+		vp.get_render_info(S, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME),
+		lit, shad, shad_omni, mem, vmem,
+		RenderingServer.get_frame_setup_time_cpu(), get_tree().get_node_count()])

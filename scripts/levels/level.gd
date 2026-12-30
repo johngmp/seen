@@ -27,6 +27,8 @@ func _ready() -> void:
 	nav.add_child(geo)
 	_make_environment()
 	_build()
+	var fades := perf_fades()
+	PerfPass.apply(self, fades.x, fades.y)
 	_bake_nav()
 	player = Player.new()
 	player.name = "Player"
@@ -217,6 +219,12 @@ func refresh_probes() -> void:
 
 
 ## Override: build geometry under `geo`.
+## Distances (m) at which lights, then their shadows, fade out (see PerfPass). The street keeps its
+## lamps glowing in the fog a long way off; indoor chapters override these with shorter ones.
+func perf_fades() -> Vector2:
+	return Vector2(80.0, 24.0)
+
+
 func _build() -> void:
 	pass
 

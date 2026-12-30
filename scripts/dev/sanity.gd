@@ -31,6 +31,49 @@ func _say(kind: String, key: String, msg: String) -> void:
 	print("SANE %s chapter=%s cp=%s %s" % [kind, Game.chapter, Game.checkpoint, msg])
 
 
+# --- frame cost (SEEN_SANITY): script and physics time per frame, hitches, and node growth.
+var _pf := {"frames": 0, "proc": 0.0, "phys": 0.0, "proc_max": 0.0, "phys_max": 0.0, "hitch": 0, "nodes0": 0, "t": 0.0}
+var _pf_scene: Node = null
+
+
+func _process(delta: float) -> void:
+	var lv := get_tree().current_scene as Level
+	if lv != _pf_scene:
+		_perf_summary()
+		_pf_scene = lv
+		_pf = {"frames": 0, "proc": 0.0, "phys": 0.0, "proc_max": 0.0, "phys_max": 0.0, "hitch": 0, "nodes0": get_tree().get_node_count(), "t": 0.0, "ch": Game.chapter, "cp": Game.checkpoint}
+	if lv == null or get_tree().paused:
+		return
+	# Per real 60 Hz frame: the tests may run the clock faster, with more physics ticks per frame.
+	var ticks := maxf(1.0, Engine.physics_ticks_per_second / 60.0)
+	var proc := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	var phys := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0 / ticks
+	_pf.frames += 1
+	_pf.t += delta
+	if _pf.frames < 30:   # skip the loading frames
+		return
+	_pf.proc += proc
+	_pf.phys += phys
+	_pf.proc_max = maxf(_pf.proc_max, proc)
+	_pf.phys_max = maxf(_pf.phys_max, phys)
+	if proc + phys > 8.0:
+		_pf.hitch += 1
+		_say("HITCH", str(int(_pf.t)), "script %.1f ms + physics %.1f ms in one frame, at %s" % [proc, phys, lv.player.global_position.snapped(Vector3.ONE * 0.1) if lv.player else Vector3.ZERO])
+
+
+func _perf_summary() -> void:
+	if _pf_scene == null or not is_instance_valid(_pf_scene) or _pf.frames < 31:
+		return
+	var n := float(_pf.frames - 29)
+	print("PERFSUM chapter=%s cp=%s frames=%d script_avg=%.2f script_max=%.1f physics_avg=%.2f physics_max=%.1f hitches=%d nodes_start=%d nodes_end=%d objects=%d" % [
+		_pf.ch, _pf.cp, _pf.frames, _pf.proc / n, _pf.proc_max, _pf.phys / n, _pf.phys_max, _pf.hitch,
+		_pf.nodes0, get_tree().get_node_count(), Performance.get_monitor(Performance.OBJECT_COUNT)])
+
+
+func _exit_tree() -> void:
+	_perf_summary()
+
+
 func _physics_process(delta: float) -> void:
 	var lv := get_tree().current_scene as Level
 	if lv == null or get_tree().paused:
