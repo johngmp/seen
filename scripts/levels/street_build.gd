@@ -1193,7 +1193,9 @@ func knock_planks() -> void:
 			tw.tween_property(pl, "position:y", 0.05 + i * 0.05, 0.35 + i * 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			i += 1
 	planks.rotation.y = PI * 0.5
-	plank_blocker.position.y = 0.3
+	# The fallen pile, set back toward his side: centred on the planks it overlapped her where she
+	# stood to push them, and shoved her.
+	plank_blocker.position = PLANKS + Vector3(-0.1, 0.3, -0.25)
 
 
 func _station() -> void:

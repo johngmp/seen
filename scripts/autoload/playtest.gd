@@ -21,6 +21,8 @@ var _save_t := 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_started = Time.get_ticks_msec() / 1000.0
+	if OS.has_environment("SEEN_SANITY"):   # dev: the gameplay fault monitor for automated runs
+		add_child(load("res://scripts/dev/sanity.gd").new())
 
 
 func enabled() -> bool:

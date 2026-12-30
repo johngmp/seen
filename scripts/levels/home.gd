@@ -1901,7 +1901,12 @@ func _enter_hide(id: String) -> void:
 	player.frozen = true
 	var pos: Vector3 = spot["pos"]
 	var tw := create_tween()
-	tw.tween_property(player, "global_position", pos, 0.45)
+	# Step to the front of it first (where she comes back out), then in: a straight line from
+	# beside it went through the closet's side and her view went inside the wall.
+	var front: Vector3 = spot["look"] + Vector3(0, 0.05, 0)
+	if Vector2(player.global_position.x - front.x, player.global_position.z - front.z).length() > 0.3:
+		tw.tween_property(player, "global_position", front, 0.2)
+	tw.tween_property(player, "global_position", pos, 0.4)
 	await tw.finished
 	player.place(pos, float(spot["yaw"]), -6.0)
 	player._set_crouch(bool(spot["crouch"]))
@@ -2309,9 +2314,7 @@ func _on_caught() -> void:
 	_run_until = hunt_time + 6.0
 	player.set_hurt(15.0)
 	stalker.stun(2.5)
-	var away := stalker.global_position - player.global_position
-	away.y = 0.0
-	stalker.global_position += away.normalized() * 1.0
+	stalker.shove(player.global_position, 1.0)
 	# Give her a real head start: he recovers, then searches where he lost her
 	# at a walk rather than sprinting straight back after her.
 	_last_known = player.global_position

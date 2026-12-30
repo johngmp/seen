@@ -815,6 +815,12 @@ var _lens_rect: ColorRect
 var _lens_mat: ShaderMaterial
 var _lens_on := false
 var _lens_tw: Tween
+var _lens_amt := 0.0
+
+
+func _set_lens(v: float) -> void:
+	_lens_amt = v
+	_lens_mat.set_shader_parameter("amount", v)
 
 ## Raindrops gather on the view while Nora is out in the rain and dry off under cover.
 func rain_lens(on: bool) -> void:
@@ -825,6 +831,7 @@ func rain_lens(on: bool) -> void:
 		_lens_tw.kill()
 	_lens_rect.visible = true
 	_lens_tw = create_tween()
-	_lens_tw.tween_property(_lens_mat, "shader_parameter/amount", 1.0 if on else 0.0, 2.5 if on else 4.0)
+	# tween_method, not tween_property: a shader parameter isn't a property the tween can find.
+	_lens_tw.tween_method(_set_lens, _lens_amt, 1.0 if on else 0.0, 2.5 if on else 4.0)
 	if not on:
 		_lens_tw.tween_callback(func(): _lens_rect.visible = false)

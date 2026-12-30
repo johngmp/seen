@@ -196,7 +196,8 @@ func _restore(cp: String) -> void:
 		"c1_getout", "c1_lobby", "c1_end":
 			_clock(22, 24 if cp == "c1_getout" else 29)
 			Game.flags["photo_seen"] = true
-			nora_chair.rotation_degrees.y = 180.0
+			nora_chair.position = NORA_CHAIR + Vector3(1.0, 0.0, 0.5) # where he rolled it
+			nora_chair.rotation_degrees.y = 200.0
 			_desk_violated(true)
 			player.place(NORA_CHAIR + Vector3(0.6, 0, 1.2), 20.0)
 			zones["C"].set_instant(true)
@@ -666,7 +667,10 @@ func _wave3() -> void:
 	whisper("Marcus? ...His coffee's still warm.", 3.0)
 	Audio.set_intensity(0.3)
 	# The man at her desk on feed 4.
-	stalker.show_at(NORA_DESK + Vector3(0.05, -0.75, 0.62), NORA_DESK + Vector3(0, -0.75, 0), "Idle")
+	# He has rolled her chair aside to stand where she sits (it used to stand inside him).
+	nora_chair.position = NORA_CHAIR + Vector3(1.0, 0.0, 0.5)
+	nora_chair.rotation_degrees.y = 35.0
+	stalker.show_at(NORA_DESK + Vector3(0.05, -0.75, 0.75), NORA_DESK + Vector3(0, -0.75, 0), "Idle")
 	stalker.look_point = NORA_DESK + Vector3(0, -0.1, -0.05)
 	stalker.footsteps = false
 	interact.cctv4.enabled = true

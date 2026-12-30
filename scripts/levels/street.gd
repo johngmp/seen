@@ -912,7 +912,7 @@ func _climb_gate() -> void:
 	Audio.play_at("fence_rattle", Vector3(FENCE_X, 1.4, GATE_Z), 4.0)
 	Audio.play_at("chain_rattle", Vector3(FENCE_X, 1.0, GATE_Z), 3.0)
 	var tw := create_tween()
-	tw.tween_property(stalker, "global_position", Vector3(FENCE_X - 0.3, 2.5, GATE_Z), 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(stalker, "global_position", Vector3(FENCE_X, 2.75, GATE_Z), 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(stalker, "global_position", Vector3(FENCE_X + 1.0, 0.0, GATE_Z + 0.4), 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	await tw.finished
 	stalker.play("Jump_Land", 0.05)
@@ -953,9 +953,7 @@ func _on_caught() -> void:
 	await player.struggle()
 	player.set_hurt(15.0)
 	stalker.stun(2.0)
-	var away := (stalker.global_position - player.global_position)
-	away.y = 0
-	stalker.global_position += away.normalized() * 1.2
+	stalker.shove(player.global_position, 1.2)
 	await wait(2.0)
 	if _chasing and not _ended:
 		stalker.chase(player, 7.5)

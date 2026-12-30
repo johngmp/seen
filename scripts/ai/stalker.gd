@@ -380,6 +380,34 @@ func _on_looked_back() -> void:
 	Audio.step("run", global_position + Vector3(0, 0.1, 0), 6.0)
 
 
+## Knock him back from a point (she broke free of him) by up to dist metres, stopping short of any
+## wall or furniture behind him: a straight shove used to put him inside walls, or through them.
+func shove(from: Vector3, dist: float) -> void:
+	var dir := global_position - from
+	dir.y = 0.0
+	if dir.length() < 0.01:
+		dir = -global_basis.z
+		dir.y = 0.0
+	dir = dir.normalized()
+	var radius := 0.3
+	for c in get_children():
+		if c is CollisionShape3D and (c as CollisionShape3D).shape is CapsuleShape3D:
+			radius = ((c as CollisionShape3D).shape as CapsuleShape3D).radius
+	var space := get_world_3d().direct_space_state
+	var allowed := dist
+	for h in [0.35, 0.9, 1.5]:
+		for side in [-1.0, 0.0, 1.0]:
+			var off: Vector3 = dir.cross(Vector3.UP) * float(side) * radius * 0.8
+			var a: Vector3 = global_position + Vector3(0, float(h), 0) + off
+			var q := PhysicsRayQueryParameters3D.create(a, a + dir * (dist + radius + 0.05))
+			q.collision_mask = 1
+			q.exclude = [get_rid()]
+			var r := space.intersect_ray(q)
+			if not r.is_empty():
+				allowed = minf(allowed, a.distance_to(r.position) - radius - 0.05)
+	global_position += dir * maxf(0.0, allowed)
+
+
 func stun(t := 2.0) -> void:
 	stunned = t
 	play("Hit_Chest", 0.1)
@@ -465,7 +493,12 @@ func _physics_process(delta: float) -> void:
 		velocity.x = 0.0 # not a sway, not a shuffle
 		velocity.z = 0.0
 	velocity.y = 0.0 if (pinned or is_on_floor()) else velocity.y - 9.8 * delta
-	move_and_slide()
+	# Seated, he stays put: his body overlaps the seat, and sliding would push him off it until
+	# he sat on air.
+	if mode == Mode.IDLE and _anim_name.begins_with("Sitting"):
+		velocity = Vector3.ZERO
+	else:
+		move_and_slide()
 
 	var hs := Vector2(velocity.x, velocity.z).length()
 	if hs > 0.15:

@@ -8,7 +8,7 @@ extends SubwayBuild
 const ORDER := ["c3_start", "c3_train", "c3_marlowe", "c3_end"]
 const START := Vector3(0.0, 0.05, -0.8)
 ## Where he stands in Car 2, row by row (ride-local X along the aisle); the last is at the door glass.
-const ROWS := [6.5, 3.0, -0.5, -4.0, -7.35]
+const ROWS := [6.5, 3.0, -0.5, -3.4, -7.35] # never on a doorway pole (x = ±4): he would stand inside it
 ## The point she has to keep her eyes on: between the two connecting-door windows.
 const WATCH := Vector3(-8.4, 1.45, 0.0)
 const CRUISE := 14.0
@@ -918,7 +918,16 @@ func _hide() -> void:
 	player.frozen = true
 	var spot := RIDE + M_HIDE + Vector3(0, 0.05, 0)
 	var tw := create_tween()
-	tw.tween_property(player, "global_position", spot, 0.4)
+	# Round the newsstand's corner rather than through it (a straight line from its side cut the
+	# corner, and her view went inside the stand).
+	var lp := _local(player.global_position)
+	if lp.z > M_KIOSK.z - 1.7:
+		var side := 1.0 if lp.x > M_KIOSK.x else -1.0
+		var corner := RIDE + Vector3(M_KIOSK.x + side * 1.95, M_TOP_Y, M_KIOSK.z - 1.95) + Vector3(0, 0.05, 0)
+		tw.tween_property(player, "global_position", corner, 0.25)
+		tw.tween_property(player, "global_position", spot, 0.3)
+	else:
+		tw.tween_property(player, "global_position", spot, 0.4)
 	await tw.finished
 	player.place(spot, -150.0, -4.0)
 	player._set_crouch(true)
@@ -1087,9 +1096,7 @@ func _on_caught() -> void:
 		_hidden_here = false
 	await _struggle_free()
 	stalker.stun(2.0)
-	var away := stalker.global_position - player.global_position
-	away.y = 0.0
-	stalker.global_position += away.normalized() * 1.2
+	stalker.shove(player.global_position, 1.2)
 	await wait(2.0)
 	if is_inside_tree() and not _search_done:
 		_found = false
