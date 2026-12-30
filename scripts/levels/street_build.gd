@@ -1052,7 +1052,7 @@ func _lot_and_passage() -> void:
 	var peel := B.box(geo, Vector3(0.02, 1.2, 1.4), Vector3(FENCE_X, 1.8, GAP_Z), _chainlink_mat(), false)
 	peel.rotation.z = 0.25
 	B.blocker(geo, Vector3(0.4, 2.0, 1.4), Vector3(FENCE_X, 2.3, GAP_Z))
-	fence_gap = Interactable.create(geo, Vector3(0.6, 1.1, 1.4), Vector3(FENCE_X, 0.55, GAP_Z), "Crouch to get through (C)")
+	fence_gap = Interactable.create(geo, Vector3(0.6, 1.1, 1.4), Vector3(FENCE_X, 0.55, GAP_Z), "Crouch to get through ({crouch})")
 	fence_gap.enabled = false
 	# The gate, chained.
 	var gate := B.prop(geo, "large_iron_gate", Vector3(FENCE_X, 0, GATE_Z), 90.0, 0.7, false)

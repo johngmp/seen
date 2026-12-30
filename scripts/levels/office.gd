@@ -87,9 +87,9 @@ func _process(_delta: float) -> void:
 			if e.visible_from(player.cam) and not _ev_hinted.has(e.evidence_id):
 				_ev_hinted[e.evidence_id] = true
 				if _ev_hinted.size() == 1:
-					Hud.hint("That's worth keeping. Right-click to open the phone camera, left-click to take a photo.", 8.0)
+					Hud.hint("That's worth keeping. {Phone_camera} to open the phone camera, {phone_primary} to take a photo.", 8.0)
 				else:
-					Hud.hint("Evidence: take a photo (right-click, then left-click).", 4.0)
+					Hud.hint("Evidence: take a photo ({phone_camera}, then {phone_primary}).", 4.0)
 				break
 
 
@@ -381,7 +381,7 @@ func _prologue() -> void:
 	phone.add_history("jess", false, "Still at work?? It's FRIDAY")
 	Hud.fade_in(2.5)
 	await wait(2.5)
-	Hud.hint("Press E to reply", 5.0)
+	Hud.hint("Press {interact} to reply", 5.0)
 	Hud.set_step("Reply to Jess")
 	phone.offer_reply("jess", "Q4 report. last one I swear")
 	await _await_reply("jess")
@@ -399,7 +399,7 @@ func _prologue() -> void:
 	Game.set_clock(21, 58)
 	phone.receive("unknown", "", photo_tower_tex)
 	await wait(2.2)
-	Hud.hint("Press X to switch conversations", 5.0)
+	Hud.hint("Press {phone_next_thread} to switch conversations", 5.0)
 	Hud.set_step("Open the new message")
 	var t := 0.0
 	while phone.current_thread != "unknown" and t < 6.0:
@@ -454,7 +454,7 @@ func _wave1_and_2() -> void:
 	# would use it while we waited.
 	var laptop_hint := func():
 		if not _printing_done:
-			Hud.hint("Hold E on the laptop to finish the report" if not Game.using_pad else "Hold A on the laptop to finish the report", 8.0)
+			Hud.hint("Hold {interact} on the laptop to finish the report", 8.0)
 	if Hud.hint_once("move", "W A S D to move, mouse to look.   Esc pauses (and lists the controls).",
 			"Left stick to move, right stick to look.   Start pauses (and lists the controls).", 5.0):
 		get_tree().create_timer(5.5, false).timeout.connect(laptop_hint)
@@ -892,7 +892,7 @@ func _corridor_choice(car: Dictionary, blocker: Node3D) -> void:
 	var state := {"closing": false}
 	var cb := func(_p): state.closing = true
 	car.button.used.connect(cb)
-	Hud.hint("Hold E on the panel to close the doors", 4.0)
+	Hud.hint("Hold {interact} on the panel to close the doors", 4.0)
 	Hud.set_step("Close the doors!")
 	var t := 0.0
 	var walking := false
@@ -964,7 +964,7 @@ func _elevator_catch(car: Dictionary) -> void:
 func _show_image(tex: Texture2D, caption: String, paper := false) -> void:
 	player.frozen = true
 	_image_layer = CanvasLayer.new()
-	_image_layer.layer = 15
+	_image_layer.layer = 9   # under the HUD: its "put it down" hint reads on top
 	add_child(_image_layer)
 	var bg := ColorRect.new()
 	bg.color = Color(0, 0, 0, 0.0)
@@ -996,10 +996,11 @@ func _show_image(tex: Texture2D, caption: String, paper := false) -> void:
 	tw.tween_property(pc, "modulate:a", 1.0, 0.5)
 	Audio.duck_all(-24.0, 0.4)
 	await wait(1.5)
-	Hud.hint("Press E to put it down", 30.0)
+	Hud.hint("Press {interact} to put it down", 30.0)
 	while Input.is_action_pressed("interact"):
 		await get_tree().process_frame
-	while not Input.is_action_pressed("interact"):
+	# (A press that picked Resume in the pause menu doesn't count.)
+	while not Input.is_action_pressed("interact") or get_tree().paused:
 		await get_tree().process_frame
 	Hud.hint("", 0.1)
 	var tw2 := create_tween()

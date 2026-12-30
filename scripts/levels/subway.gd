@@ -359,7 +359,7 @@ func _notice_lanyard() -> void:
 		return
 	whisper("Is that... one of ours?", 2.2)
 	await wait(2.4)
-	Hud.hint("A Halvorsen & Pike lanyard. The photo's been torn out. Photograph it: right-click for the camera.", 6.0)
+	Hud.hint("A Halvorsen & Pike lanyard. The photo's been torn out. Photograph it: {phone_camera} for the camera.", 6.0)
 	phone.photo_taken.connect(func(id):
 		if id == "lanyard":
 			whisper("Someone from the office. Or someone who took this from them.", 3.2), CONNECT_ONE_SHOT)
@@ -644,7 +644,7 @@ func _jess_call() -> void:
 	_in_call = true
 	Audio.loop("ring", "ringtone", -6.0, 0.05, "Phone")
 	Hud.notify("Jess", "Incoming call")
-	Hud.hint("Tab: answer the call", 5.0)
+	Hud.hint("{Phone}: answer the call", 5.0)
 	Hud.set_step("Answer Jess")
 	var t := 0.0
 	while not phone.raised and t < 15.0:
@@ -688,9 +688,9 @@ func _arrive_marlowe() -> void:
 	ride_train.open_doors(-1.0)
 	Audio.loop("mstation", "station_amb", -16.0, 2.0)
 	await wait(1.0)
-	Hud.hint("Press E to stand up", 6.0)
+	Hud.hint("Press {interact} to stand up", 6.0)
 	Hud.set_step("Stand up")
-	while not Input.is_action_pressed("interact"):
+	while not Input.is_action_pressed("interact") or get_tree().paused:
 		await get_tree().physics_frame
 		if not is_inside_tree():
 			return
@@ -936,7 +936,7 @@ func _hide() -> void:
 	player.move_locked = true
 	_set_objectives(4)
 	Hud.set_step("Stay hidden")
-	Hud.hint("Stay still. Hold Space to hold your breath.", 5.0)
+	Hud.hint("Stay still. Hold {hold_breath} to hold your breath.", 5.0)
 	var d := stalker.global_position.distance_to(player.global_position)
 	if d < 3.5 and stalker.stunned <= 0.0:
 		# He saw her go in.
@@ -971,7 +971,7 @@ func _search() -> void:
 	_breath_held = 0.0
 	_searching = true
 	Hud.set_step("Hold your breath")
-	Hud.hint("Hold Space.", 2.0)
+	Hud.hint("Hold {hold_breath}.", 2.0)
 	await wait(5.0)
 	_searching = false
 	Audio.unduck_all(1.5)

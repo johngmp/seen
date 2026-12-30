@@ -367,7 +367,7 @@ func _interaction(delta: float) -> void:
 		return
 	var pressed := Input.is_action_pressed("interact") and _hold_released
 	if _target.hold_time <= 0.0:
-		Hud.set_prompt("E   " + _target.prompt, 0.0, true)
+		Hud.set_prompt(Game.key_name("interact") + "   " + _target.prompt, 0.0, true)
 		if Input.is_action_just_pressed("interact") and _hold_released:
 			_use(_target)
 	else:
@@ -386,7 +386,7 @@ func _interaction(delta: float) -> void:
 			if _hold > 0.0:
 				busy_moving = false
 			_hold = 0.0
-		Hud.set_prompt("Hold E   " + _target.prompt, _hold, true)
+		Hud.set_prompt("Hold " + Game.key_name("interact") + "   " + _target.prompt, _hold, true)
 	if not Input.is_action_pressed("interact"):
 		_hold_released = true
 

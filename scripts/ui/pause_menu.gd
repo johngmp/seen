@@ -32,15 +32,15 @@ func _ready() -> void:
 	controls.pressed.connect(_open_controls)
 	_main.add_child(controls)
 	var restart := UIStyle.button("Restart from checkpoint")
-	restart.pressed.connect(func():
+	restart.pressed.connect(func(): _confirm("Restart from the last checkpoint?", "You go back to where the game last saved.", "Restart", func():
 		Hud.toggle_pause()
-		Game.restart_from_checkpoint(false))
+		Game.restart_from_checkpoint(false)))
 	_main.add_child(restart)
 	var quit := UIStyle.button("Quit to main menu")
-	quit.pressed.connect(func():
+	quit.pressed.connect(func(): _confirm("Quit to the main menu?", "Continue picks up from the last checkpoint. Anything since then is lost.", "Quit", func():
 		Hud.toggle_pause()
 		Audio.stop_all_loops(0.5)
-		Game.go_to("res://scenes/main.tscn", 0.8))
+		Game.go_to("res://scenes/main.tscn", 0.8)))
 	_main.add_child(quit)
 
 	var side := VBoxContainer.new()
@@ -86,10 +86,7 @@ func _open_controls() -> void:
 	rt.text = HelpText.CONTROLS
 	v.add_child(rt)
 	var back := UIStyle.button("Back", 26)
-	back.pressed.connect(func():
-		v.queue_free()
-		_main.get_parent().visible = true
-		_main.get_child(1).grab_focus())
+	back.pressed.connect(_close_settings)
 	v.add_child(back)
 	_main.get_parent().get_parent().add_child(v)
 	back.grab_focus.call_deferred()
@@ -98,11 +95,45 @@ func _open_controls() -> void:
 func _open_settings() -> void:
 	_main.get_parent().visible = false
 	_settings.visible = true
+	_settings.focus_first.call_deferred()
 
 
 func _close_settings() -> void:
+	var was_open := sub_page_open()
 	_settings.visible = false
-	var c := _main.get_parent().get_parent().get_node_or_null("Controls")
-	if c:
-		c.queue_free()
+	for n in ["Controls", "Confirm"]:
+		var c := _main.get_parent().get_parent().get_node_or_null(n)
+		if c:
+			c.name = n + "_closing"
+			c.queue_free()
 	_main.get_parent().visible = true
+	if was_open and visible:
+		_main.get_child(1).grab_focus.call_deferred()
+
+
+## Settings, Controls or a confirmation is showing (Esc / B goes back to the menu, not the game).
+func sub_page_open() -> bool:
+	var host := _main.get_parent().get_parent()
+	return _settings.visible or host.get_node_or_null("Controls") != null or host.get_node_or_null("Confirm") != null
+
+
+func _confirm(question: String, detail: String, yes_text: String, on_yes: Callable) -> void:
+	_main.get_parent().visible = false
+	var v := VBoxContainer.new()
+	v.name = "Confirm"
+	v.add_theme_constant_override("separation", 18)
+	v.add_child(UIStyle.label(question, 44, "light", 1.0))
+	var body := UIStyle.label(detail, 22, "regular", 0.8)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size = Vector2(760, 0)
+	v.add_child(body)
+	var yes := UIStyle.button(yes_text, 30)
+	yes.pressed.connect(func():
+		_close_settings()
+		on_yes.call())
+	v.add_child(yes)
+	var back := UIStyle.button("Back", 26)
+	back.pressed.connect(_close_settings)
+	v.add_child(back)
+	_main.get_parent().get_parent().add_child(v)
+	back.grab_focus.call_deferred()

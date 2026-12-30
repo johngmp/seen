@@ -100,6 +100,11 @@ func _process(delta: float) -> void:
 	if task_panel:
 		_task_alpha = move_toward(_task_alpha, 1.0 if _tasks_should_show() else 0.0, delta * 3.0)
 		task_panel.modulate.a = _task_alpha
+	# Nothing else over the pause menu.
+	if ui:
+		ui.visible = not get_tree().paused
+	if _title_layer:
+		_title_layer.visible = not get_tree().paused
 	# Subtitles
 	if sub_layer:
 		sub_layer.visible = not get_tree().paused # don't sit over the pause menu
@@ -121,14 +126,27 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause") and pause_menu and _can_pause():
+	var back := event.is_action_pressed("pause") or (event.is_action_pressed("ui_cancel") and get_tree().paused)
+	if back and pause_menu and pause_menu.visible and pause_menu.sub_page_open():
+		pause_menu._close_settings()   # Esc / B in Settings or Controls: back to the pause menu
+		get_viewport().set_input_as_handled()
+	elif back and pause_menu and (_can_pause() or pause_menu.visible):
 		toggle_pause()
 		get_viewport().set_input_as_handled()
 
 
 func _can_pause() -> bool:
+	if Game.transitioning:
+		return false   # mid scene change: the next scene would start paused
 	var s := get_tree().current_scene
 	return s != null and s.has_method("is_gameplay") and s.is_gameplay()
+
+
+## The window lost focus (alt-tab, a notification): pause rather than let him walk up.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and pause_menu and not get_tree().paused and _can_pause() \
+			and not OS.has_feature("headless") and DisplayServer.get_name() != "headless":
+		toggle_pause()
 
 
 # ---------------------------------------------------------------- build
@@ -223,8 +241,10 @@ func _build() -> void:
 	col.add_theme_constant_override("separation", 10)
 	col.position = Vector2(-760, -330)
 	col.size = Vector2(1520, 210)
+	col.grow_vertical = Control.GROW_DIRECTION_BEGIN   # a long line grows up, never into the hints
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sub_anchor.add_child(col)
+	_sub_col = col
 	caption_rt = _subtitle_rt()
 	caption_rt.modulate.a = 0.0
 	col.add_child(caption_rt)
@@ -348,8 +368,8 @@ func _build() -> void:
 	# Struggle: a quiet label, two key caps that light as she fights, and a grip bar. Low on the
 	# screen so his face, not the prompt, is what fills the middle.
 	struggle_box = VBoxContainer.new()
-	struggle_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	struggle_box.position = Vector2(-220, -250)
+	struggle_box.set_anchors_preset(Control.PRESET_CENTER)   # above the subtitles, under his face
+	struggle_box.position = Vector2(-220, 40)
 	struggle_box.custom_minimum_size = Vector2(440, 0)
 	struggle_box.add_theme_constant_override("separation", 12)
 	struggle_keys = _label("STRUGGLE", 18, font_bold, Color(1, 1, 1, 0.55))
@@ -405,6 +425,7 @@ func _build() -> void:
 	# Title cards sit above the fade: they are shown over black.
 	var title_layer := CanvasLayer.new()
 	title_layer.layer = 110
+	_title_layer = title_layer
 	add_child(title_layer)
 	var title_root := Control.new()
 	title_root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -414,7 +435,7 @@ func _build() -> void:
 	subtitle_card.reparent(title_root, false)
 
 	var pm_layer := CanvasLayer.new()
-	pm_layer.layer = 50
+	pm_layer.layer = 120   # over everything, the black fade included: pausing mid-fade still shows it
 	add_child(pm_layer)
 	pause_menu = preload("res://scripts/ui/pause_menu.gd").new()
 	pause_menu.visible = false
@@ -426,7 +447,7 @@ func _build() -> void:
 	fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	fps_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fps_layer := CanvasLayer.new()
-	fps_layer.layer = 60
+	fps_layer.layer = 130
 	add_child(fps_layer)
 	fps_layer.add_child(fps_label)
 	set_gameplay_hud(false)
@@ -446,7 +467,7 @@ func set_gameplay_hud(on: bool) -> void:
 
 
 func set_prompt(text: String, progress := 0.0, highlight := false) -> void:
-	prompt_label.text = text
+	prompt_label.text = Game.keys(text)
 	prompt_progress = progress
 	crosshair.set_meta("alpha", 0.9 if highlight else 0.3)
 	crosshair.queue_redraw()
@@ -605,13 +626,36 @@ func _style_subtitles() -> void:
 	var w := 0.0
 	for part in subtitle_rt.get_parsed_text().split("\n"):
 		w = maxf(w, font_regular.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
-	subtitle_rt.custom_minimum_size.x = clampf(w * 1.06 + 12.0, 120.0, 1400.0)
+	subtitle_rt.custom_minimum_size.x = clampf(w * 1.06 + 12.0, 120.0, _sub_w_max)
+
+
+var _sub_col: VBoxContainer
+var _title_layer: CanvasLayer
+var _sub_w_max := 1400.0
+var _sub_tw: Tween
+
+
+## The phone is up: subtitles move into the left part of the screen so they don't cover it.
+func set_phone_up(on: bool) -> void:
+	if _sub_col == null:
+		return
+	if _sub_tw:
+		_sub_tw.kill()
+	# Narrow the line first (a wide line holds the column open), then slide it over.
+	_sub_w_max = 900.0 if on else 1400.0
+	_style_subtitles()
+	_sub_col.size.x = 980.0 if on else 1520.0
+	_sub_tw = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_sub_tw.tween_property(_sub_col, "position:x", -900.0 if on else -760.0, 0.3)
 
 
 func notify(title: String, body: String) -> void:
 	notif_title.text = title
-	notif_body.text = body
+	notif_body.text = Game.keys(body)
+	if _notif_tw:
+		_notif_tw.kill()
 	var tw := create_tween()
+	_notif_tw = tw
 	notif_panel.position.y = 10
 	tw.set_parallel(true)
 	tw.tween_property(notif_panel, "modulate:a", 1.0, 0.25)
@@ -698,17 +742,28 @@ func _strike(s: String) -> String:
 	return out
 
 
+var _toast_tw: Tween
+var _hint_tw: Tween
+var _notif_tw: Tween
+
+
 func toast(text: String, duration := 3.0) -> void:
-	toast_label.text = text
+	toast_label.text = Game.keys(text)
+	if _toast_tw:
+		_toast_tw.kill()   # a newer toast: the old one's fade-out must not hide it early
 	var tw := create_tween()
+	_toast_tw = tw
 	tw.tween_property(toast_label, "modulate:a", 1.0, 0.3)
 	tw.tween_interval(duration)
 	tw.tween_property(toast_label, "modulate:a", 0.0, 0.6)
 
 
 func hint(text: String, duration := 6.0) -> void:
-	hint_label.text = text
+	hint_label.text = Game.keys(text)
+	if _hint_tw:
+		_hint_tw.kill()
 	var tw := create_tween()
+	_hint_tw = tw
 	tw.tween_property(hint_label, "modulate:a", 1.0, 0.4)
 	tw.tween_interval(duration)
 	tw.tween_property(hint_label, "modulate:a", 0.0, 0.8)
@@ -777,7 +832,7 @@ func show_struggle(on: bool, keys := "", progress := 0.0) -> void:
 		_struggle_last_progress = 0.0
 		return
 	var hold := keys.begins_with("Hold")
-	var names: Array = (["RB"] if Game.using_pad else ["E"]) if hold else (["LB", "RB"] if Game.using_pad else ["A", "D"])
+	var names: Array = ([Game.key_name("interact")]) if hold else (["LB", "RB"] if Game.using_pad else ["A", "D"])
 	struggle_keys.text = "HOLD TO STRUGGLE" if hold else "STRUGGLE"
 	for i in _struggle_caps.size():
 		var cap := _struggle_caps[i]

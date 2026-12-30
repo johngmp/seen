@@ -7,6 +7,7 @@ var _main: VBoxContainer
 var _pages: Control
 var _settings: Control
 var _note: Control
+var _opener: Control   # the main-menu button that opened the current page: focus goes back to it
 
 
 func is_gameplay() -> bool:
@@ -79,13 +80,15 @@ func _build_ui() -> void:
 	layer.add_child(_ui)
 	var shade := ColorRect.new()
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Dark behind the menu and its pages (their text spans to about 0.8 of the width), clear to
+	# the right where the city shows.
 	var g := Gradient.new()
-	g.set_color(0, Color(0, 0, 0, 0.85))
-	g.set_color(1, Color(0, 0, 0, 0.0))
+	g.offsets = PackedFloat32Array([0.0, 0.62, 1.0])
+	g.colors = PackedColorArray([Color(0, 0, 0, 0.9), Color(0, 0, 0, 0.72), Color(0, 0, 0, 0.0)])
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(0.7, 0)
+	gt.fill_to = Vector2(0.95, 0)
 	var tr := TextureRect.new()
 	tr.texture = gt
 	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -112,7 +115,7 @@ func _build_ui() -> void:
 		cont.pressed.connect(_continue)
 		_main.add_child(cont)
 	var newg := UIStyle.button("New game")
-	newg.pressed.connect(_new_game)
+	newg.pressed.connect(func(): _show_page(_make_confirm_new()) if Game.has_save() else _new_game())
 	_main.add_child(newg)
 	if Game.chapter_reached("street"):
 		var chs := UIStyle.button("Chapters")
@@ -151,6 +154,9 @@ func _build_ui() -> void:
 
 
 func _show_page(p: Control) -> void:
+	if p and _opener == null:
+		var f := get_viewport().gui_get_focus_owner()
+		_opener = f if f and _main.is_ancestor_of(f) else null
 	for c in _pages.get_children():
 		if c != _settings:
 			c.queue_free()
@@ -160,6 +166,44 @@ func _show_page(p: Control) -> void:
 		if p != _settings:
 			_pages.add_child(p)
 		p.visible = true
+		if p == _settings:
+			_settings.focus_first.call_deferred()
+	else:
+		var back_to: Control = _opener if is_instance_valid(_opener) and _opener.visible else _main.get_child(1)
+		_opener = null
+		back_to.grab_focus.call_deferred()
+
+
+## Esc / B: back out of a page.
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and _main.visible and _page_open():
+		_show_page(null)
+		get_viewport().set_input_as_handled()
+
+
+func _page_open() -> bool:
+	for c in _pages.get_children():
+		if c.visible and not c.is_queued_for_deletion():
+			return true
+	return false
+
+
+func _make_confirm_new() -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 18)
+	v.add_child(UIStyle.label("New game", 40, "light", 1.0))
+	var body := UIStyle.label("Start again from the beginning? This replaces your saved progress. Chapters you have reached stay open in Chapters.", 22, "regular", 0.82)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size = Vector2(760, 0)
+	v.add_child(body)
+	var yes := UIStyle.button("Start a new game", 28)
+	yes.pressed.connect(_new_game)
+	v.add_child(yes)
+	var back := UIStyle.button("Back", 26)
+	back.pressed.connect(func(): _show_page(null))
+	v.add_child(back)
+	back.grab_focus.call_deferred()
+	return v
 
 
 func _page(title: String, body: String) -> Control:
@@ -198,6 +242,7 @@ func _make_chapters() -> Control:
 		b.disabled = not open
 		if not open:
 			b.modulate.a = 0.35
+			b.focus_mode = Control.FOCUS_NONE   # nothing to do there: the controller skips it
 		var ch: String = c[0]
 		b.pressed.connect(func(): _start_chapter(ch))
 		v.add_child(b)

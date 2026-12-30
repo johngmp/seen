@@ -874,12 +874,14 @@ func _show_sheets(texs: Array, each := 4.0) -> void:
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_overlay.add_child(tr)
 	var tip := Label.new()
-	tip.text = "E   continue"
+	tip.text = Game.key_name("interact") + "   continue"
 	tip.add_theme_font_override("font", Hud.font_regular)
 	tip.add_theme_font_size_override("font_size", 20)
 	tip.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
-	tip.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	tip.position.y -= 50
+	tip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tip.offset_top = -80
+	tip.offset_bottom = -44
 	_overlay.add_child(tip)
 	for tex in texs:
 		tr.texture = tex
@@ -888,7 +890,7 @@ func _show_sheets(texs: Array, each := 4.0) -> void:
 		while t < each and is_inside_tree():
 			await get_tree().process_frame
 			t += step_dt(false)
-			if t > 0.5 and Input.is_action_just_pressed("interact"):
+			if t > 0.5 and Input.is_action_just_pressed("interact") and not get_tree().paused:
 				break
 	if is_instance_valid(_overlay):
 		_overlay.queue_free()
@@ -1139,7 +1141,7 @@ func _notice(id: String) -> void:
 		"smoke":
 			whisper("That light's never been there.", 2.6)
 			await wait(2.8)
-			Hud.hint("Look at it through your phone camera (right-click). Take a photo as evidence.", 6.0)
+			Hud.hint("Look at it through your phone camera ({phone_camera}). Take a photo as evidence.", 6.0)
 			await wait(3.0)
 			whisper("That's not a smoke detector. That's a lens.", 3.0)
 			Audio.play_at("msg_in", laptop_screen.global_position, -14.0)
@@ -1179,7 +1181,7 @@ func _open_laptop() -> void:
 		whisper("Ticket 4471. The IT ticket on my desk. He was in my laptop the whole time.", 4.0)
 	else:
 		whisper("Ticket 4471? I never asked for remote support.", 3.2)
-	Hud.hint("Photograph the screen as evidence (right-click, then left-click).", 5.0)
+	Hud.hint("Photograph the screen as evidence ({phone_camera}, then {phone_primary}).", 5.0)
 
 
 func _set_laptop_screen(tex: Texture2D) -> void:
@@ -1376,7 +1378,7 @@ func _closet_and_blackout() -> void:
 	await wait(2.0)
 	whisper("The chain. I put the chain on.", 2.6)
 	await wait(2.6)
-	Hud.hint("F   flashlight", 4.0)
+	Hud.hint("{Flashlight}   flashlight", 4.0)
 	phone.flashlight_disabled = false
 	Hud.set_step("Turn on your flashlight")
 	var t2 := 0.0
@@ -1397,7 +1399,7 @@ func _closet_and_blackout() -> void:
 	await wait(1.2)
 	phone.receive("unknown", "", _ir(still, 1), 0.0)
 	phone.open_thread("unknown")
-	Hud.hint("Tab   look at your phone", 4.0)
+	Hud.hint("{Phone}   look at your phone", 4.0)
 	_read_phone = phone.raised
 	Hud.set_step("Check your phone")
 
@@ -1795,7 +1797,7 @@ func _at_spot() -> void:
 	_breath_out_t = 0.0
 	_silence(_listen_t)
 	if hidden_in == _check_spot:
-		Hud.hint("He's right there. Hold Space.", 2.5)
+		Hud.hint("He's right there. Hold {hold_breath}.", 2.5)
 		if not _lingered and _check_spot == "bed" and randf() < 0.6:
 			_sit_on_bed()
 
@@ -1916,7 +1918,7 @@ func _enter_hide(id: String) -> void:
 	player.move_locked = true
 	Audio.play("paper_03" if id == "tub" else "misc_04", -14.0)
 	_log("hide: " + id)
-	Hud.hint("Hold Space to hold your breath.   E to come out.", 4.0)
+	Hud.hint("Hold {hold_breath} to hold your breath.   {Interact} to come out.", 4.0)
 	# A camera that can see this room saw her go in.
 	for i in CAM_ROOMS.size():
 		var rooms: Array = CAM_ROOMS[i]
@@ -2043,7 +2045,7 @@ func _cover_camera(i: int) -> void:
 		phone.battery = min(phone.battery, 0.15)
 		_flash_back = true
 		Hud.toast("Remote session interrupted", 3.0)
-		Hud.hint("F   flashlight (15%). It makes you easier to see.", 5.0)
+		Hud.hint("{Flashlight}   flashlight (15%). It makes you easier to see.", 5.0)
 	# He stops where he is.
 	if stalker.visible and hunt_state in ["patrol", "pause", "go"]:
 		stalker.stop()
@@ -2107,7 +2109,7 @@ func _start_ring() -> void:
 	Audio.loop("ring", "ringtone", -1.0, 0.02, "Phone")
 	Audio.play("phone_vibrate", -2.0, 0.0, "Phone")
 	Hud.notify("Unknown", "Incoming call")
-	Hud.hint("Hold Left Click to silence it!", 3.0)
+	Hud.hint("Hold {phone_primary} to silence it!", 3.0)
 
 
 func _stop_ring(silenced: bool) -> void:
@@ -2753,6 +2755,8 @@ func _peephole() -> void:
 	var pulled := false
 	while is_inside_tree() and t < dur:
 		await get_tree().process_frame
+		if get_tree().paused:
+			continue   # the view waits under the pause menu
 		t += get_process_delta_time()
 		if kind == "covered" and _peep_mat:
 			if t < 1.5:

@@ -16,6 +16,7 @@ func _build() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(820, 640)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true   # a controller moving down the list scrolls it
 	add_child(scroll)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -79,6 +80,15 @@ func _build() -> void:
 	back.pressed.connect(func(): closed.emit())
 	add_child(back)
 	back.call_deferred("grab_focus")
+
+
+## Focus the first setting (opened from a menu), so a controller starts at the top.
+func focus_first() -> void:
+	for c in find_children("*", "Control", true, false):
+		var ctl := c as Control
+		if ctl.focus_mode == Control.FOCUS_ALL and ctl.is_visible_in_tree() and not (ctl is ScrollContainer):
+			ctl.grab_focus()
+			return
 
 
 func _section(list: Control, text: String) -> void:

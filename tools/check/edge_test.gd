@@ -425,6 +425,13 @@ func _pause_menu_restart(ch: String) -> Node:
 		Hud.toggle_pause()
 		return null
 	b.pressed.emit()
+	await frames(3)
+	# The menu now asks first; answer the confirm page.
+	var yes := _find_button(Hud.pause_menu, "Restart")
+	if yes == null:
+		fail("ROLLBACK: the restart confirm page has no Restart button")
+		return null
+	yes.pressed.emit()
 	await until(func(): return _level() != null and _level() != old and _level().gameplay and _level().scene_file_path == Game.chapter_scene(ch), 60.0)
 	return _level() if _level() != old else null
 

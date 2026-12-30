@@ -249,12 +249,17 @@ func restart_from_checkpoint(was_caught := true) -> void:
 	go_to(chapter_scene(chapter), 0.4 if was_caught else 0.6)
 
 
+var transitioning := false
+
+
 func go_to(path: String, fade_time := 1.0) -> void:
+	transitioning = true
 	get_tree().paused = false
 	await Hud.fade_out(fade_time)
 	get_tree().change_scene_to_file(path)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	transitioning = false
 	Hud.fade_in(fade_time)
 
 
@@ -454,6 +459,38 @@ func adapt_step(scale: float, fps: float, target: float, ceiling: float) -> floa
 
 
 # ---------------------------------------------------------------- input
+
+## What each action is called on screen: [keyboard and mouse, controller].
+const KEY_NAMES := {
+	"interact": ["E", "A"], "phone": ["Tab", "Y"], "flashlight": ["F", "D-pad up"],
+	"phone_camera": ["right-click", "right trigger"], "phone_primary": ["left-click", "RB"],
+	"phone_flip": ["R", "X"], "phone_next_thread": ["X", "LB"], "hold_breath": ["Space", "X"],
+	"crouch": ["C", "B"], "slow_walk": ["Ctrl", "left stick (click)"], "sprint": ["Shift", "left trigger"],
+	"look_back": ["Q", "right stick (click)"], "pause": ["Esc", "Start"],
+	"struggle": ["A and D", "LB and RB"],
+}
+
+
+## The key or button for an action on the device the player last used.
+func key_name(action: String, cap := false) -> String:
+	var pair: Array = KEY_NAMES.get(action, [action, action])
+	var n: String = pair[1 if using_pad else 0]
+	return n.substr(0, 1).to_upper() + n.substr(1) if cap else n
+
+
+## Fills in {action} (or {Action}, capitalized) with that action's key or button.
+func keys(text: String) -> String:
+	if not "{" in text:
+		return text
+	var re := RegEx.create_from_string("\\{([A-Za-z_]+)\\}")
+	var out := text
+	for m in re.search_all(text):
+		var tok := m.get_string(1)
+		var action := tok.to_lower()
+		if KEY_NAMES.has(action):
+			out = out.replace(m.get_string(), key_name(action, tok.substr(0, 1) != tok.substr(0, 1).to_lower()))
+	return out
+
 
 func _setup_input() -> void:
 	_key("move_forward", [KEY_W, KEY_UP])

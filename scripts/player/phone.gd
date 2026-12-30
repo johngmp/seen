@@ -353,7 +353,7 @@ func _build_ui() -> void:
 	shutter.size = Vector2(96, 96)
 	shutter.position = Vector2(UI_SIZE.x / 2 - 48, 1040)
 	_camera_view.add_child(shutter)
-	_cam_hint = _lbl("LMB photo   R flip   RMB close", 20, Hud.font_regular, Color(1, 1, 1, 0.55))
+	_cam_hint = _lbl("", 20, Hud.font_regular, Color(1, 1, 1, 0.55))
 	_cam_hint.position = Vector2(0, 1140 - 4)
 	_cam_hint.size = Vector2(UI_SIZE.x, 30)
 	_cam_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -444,6 +444,7 @@ func raise() -> void:
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(self, "position", RAISED_POS, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(self, "rotation_degrees", RAISED_ROT, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	Hud.set_phone_up(true)
 	raised_changed.emit(true)
 
 
@@ -460,6 +461,7 @@ func lower() -> void:
 		if not raised:
 			_mesh_root.visible = false
 			ui_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED)
+	Hud.set_phone_up(false)
 	raised_changed.emit(false)
 
 
@@ -505,6 +507,7 @@ func _set_app(a: String) -> void:
 	_camera_view.visible = a == "camera"
 	cam_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if a == "camera" else SubViewport.UPDATE_DISABLED
 	if a == "camera":
+		_cam_hint.text = "%s  photo     %s  flip     %s  close" % [Game.key_name("phone_primary", true), Game.key_name("phone_flip"), Game.key_name("phone_camera", true)]
 		phone_cam.make_current()
 		cam_vp.world_3d = get_viewport().find_world_3d()
 		_cam_mat.set_shader_parameter("front", 1.0 if facing == "front" else 0.0)
@@ -564,7 +567,7 @@ func _refresh_tabs() -> void:
 			Color(1, 1, 1, 0.95) if id == current_thread else Color(1, 1, 1, 0.4))
 		_tabs.add_child(l)
 	if thread_order.size() > 1:
-		_tabs.add_child(_lbl("   X ▸", 24, Hud.font_regular, Color(1, 1, 1, 0.35)))
+		_tabs.add_child(_lbl("   %s ▸" % Game.key_name("phone_next_thread"), 24, Hud.font_regular, Color(1, 1, 1, 0.35)))
 
 
 func _mark_read(id: String) -> void:
@@ -665,7 +668,7 @@ func offer_reply(id: String, text: String) -> void:
 	_fumble_delay()
 	_update_reply_bar()
 	if not raised:
-		Hud.hint("Press Tab to raise your phone")
+		Hud.hint("Press {phone} to raise your phone")
 
 
 ## Her hands are shaking: a reply she can see won't take a tap straight away.
@@ -800,3 +803,7 @@ func _screenshot() -> void:
 		Hud.toast("Screenshot saved as evidence (%d / %d)" % [Game.evidence.size(), Game.EVIDENCE_TOTAL])
 	else:
 		Hud.toast("Screenshot saved", 1.5)
+
+
+func _exit_tree() -> void:
+	Hud.set_phone_up(false)

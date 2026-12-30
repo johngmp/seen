@@ -281,13 +281,13 @@ func _wire() -> void:
 		Audio.play_at("chain_rattle", Vector3(FENCE_X, 1.0, GATE_Z), 5.0)
 		player.shake(0.2)
 		Hud.subtitle("Chained!", 1.4, "Nora")
-		Hud.hint("Find another way through the fence. Crouch (C) to fit through a gap.", 5.0)
+		Hud.hint("Find another way through the fence. Crouch ({crouch}) to fit through a gap.", 5.0)
 		_gate_tried = true
 		fence_gap.enabled = true)
 	fence_gap.prompt = "Squeeze through"
 	fence_gap.used.connect(func(_p):
 		_gap_tried = true
-		Hud.hint("Crouch (C), then go through.", 3.0))
+		Hud.hint("Crouch ({crouch}), then go through.", 3.0))
 	plank_use.used.connect(func(_p):
 		_planks_down = true
 		knock_planks()
@@ -482,7 +482,7 @@ func _wave1() -> void:
 	await wait(3.0)
 	phone.receive("jess", "home yet?? 🙃", null, 1.2)
 	await wait(1.8)
-	Hud.hint("Tab: phone. E to send a reply.", 5.0)
+	Hud.hint("{Phone}: phone. {Interact} to send a reply.", 5.0)
 	phone.offer_reply("jess", "Walking to the train now.")
 	_answer_jess_step() # runs on its own: "Answer Jess" until she replies or walks on
 	_echo_on = false
@@ -495,7 +495,7 @@ func _wave1() -> void:
 	# 1:30: the front camera.
 	await until_x(14.0)
 	_umbrella.walk([Vector3(player.global_position.x - 26.0, 0, 2.4), Vector3(50.5, 0, 2.4), Vector3(53.0, 0, -4.5)], 1.5, false)
-	Hud.hint("Look behind you without turning round: right-click for the phone camera, then R to flip to the front camera.", 9.0)
+	Hud.hint("Look behind you without turning round: {phone_camera} for the phone camera, then {phone_flip} to flip to the front camera.", 9.0)
 	var watch_t := 0.0
 	while watch_t < 12.0 and not _used_front_cam and player.global_position.x < 22.0:
 		watch_t += step_dt(false)
@@ -637,7 +637,7 @@ func _alley_route() -> void:
 	_cars_on = false
 	Audio.set_loop_volume("city", -22.0, 2.0)
 	if not phone.flashlight_on:
-		Hud.hint("F: flashlight", 4.0)
+		Hud.hint("{Flashlight}: flashlight", 4.0)
 	Audio.set_intensity(0.35)
 	# A bin lid falls.
 	await _until(func(): return player.global_position.z < -9.0)
@@ -782,7 +782,7 @@ func _add_fake_jess(live: bool) -> void:
 	if live:
 		phone.receive("jess2", "Babe I'm outside your building, where are you??", null, 1.5)
 		await wait(3.0)
-		Hud.hint("Two threads called \"Jess\". X switches between them; compare the numbers. Left-click takes a screenshot.", 9.0)
+		Hud.hint("Two threads called \"Jess\". {Phone_next_thread} switches between them; compare the numbers. {Phone_primary} takes a screenshot.", 9.0)
 	else:
 		phone.add_history("jess2", false, "Babe I'm outside your building, where are you??")
 
