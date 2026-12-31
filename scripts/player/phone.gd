@@ -14,6 +14,9 @@ const SCREEN_W := 0.0705
 const SCREEN_H := 0.1528
 const RAISED_POS := Vector3(0.068, -0.058, -0.168) # held low and to the right, as a real phone is
 const RAISED_ROT := Vector3(6.0, -10.0, -4.0)
+## The "Larger phone" setting: closer and nearer the middle, so its text is easier to read.
+const RAISED_POS_LARGE := Vector3(0.042, -0.02, -0.13)
+const RAISED_ROT_LARGE := Vector3(3.0, -5.0, -2.0)
 const LOWERED_POS := Vector3(0.17, -0.42, -0.25)
 const LOWERED_ROT := Vector3(-55.0, -15.0, 10.0)
 
@@ -443,8 +446,9 @@ func raise() -> void:
 		open_thread(thread_order[0])
 	_mark_read(current_thread)
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(self, "position", RAISED_POS, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(self, "rotation_degrees", RAISED_ROT, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var big := bool(Game.settings.get("phone_large", false))
+	tw.tween_property(self, "position", RAISED_POS_LARGE if big else RAISED_POS, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "rotation_degrees", RAISED_ROT_LARGE if big else RAISED_ROT, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	Hud.set_phone_up(true)
 	raised_changed.emit(true)
 

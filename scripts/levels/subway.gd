@@ -136,6 +136,7 @@ func _wire() -> void:
 	for u in m_gate_uses:
 		u.used.connect(func(_p):
 			Audio.play_at("turnstile_deny", u.global_position + Vector3(0, 0.3, 0), -2.0)
+			Hud.caption("the turnstile buzzes: denied", 1.6)
 			whisper("Come on— come on!", 1.2))
 	m_jam.used.connect(func(_p): _vault_player())
 	m_hide.used.connect(func(_p): _hide())
@@ -383,6 +384,7 @@ func _man_on_platform_two() -> void:
 	wind_dust.emitting = true
 	Audio.cut(Audio.play_at("tunnel_wind", Vector3(30.0, LOW_Y + 2.0, T2_Z), 0.0, 0.0, 80.0), 9.0, 4.0)
 	Audio.play_at("train_arrive", Vector3(20.0, LOW_Y + 1.0, T2_Z), 0.0, 0.0, 90.0)
+	Hud.caption("wind from the tunnel; a train pulls in on Platform 2", 3.0)
 	await wait(2.0)
 	train_p2.visible = true
 	train_p2.position = Vector3(140.0, LOW_Y, T2_Z)
@@ -393,6 +395,7 @@ func _man_on_platform_two() -> void:
 	wind_dust.emitting = false
 	await wait(4.0)
 	Audio.play_at("door_chime", train_p2.global_position + Vector3(0, 2, 0), -8.0, 0.0, 60.0)
+	Hud.caption("door chimes on Platform 2", 1.8)
 	await wait(1.5)
 	Audio.play_at("train_depart", Vector3(0, LOW_Y + 1.0, T2_Z), 0.0, 0.0, 90.0)
 	await train_p2.run(0.0, -150.0, 9.0, false)
@@ -408,6 +411,7 @@ func _her_train() -> void:
 	wind_dust.emitting = true
 	Audio.cut(Audio.play_at("tunnel_wind", Vector3(-30.0, LOW_Y + 2.0, T1_Z), 0.0, 0.0, 80.0), 9.0, 4.0)
 	Audio.play_at("train_arrive", Vector3(-25.0, LOW_Y + 1.0, T1_Z), 2.0, 0.0, 90.0)
+	Hud.caption("a train approaches on Platform 1", 2.6)
 	await wait(2.0)
 	train_p1.visible = true
 	await train_p1.run(-140.0, 0.0, 8.0, true)
@@ -524,11 +528,13 @@ func _flicker() -> void:
 	_flickering = true
 	var watched := _watching()
 	Audio.play("flicker_pop", -4.0)
+	Hud.caption("the lights pop and go out", 1.6)
 	ride_train.set_lights(false)
-	await wait(0.07)
-	ride_train.set_lights(true)
-	await wait(0.09)
-	ride_train.set_lights(false)
+	if not Game.settings.photosensitive: # in photosensitivity mode the lights just go out once
+		await wait(0.07)
+		ride_train.set_lights(true)
+		await wait(0.09)
+		ride_train.set_lights(false)
 	Audio.set_loop_volume("ride", -2.0, 0.2)
 	await wait(1.1)
 	if not is_inside_tree():
@@ -559,6 +565,7 @@ func _door_grab() -> void:
 	ride_train.slide_end_door("1:rear", true, 0.3)
 	ride_train.slide_end_door("2:front", true, 0.3)
 	Audio.play_at("door_slide", RIDE + Vector3(-8.4, 1.2, 0), 2.0)
+	Hud.caption("the connecting door slides open behind you", 2.2)
 	# A little off the aisle's centre line: walking straight at her from there he clears the pole in
 	# the middle of Car 3's doorway (he used to catch on it on the way).
 	stalker.show_at(RIDE + Vector3(-10.2, 0.0, 0.4), player.global_position, "Walk_Formal")
@@ -852,6 +859,7 @@ func _chase_step(_delta: float) -> void:
 		stalker.stun(2.6)
 		stalker.play("Hit_Knockback", 0.1)
 		Audio.play_at("metal_hit_02", stalker.global_position + Vector3(0, 0.5, 0), 2.0)
+		Hud.caption("he trips and falls on the escalator", 2.0)
 		Audio.play_at("hit_02", stalker.global_position + Vector3(0, 0.5, 0), -4.0)
 		await wait(0.6)
 		if _chasing:
@@ -898,6 +906,7 @@ func _vault_stalker() -> void:
 	var land := RIDE + Vector3(M_JAM_X, 0.0, M_GATE_Z - 1.0)
 	stalker.face(land)
 	Audio.play_at("metal_slam_01", RIDE + Vector3(M_JAM_X, 1.0, M_GATE_Z), 0.0)
+	Hud.caption("he vaults the gates", 1.8)
 	var tw := create_tween()
 	tw.tween_property(stalker, "global_position", Vector3(land.x, a.y + 1.2, M_GATE_Z + RIDE.z), 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(stalker, "global_position", land, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
@@ -991,6 +1000,7 @@ func _search() -> void:
 	await _until_reached(10.0)
 	stalker.hide_now()
 	Audio.play_at("metal_slam_01", RIDE + Vector3(0.0, M_TOP_Y + 1.0, -44.0), -6.0, 0.05, 40.0)
+	Hud.caption("a door slams somewhere ahead", 2.2)
 	await wait(2.5)
 	player.hidden = false
 	player.move_locked = false
@@ -1055,6 +1065,7 @@ func _squeeze() -> void:
 	if b:
 		(b as Node3D).position.y = -20.0
 	Audio.play_at("chain_rattle", RIDE + Vector3(M_GATE_EXIT_X + 1.1, M_TOP_Y + 1.0, M_EXIT_Z), -1.0)
+	Hud.caption("the gate's chain rattles", 1.8)
 	Hud.hint("Through the gap.", 2.0)
 
 
@@ -1072,6 +1083,7 @@ func _on_caught() -> void:
 		# The lights go. When they come back he is sitting in Car 2, watching her.
 		ride_train.set_lights(false)
 		Audio.play("flicker_pop", -4.0)
+		Hud.caption("the lights pop and go out", 1.6)
 		await wait(1.6)
 		ride_train.slide_end_door("1:rear", false, 0.1)
 		ride_train.slide_end_door("2:front", false, 0.1)

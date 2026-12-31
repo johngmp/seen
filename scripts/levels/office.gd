@@ -444,7 +444,7 @@ func _wave1_and_2() -> void:
 	var laptop_hint := func():
 		if not _printing_done:
 			Hud.hint("Hold {interact} on the laptop to finish the report", 8.0)
-	if Hud.hint_once("move", "W A S D to move, mouse to look.   Esc pauses (and lists the controls).",
+	if Hud.hint_once("move", "{Move_forward} {Move_left} {Move_back} {Move_right} to move, mouse to look.   Esc pauses (and lists the controls).",
 			"Left stick to move, right stick to look.   Start pauses (and lists the controls).", 5.0):
 		get_tree().create_timer(5.5, false).timeout.connect(laptop_hint)
 	else:

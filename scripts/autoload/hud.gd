@@ -71,6 +71,7 @@ var pause_menu: Control
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	(func(): Game.input_device_changed.connect(_on_input_device_changed)).call_deferred()
+	(func(): Game.settings_changed.connect(_apply_text_scale)).call_deferred()
 	font_regular = _font(INTER, 450)
 	font_bold = _font(INTER, 650)
 	font_light = _font(INTER, 250)
@@ -94,8 +95,14 @@ func _process(delta: float) -> void:
 			var rs := get_viewport().scaling_3d_scale
 			fps_label.text = "%d fps" % Engine.get_frames_per_second() if rs > 0.99 else "%d fps · %d%% res" % [Engine.get_frames_per_second(), roundi(rs * 100.0)]
 	if post_mat:
-		post_mat.set_shader_parameter("hurt", hurt)
-		post_mat.set_shader_parameter("fear", fear)
+		# With screen effects off, only a steady vignette and a gentle hurt cue stay.
+		var fx := bool(Game.settings.get("screen_effects", true))
+		post_mat.set_shader_parameter("hurt", hurt if fx else hurt * 0.3)
+		post_mat.set_shader_parameter("fear", fear if fx else 0.0)
+		post_mat.set_shader_parameter("grain", 0.045 if fx else 0.0)
+		post_mat.set_shader_parameter("aberration", 0.0018 if fx else 0.0)
+		post_mat.set_shader_parameter("barrel", 0.02 if fx else 0.0)
+		post_mat.set_shader_parameter("lens_dirt", 0.35 if fx else 0.0)
 	if prompt_ring:
 		prompt_ring.queue_redraw()
 	if task_panel:
@@ -333,8 +340,11 @@ func _build() -> void:
 	toast_label = _label("", 24, font_regular, Color(1, 1, 1, 0.95))
 	toast_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	toast_label.position = Vector2(-400, 60)
-	toast_label.size = Vector2(800, 40)
+	# Narrower than the gap between the task list and the banner; long or enlarged lines wrap.
+	toast_label.position = Vector2(-330, 60)
+	toast_label.size = Vector2(660, 40)
+	toast_label.custom_minimum_size = Vector2(660, 0)
+	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	toast_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
 	toast_label.add_theme_constant_override("shadow_offset_y", 2)
 	toast_label.modulate.a = 0.0
@@ -645,9 +655,10 @@ func set_phone_up(on: bool) -> void:
 	if _sub_tw:
 		_sub_tw.kill()
 	# Narrow the line first (a wide line holds the column open), then slide it over.
-	_sub_w_max = 900.0 if on else 1400.0
+	var big := bool(Game.settings.get("phone_large", false)) # the larger phone takes more room
+	_sub_w_max = (740.0 if big else 900.0) if on else 1400.0
 	_style_subtitles()
-	_sub_col.size.x = 980.0 if on else 1520.0
+	_sub_col.size.x = (820.0 if big else 980.0) if on else 1520.0
 	_sub_tw = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_sub_tw.tween_property(_sub_col, "position:x", -900.0 if on else -760.0, 0.3)
 
@@ -689,6 +700,23 @@ func reset_overlays() -> void:
 	notif_panel.modulate.a = 0.0
 
 
+func _text_scale() -> float:
+	return float(Game.settings.get("hud_text_scale", 1.0))
+
+
+## Prompts, hints, pop-ups, the banner and the task list follow the text-size setting.
+func _apply_text_scale() -> void:
+	var s := _text_scale()
+	for l: Label in [prompt_label, notif_title, notif_body, task_step, toast_label, hint_label, struggle_keys]:
+		if l == null:
+			continue
+		if not l.has_meta("base_size"):
+			l.set_meta("base_size", l.get_theme_font_size("font_size"))
+		l.add_theme_font_size_override("font_size", roundi(int(l.get_meta("base_size")) * s))
+	if not _objectives.is_empty():
+		set_objectives(_objectives)
+
+
 ## Nora's to-do list. Each item: [text, done:bool, struck:bool]. Shown in the task tracker.
 func set_objectives(items: Array, _show_for := 7.0) -> void:
 	_objectives = items
@@ -698,7 +726,7 @@ func set_objectives(items: Array, _show_for := 7.0) -> void:
 		var t: String = it[0]
 		var done: bool = it[1]
 		var struck: bool = it.size() > 2 and it[2]
-		var l := _label(("✓  " if done else "•  ") + (_strike(t) if (struck or done) else t), 19, font_regular,
+		var l := _label(("✓  " if done else "•  ") + (_strike(t) if (struck or done) else t), roundi(19 * _text_scale()), font_regular,
 			Color(1, 1, 1, 0.42) if (done or struck) else Color(1, 1, 1, 0.82))
 		task_list.add_child(l)
 	_pulse_tasks()
@@ -844,6 +872,9 @@ func title_card(title: String, sub := "", hold := 3.0) -> void:
 
 
 func flash(color := Color(1, 1, 1), time := 0.4, strength := 0.8) -> void:
+	if Game.settings.photosensitive:
+		strength *= 0.4 # softer, and slower to fade in and out
+		time *= 1.6
 	flash_rect.color = Color(color.r, color.g, color.b, strength)
 	var tw := create_tween()
 	tw.tween_property(flash_rect, "color:a", 0.0, time)
@@ -916,7 +947,7 @@ var _lens_amt := 0.0
 
 func _set_lens(v: float) -> void:
 	_lens_amt = v
-	_lens_mat.set_shader_parameter("amount", v)
+	_lens_mat.set_shader_parameter("amount", v if bool(Game.settings.get("screen_effects", true)) else 0.0)
 
 ## Raindrops gather on the view while Nora is out in the rain and dry off under cover.
 func rain_lens(on: bool) -> void:

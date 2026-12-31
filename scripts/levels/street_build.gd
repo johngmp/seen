@@ -843,8 +843,10 @@ func _flicker(l: OmniLight3D, tube: MeshInstance3D) -> void:
 	tw.tween_interval(2.6)
 	for k in [0.0, 1.0, 0.0, 0.6, 0.0, 1.0, 0.15, 1.0]:
 		tw.tween_callback(func():
-			l.light_energy = e * k
-			tube.visible = k > 0.1)
+			# Photosensitivity mode: a faint dip instead of the tube cutting out.
+			var kk: float = lerpf(1.0, k, 0.25) if Game.settings.photosensitive else k
+			l.light_energy = e * kk
+			tube.visible = kk > 0.1)
 		tw.tween_interval(0.05 + 0.04 * k)
 	tw.tween_interval(4.1)
 

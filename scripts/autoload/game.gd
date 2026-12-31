@@ -32,12 +32,18 @@ var settings := {
 	"subtitle_scale": 1.0,
 	"subtitle_bg": false,
 	"subtitle_anim": true,
+	"screen_effects": true, # film grain, lens fringing and dirt, hurt blur, pulsing vignette, rain on the lens
 	"chapters_reached": [],
 	"photosensitive": false,
 	"master_volume": 1.0,
 	"music_volume": 0.8,
 	"stinger_volume": 1.0,
 	"struggle_hold": false,
+	"key_binds": {}, # action -> physical keycode, for the keys the player has changed
+	"mono_audio": false,
+	"phone_large": false, # hold the phone closer, for bigger text
+	"toggle_holds": false, # run, walk quietly and hold breath: press once to start, again to stop
+	"hud_text_scale": 1.0, # prompts, hints, pop-ups and the task list
 	"chase_assist": true,
 	"evidence_prompts": true,
 	"quality": 1, # 0 Low, 1 Medium, 2 High
@@ -332,9 +338,22 @@ func load_settings() -> void:
 			for k in data:
 				settings[k] = data[k]
 	apply_audio_settings()
+	apply_key_binds()
 
 
 func apply_audio_settings() -> void:
+	# Mono: both ears hear everything (for players who hear with one ear, or one earbud).
+	var mi := AudioServer.get_bus_index("Master")
+	var have := -1
+	for i in AudioServer.get_bus_effect_count(mi):
+		if AudioServer.get_bus_effect(mi, i) is AudioEffectStereoEnhance:
+			have = i
+	if bool(settings.get("mono_audio", false)) and have < 0:
+		var fx := AudioEffectStereoEnhance.new()
+		fx.pan_pullout = 0.0 # 0 folds left and right together
+		AudioServer.add_bus_effect(mi, fx)
+	elif not bool(settings.get("mono_audio", false)) and have >= 0:
+		AudioServer.remove_bus_effect(mi, have)
 	var master := AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_volume_db(master, linear_to_db(max(0.0001, settings.master_volume)))
 	var music := AudioServer.get_bus_index("Music")
@@ -488,18 +507,118 @@ const KEY_NAMES := {
 	"crouch": ["C", "B"], "slow_walk": ["Ctrl", "left stick (click)"], "sprint": ["Shift", "left trigger"],
 	"look_back": ["Q", "right stick (click)"], "pause": ["Esc", "Start"],
 	"struggle": ["A and D", "LB and RB"],
+	"move_forward": ["W", "left stick"], "move_back": ["S", "left stick"],
+	"move_left": ["A", "left stick"], "move_right": ["D", "left stick"],
 }
 
 
-## The key or button for an action on the device the player last used.
-func key_name(action: String, cap := false) -> String:
+## Keyboard actions the player can move to other keys (Settings), with their default key, extra
+## keys that always stay, and the name shown in Settings.
+const REBINDABLE := [
+	["move_forward", KEY_W, [KEY_UP], "Move forward"],
+	["move_back", KEY_S, [KEY_DOWN], "Move back"],
+	["move_left", KEY_A, [KEY_LEFT], "Move left (and struggle)"],
+	["move_right", KEY_D, [KEY_RIGHT], "Move right (and struggle)"],
+	["interact", KEY_E, [], "Use, open, pick up"],
+	["sprint", KEY_SHIFT, [], "Run"],
+	["slow_walk", KEY_CTRL, [], "Walk quietly"],
+	["crouch", KEY_C, [], "Crouch"],
+	["look_back", KEY_Q, [], "Look behind you"],
+	["hold_breath", KEY_SPACE, [], "Hold your breath"],
+	["flashlight", KEY_F, [], "Flashlight"],
+	["phone", KEY_TAB, [], "Phone: raise / lower"],
+	["phone_flip", KEY_R, [], "Flip to the front camera"],
+	["phone_next_thread", KEY_X, [], "Next message thread"],
+]
+
+
+func bound_key(action: String) -> int:
+	for r in REBINDABLE:
+		if r[0] == action:
+			return int(settings.get("key_binds", {}).get(action, r[1]))
+	return KEY_NONE
+
+
+func physical_key_text(k: int) -> String:
+	match k:
+		KEY_CTRL: return "Ctrl"
+		KEY_SHIFT: return "Shift"
+		KEY_SPACE: return "Space"
+		KEY_TAB: return "Tab"
+		KEY_ALT: return "Alt"
+	var shown: int = KEY_NONE if DisplayServer.get_name() == "headless" else DisplayServer.keyboard_get_keycode_from_physical(k)
+	return OS.get_keycode_string(shown if shown != KEY_NONE else k)
+
+
+## Move an action to another key. A key already used by another action swaps over to this one's
+## old key, so nothing is ever left without a key.
+func rebind(action: String, key: int) -> void:
+	var binds: Dictionary = settings.get("key_binds", {}).duplicate()
+	var old := bound_key(action)
+	for r in REBINDABLE:
+		if r[0] != action and bound_key(r[0]) == key:
+			binds[r[0]] = old
+	binds[action] = key
+	for r in REBINDABLE: # keep only keys that differ from the default
+		if binds.has(r[0]) and int(binds[r[0]]) == r[1]:
+			binds.erase(r[0])
+	settings["key_binds"] = binds
+	apply_key_binds()
+	save_settings()
+	settings_changed.emit()
+
+
+func reset_key_binds() -> void:
+	settings["key_binds"] = {}
+	apply_key_binds()
+	save_settings()
+	settings_changed.emit()
+
+
+func apply_key_binds() -> void:
+	for r in REBINDABLE:
+		var keys: Array = [bound_key(r[0])]
+		for extra in r[2]:
+			if not keys.has(extra):
+				keys.append(extra)
+		_set_keys(r[0], keys)
+	# Struggling alternates the left and right movement keys (and the arrows).
+	_set_keys("struggle_a", [bound_key("move_left"), KEY_LEFT])
+	_set_keys("struggle_b", [bound_key("move_right"), KEY_RIGHT])
+
+
+func _set_keys(action: String, keys: Array) -> void:
+	_ensure(action)
+	for e in InputMap.action_get_events(action):
+		if e is InputEventKey:
+			InputMap.action_erase_event(action, e)
+	for k in keys:
+		var e := InputEventKey.new()
+		e.physical_keycode = k
+		InputMap.action_add_event(action, e)
+
+
+## The key or button for an action on the device the player last used (`pad` 0 forces the
+## keyboard name, 1 the controller's).
+func key_name(action: String, cap := false, pad := -1) -> String:
 	var pair: Array = KEY_NAMES.get(action, [action, action])
-	var n: String = pair[1 if using_pad else 0]
+	var on_pad := using_pad if pad < 0 else pad == 1
+	var n: String = pair[1 if on_pad else 0]
+	if not on_pad:
+		if action == "struggle":
+			n = "%s and %s" % [physical_key_text(bound_key("move_left")), physical_key_text(bound_key("move_right"))]
+		elif bound_key(action) != KEY_NONE:
+			n = physical_key_text(bound_key(action))
 	return n.substr(0, 1).to_upper() + n.substr(1) if cap else n
 
 
 ## Fills in {action} (or {Action}, capitalized) with that action's key or button.
 func keys(text: String) -> String:
+	if settings.get("toggle_holds", false):
+		# "Press once instead of holding" is on: these become single presses.
+		for a in ["{interact}", "{Interact}", "{hold_breath}", "{Hold_breath}", "{sprint}", "{Sprint}", "{slow_walk}", "{Slow_walk}"]:
+			text = text.replace("Hold " + a, "Press " + a)
+		text = text.replace("Hold the left trigger to run", "Press the left trigger to run")
 	if not "{" in text:
 		return text
 	var re := RegEx.create_from_string("\\{([A-Za-z_]+)\\}")

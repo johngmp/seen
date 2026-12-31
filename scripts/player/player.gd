@@ -220,10 +220,28 @@ func _stand_shape() -> CapsuleShape3D:
 	return c
 
 
+## A held action, or with "toggle instead of holding" on, one that each press turns on or off.
+var _toggled := {}
+var _hold_auto := false
+var _toggle_frame := {}
+func held(action: String) -> bool:
+	if not Game.settings.get("toggle_holds", false):
+		return Input.is_action_pressed(action)
+	var f := Engine.get_physics_frames() if Engine.is_in_physics_frame() else Engine.get_process_frames()
+	if Input.is_action_just_pressed(action) and _toggle_frame.get(action, -1) != f:
+		_toggle_frame[action] = f
+		_toggled[action] = not _toggled.get(action, false)
+	return _toggled.get(action, false)
+
+
+func release_toggle(action: String) -> void:
+	_toggled[action] = false
+
+
 func current_speed_cap() -> float:
 	if crouching:
 		return CROUCH
-	if Input.is_action_pressed("slow_walk"):
+	if held("slow_walk"):
 		return SLOW
 	return WALK
 
@@ -241,7 +259,9 @@ func _move(delta: float) -> void:
 
 	var target_speed := current_speed_cap()
 	var sprinting := false
-	var wants_sprint := Input.is_action_pressed("sprint") and can_sprint and not crouching and input.y < 0.2 and input.length() > 0.3
+	if input.length() < 0.3 or crouching:
+		release_toggle("sprint") # a toggled run ends when she stops
+	var wants_sprint := held("sprint") and can_sprint and not crouching and input.y < 0.2 and input.length() > 0.3
 	if wants_sprint and not _exhausted:
 		sprinting = true
 		target_speed = HURT_SPRINT if hurt_time > 0.0 else SPRINT
@@ -374,6 +394,7 @@ func _interaction(delta: float) -> void:
 	if t != _target:
 		_target = t
 		_hold = 0.0
+		_hold_auto = false
 	if _target == null:
 		Hud.set_prompt("", 0.0, false)
 		return
@@ -383,12 +404,18 @@ func _interaction(delta: float) -> void:
 		if Input.is_action_just_pressed("interact") and _hold_released:
 			_use(_target)
 	else:
+		# Toggle mode: one press starts the action and it fills by itself (press again to stop).
+		if Game.settings.get("toggle_holds", false) and Input.is_action_just_pressed("interact") and _hold_released:
+			_hold_auto = not _hold_auto
+		if _hold_auto:
+			pressed = true
 		if pressed:
 			_hold += delta / _target.hold_time
 			busy_moving = true
 			_target.hold_progress.emit(_hold)
 			if _hold >= 1.0:
 				_hold = 0.0
+				_hold_auto = false
 				busy_moving = false
 				_hold_released = false
 				_use(_target)
@@ -398,7 +425,8 @@ func _interaction(delta: float) -> void:
 			if _hold > 0.0:
 				busy_moving = false
 			_hold = 0.0
-		Hud.set_prompt("Hold " + Game.key_name("interact") + "   " + _target.prompt, _hold, true)
+		var verb := "Press " if Game.settings.get("toggle_holds", false) else "Hold "
+		Hud.set_prompt(verb + Game.key_name("interact") + "   " + _target.prompt, _hold, true)
 	if not Input.is_action_pressed("interact"):
 		_hold_released = true
 
@@ -460,7 +488,9 @@ func _breath_and_hurt(delta: float) -> void:
 			Audio.stop_loop("heartbeat", 3.0)
 	# Hold breath while hiding (§10): up to 8 s, then a loud gasp. Fear shortens it (to about
 	# 5.6 s with him right there): her body won't do what she tells it to.
-	if hidden and Input.is_action_pressed("hold_breath") and breath > 0.0:
+	if not hidden:
+		release_toggle("hold_breath")
+	if hidden and held("hold_breath") and breath > 0.0:
 		if not holding_breath:
 			holding_breath = true
 			Audio.duck_all(-12.0, 0.5)
@@ -468,6 +498,7 @@ func _breath_and_hurt(delta: float) -> void:
 		breath -= delta / (8.0 * lerpf(1.0, 0.7, clampf(maxf(Hud.menace, Hud.fear), 0.0, 1.0)))
 		if breath <= 0.0:
 			breath = 0.0
+			release_toggle("hold_breath")
 			holding_breath = false
 			Audio.unduck_all(0.5)
 			Audio.set_inner(false, 0.2)
@@ -515,8 +546,7 @@ func struggle() -> void:
 	shake(1.0)
 	Hud.fear = 1.0
 	Audio.loop("struggle_breath", "breathing_heavy", 0.0, 0.1, "SFX")
-	var keys := "Hold  E" if Game.settings.struggle_hold else "Mash  A  /  D"
-	Hud.show_struggle(true, keys, 0.0)
+	Hud.show_struggle(true, _struggle_keys(), 0.0)
 	_grab_hands(true)
 	await struggle_finished
 	_grab_hands(false)
@@ -571,6 +601,15 @@ func _grab_hands(on: bool) -> void:
 		_hands.append(h)
 
 
+## What the struggle prompt asks for, on the device in use and with the player's own keys.
+func _struggle_keys() -> String:
+	if Game.settings.struggle_hold:
+		return "Hold  " + Game.key_name("interact", true)
+	if Game.using_pad:
+		return "Mash  LB  /  RB"
+	return "Mash  %s  /  %s" % [Game.key_name("move_left", true), Game.key_name("move_right", true)]
+
+
 func _struggle_input(event: InputEvent) -> void:
 	if Game.settings.struggle_hold:
 		return # handled in _process via held key
@@ -580,7 +619,7 @@ func _struggle_input(event: InputEvent) -> void:
 			_struggle_progress += 0.1
 			shake(0.5)
 			Audio.play("hit_02", -18.0, 0.15)
-			Hud.show_struggle(true, "Mash  A  /  D", _struggle_progress)
+			Hud.show_struggle(true, _struggle_keys(), _struggle_progress)
 			if _struggle_progress >= 1.0:
 				_end_struggle()
 
@@ -598,7 +637,7 @@ func _process(delta: float) -> void:
 		if Input.is_action_pressed("interact"):
 			_struggle_progress += delta / 2.0
 			shake(0.3)
-			Hud.show_struggle(true, "Hold  E", _struggle_progress)
+			Hud.show_struggle(true, _struggle_keys(), _struggle_progress)
 			if _struggle_progress >= 1.0:
 				_end_struggle()
 

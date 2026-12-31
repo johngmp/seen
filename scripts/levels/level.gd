@@ -66,7 +66,7 @@ func _on_phone_raised(raised: bool) -> void:
 		return
 	if _dof_tween:
 		_dof_tween.kill()
-	if raised and int(Game.settings.quality) >= 1:
+	if raised and int(Game.settings.quality) >= 1 and bool(Game.settings.get("screen_effects", true)):
 		ca.dof_blur_far_enabled = true
 		ca.dof_blur_far_distance = 1.1
 		ca.dof_blur_far_transition = 2.5

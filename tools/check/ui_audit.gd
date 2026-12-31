@@ -4,6 +4,7 @@ extends Node
 ##   -- out=DIR tag=NAME texts=/path/ui_texts.json
 var out := "/tmp"
 var tag := "ui"
+var a11y := false
 var texts := {}
 
 func _ready() -> void:
@@ -13,7 +14,14 @@ func _ready() -> void:
 			"out": out = kv[1]
 			"tag": tag = kv[1]
 			"texts": texts = JSON.parse_string(FileAccess.get_file_as_string(kv[1]))
+			"a11y": a11y = true
 	var saved := Game.settings.duplicate(true)
+	if a11y: # the largest prompt text, single presses and a moved key, to see them on screen
+		Game.settings.hud_text_scale = 1.4
+		Game.settings.toggle_holds = true
+		Game.settings.phone_large = true
+		Game.settings.key_binds = {"sprint": KEY_K}
+		Game.apply_key_binds()
 	Game.settings.show_fps = true
 	Game.settings.chapters_reached = ["street", "subway", "home"]
 	# --- first launch: content note, then brightness
@@ -45,10 +53,13 @@ func _ready() -> void:
 	await _shot("m04_chapters")
 	menu._show_page(menu._settings)
 	await _shot("m05_settings")
+	var sc0: ScrollContainer = menu._settings.find_children("*", "ScrollContainer", true, false)[0]
+	sc0.scroll_vertical = 330
+	await _shot("m05b_settings_keys")
 	var sc: ScrollContainer = menu._settings.find_children("*", "ScrollContainer", true, false)[0]
 	sc.scroll_vertical = 100000
 	await _shot("m06_settings_end")
-	menu._show_page(menu._page("Controls", HelpText.CONTROLS))
+	menu._show_page(menu._page("Controls", HelpText.controls(), 1150.0))
 	await _shot("m07_controls")
 	menu._show_page(menu._make_support())
 	await _shot("m08_support")
@@ -66,6 +77,7 @@ func _ready() -> void:
 	get_tree().current_scene = lv
 	await _wait(6.0)
 	Hud.fade_in(0.01)
+	Hud._apply_text_scale()
 	Hud.title_label.modulate.a = 0.0
 	Hud.subtitle_card.modulate.a = 0.0
 	Game.settings.subtitle_scale = 1.55
@@ -88,7 +100,7 @@ func _ready() -> void:
 	await _wait(0.3)
 	await _shot("g02_hud_pad")
 	Game.using_pad = false
-	Hud.show_struggle(true, "Mash  A  /  D", 0.4)
+	Hud.show_struggle(true, lv.player._struggle_keys() if lv.get("player") else "Mash  A  /  D", 0.4)
 	await _shot("g03_struggle")
 	Hud.show_struggle(false)
 	var cards: Array = texts.get("cards", [["Chapter 4", "Home"]])
@@ -121,6 +133,8 @@ func _ready() -> void:
 		await _wait(1.0)
 		await _shot("g09_phone_camera")
 	Game.settings = saved
+	Game.apply_key_binds()
+	Game.save_settings() # hints seen during the run saved the test settings: put the real ones back
 	get_tree().quit()
 
 

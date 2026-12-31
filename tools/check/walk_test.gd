@@ -40,6 +40,8 @@ func _ready() -> void:
 	Game.new_game()
 	Game.settings.content_note_seen = true
 	Game.settings.struggle_hold = false
+	# toggles=1 plays with "press once instead of holding": the bot then taps to start and stop.
+	Game.settings.toggle_holds = args.get("toggles", "0") == "1"
 	Game.chapter = chapter
 	var first := {"office": "c1_start", "street": "c2_start", "subway": "c3_start", "home": "c4_start"}
 	Game.checkpoint = args.get("checkpoint", first.get(chapter, "c1_start"))
@@ -157,8 +159,21 @@ func _watch_stalker(delta: float) -> void:
 # ================================================================ input
 
 func act(action: String, on: bool) -> void:
+	if Game.settings.get("toggle_holds", false) and action in ["sprint", "slow_walk"] and is_instance_valid(level) and level.get("player"):
+		# Single-press mode: a tap flips it, so tap only when it isn't already what we want, and
+		# let go on the next frame (as a finger would).
+		if _pressed.get(action, false):
+			_send(action, false)
+			return
+		if bool(level.player._toggled.get(action, false)) != on:
+			_send(action, true)
+		return
 	if _pressed.get(action, false) == on:
 		return
+	_send(action, on)
+
+
+func _send(action: String, on: bool) -> void:
 	_pressed[action] = on
 	var e := InputEventAction.new()
 	e.action = action

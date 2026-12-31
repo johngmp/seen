@@ -28,6 +28,8 @@ func _build() -> void:
 	_slider(list, "Look sensitivity", "mouse_sensitivity", 0.03, 0.4, 0.01)
 	_toggle(list, "Invert look (Y axis)", "invert_y")
 	_toggle(list, "Struggle: hold one button instead of alternating", "struggle_hold")
+	_toggle(list, "Press once instead of holding (run, walk quietly, hold breath, use)", "toggle_holds")
+	_keys_section(list)
 	_section(list, "Camera comfort")
 	_slider(list, "Field of view", "fov", 60.0, 100.0, 1.0)
 	_toggle(list, "Head bob", "head_bob")
@@ -36,12 +38,16 @@ func _build() -> void:
 	_slider(list, "Master volume", "master_volume", 0.0, 1.0, 0.05)
 	_slider(list, "Music and drones", "music_volume", 0.0, 1.0, 0.05)
 	_slider(list, "Jump-scare stingers", "stinger_volume", 0.0, 1.0, 0.05)
+	_toggle(list, "Mono sound (both ears hear everything)", "mono_audio")
 	_section(list, "Accessibility")
 	_toggle(list, "Subtitles and sound captions", "subtitles")
 	_option(list, "Subtitle size", "subtitle_scale", ["Small", "Medium", "Large", "Largest"], [0.8, 1.0, 1.25, 1.55])
+	_option(list, "Prompt, hint and task text size", "hud_text_scale", ["Medium", "Large", "Largest"], [1.0, 1.2, 1.4])
+	_toggle(list, "Larger phone (held closer, for bigger text)", "phone_large")
 	_toggle(list, "Dark box behind subtitles", "subtitle_bg")
 	_toggle(list, "Animated subtitles (letters type in)", "subtitle_anim")
 	_toggle(list, "Photosensitivity mode (less flicker)", "photosensitive")
+	_toggle(list, "Screen effects (film grain, blur, lens distortion)", "screen_effects")
 	_toggle(list, "Chase assist after repeated catches", "chase_assist")
 	_toggle(list, "Evidence photo prompts", "evidence_prompts")
 	_toggle(list, "Show tasks (top-left corner)", "show_tasks")
@@ -90,6 +96,52 @@ func focus_first() -> void:
 		if ctl.focus_mode == Control.FOCUS_ALL and ctl.is_visible_in_tree() and not (ctl is ScrollContainer):
 			ctl.grab_focus()
 			return
+
+
+# ---------------------------------------------------------------- keyboard keys
+
+var _key_buttons := {}
+var _waiting_for := ""
+
+
+func _keys_section(list: Control) -> void:
+	_section(list, "Keyboard keys (click one, then press the new key)")
+	for r in Game.REBINDABLE:
+		var action: String = r[0]
+		var b := UIStyle.button(Game.key_name(action, true, 0), 22)
+		b.pressed.connect(func():
+			_refresh_keys()
+			_waiting_for = action
+			b.text = "Press a key…  (Esc cancels)")
+		_key_buttons[action] = b
+		list.add_child(_row(r[3], b))
+	var reset := UIStyle.button("Reset keys to default", 22)
+	reset.pressed.connect(func():
+		_waiting_for = ""
+		Game.reset_key_binds()
+		_refresh_keys())
+	list.add_child(_row("All keyboard keys", reset))
+
+
+func _refresh_keys() -> void:
+	for a in _key_buttons:
+		(_key_buttons[a] as Button).text = Game.key_name(a, true, 0)
+
+
+func _input(event: InputEvent) -> void:
+	if _waiting_for == "" or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	get_viewport().set_input_as_handled()
+	var k: int = (event as InputEventKey).physical_keycode
+	if k == KEY_NONE:
+		k = (event as InputEventKey).keycode
+	var action := _waiting_for
+	_waiting_for = ""
+	# Esc stays the pause key, and Enter stays the menu's confirm key.
+	if k not in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER]:
+		Game.rebind(action, k)
+	_refresh_keys()
+	(_key_buttons[action] as Button).grab_focus.call_deferred()
 
 
 func _section(list: Control, text: String) -> void:

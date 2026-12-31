@@ -148,6 +148,7 @@ var _fridge_use: Interactable
 var _fridge_open_t := -1.0
 var _fridge_beep_t := 0.0
 var _step_acc := 0.0
+var _step_caption_cd := 0.0
 var _step_i := 0
 var _breath_cd := 0.0
 var _finding := false
@@ -1346,6 +1347,7 @@ func _closet_and_blackout() -> void:
 	var to := Vector3(6.2, F + 0.05, -3.8)
 	biscuit.look_at(Vector3(to.x, biscuit.global_position.y, to.z), Vector3.UP)
 	Audio.play_at("cat_meow_loud", from + Vector3(0, 0.4, 0), 2.0, 0.05, 15.0)
+	Hud.caption("a loud yowl: something bolts out of the closet", 2.0)
 	Audio.stinger(-2.0)
 	player.shake(0.8)
 	Hud.flash(Color(0.1, 0.1, 0.1), 0.25, 0.4)
@@ -1366,6 +1368,7 @@ func _closet_and_blackout() -> void:
 	Audio.stop_loop("kettle", 0.05)
 	Audio.stop_loop("drip", 0.05)
 	Audio.play_at("fuse_thunk", fuse_door.global_position, 0.0, 0.0, 30.0)
+	Hud.caption("a heavy clunk; the power cuts out", 2.4)
 	set_power(false)
 	tv_standby.visible = true
 	Audio.duck_all(-30.0, 0.05)
@@ -1457,7 +1460,7 @@ func _hunt() -> void:
 		_later_hint("To call 911: {phone}, then {phone_next_thread} to the Emergency thread, then {interact}.", 7.0, 7.0)
 		get_tree().create_timer(7.5, false).timeout.connect(func():
 			if is_inside_tree() and not ended:
-				Hud.hint_once("sneak", "Ctrl to walk quietly.   C to crouch.", "Click the left stick to walk quietly.   B to crouch.", 5.0))
+				Hud.hint_once("sneak", "{Slow_walk} to walk quietly.   {Crouch} to crouch.", "Click the left stick to walk quietly.   B to crouch.", 5.0))
 
 
 ## Presence before contact: she hears him before she sees him.
@@ -1472,6 +1475,7 @@ func _presence() -> void:
 	hall_closet_door.open(70.0, 1.6)
 	await wait(1.6)
 	var steps := [Vector3(5.6, F, -6.6), Vector3(5.0, F, -6.2), Vector3(4.6, F, -5.6), Vector3(4.6, F, -5.0)]
+	Hud.caption("bare footsteps, coming out of the hall closet", 3.0)
 	for j in steps.size():
 		Audio.play_at("bare_step_%d" % (j % 6), steps[j], 0.0, 0.05, 20.0)
 		await wait(0.85)
@@ -2085,6 +2089,10 @@ func _evan() -> String:
 func _tick_ring(delta: float) -> void:
 	if ringing:
 		_ring_on += delta
+		# With "press once instead of holding", one press silences it.
+		if Game.settings.get("toggle_holds", false) and Input.is_action_just_pressed("phone_primary"):
+			_stop_ring(true)
+			return
 		if Input.is_action_pressed("phone_primary"):
 			_ring_hold += delta
 			if _ring_hold >= 1.0:
@@ -2119,7 +2127,7 @@ func _start_ring() -> void:
 	Audio.loop("ring", "ringtone", -1.0, 0.02, "Phone")
 	Audio.play("phone_vibrate", -2.0, 0.0, "Phone")
 	Hud.notify("Unknown", "Incoming call")
-	Hud.hint("Hold {phone_primary} to silence it!", 3.0)
+	Hud.hint(("Press" if Game.settings.get("toggle_holds", false) else "Hold") + " {phone_primary} to silence it!", 3.0)
 	phone.set_meta("ringing", true) # the hold silences it; it doesn't also take a photo
 
 
@@ -2196,9 +2204,10 @@ func _tick_flashlight(delta: float) -> void:
 		return
 	_flicker_t -= delta
 	if _flicker_t <= 0.0:
-		_flicker_t = randf_range(0.05, 0.5)
+		var calm: bool = Game.settings.photosensitive # a slow, shallow dip instead of a stutter
+		_flicker_t = randf_range(0.6, 1.4) if calm else randf_range(0.05, 0.5)
 		var dip := randf() < 0.15
-		phone.flashlight.light_energy = (0.6 if dip else 3.2) * (1.0 if phone.battery > 0.05 else 0.5)
+		phone.flashlight.light_energy = ((2.2 if calm else 0.6) if dip else 3.2) * (1.0 if phone.battery > 0.05 else 0.5)
 	phone.battery = maxf(0.0, phone.battery - delta / 400.0)
 
 
@@ -2497,6 +2506,7 @@ func _finish(e: String) -> void:
 		"door":
 			await _scripted_reveal(Vector3(4.4, F, -5.6))
 			Audio.play("slam_01", -2.0)
+			Hud.caption("a door slams", 1.6)
 		"window":
 			await _scripted_reveal(Vector3(9.6, F, -1.4))
 			await _climb_down()
@@ -2507,6 +2517,7 @@ func _finish(e: String) -> void:
 				stand.y = F
 				await _scripted_reveal(stand)
 			Audio.play_at("slam_03", door_4b.global_position + Vector3(0.45, 1.2, -0.5), 2.0, 0.0, 40.0)
+			Hud.caption("pounding on the front door", 2.0)
 			_clock(23, 51)
 			Hud.subtitle("Police! Open the door!", 2.6, "Officer")
 			stalker.walk_to(CLOSET_IN, 1.4, true)
@@ -3137,6 +3148,7 @@ func _tv_show(i: int) -> void:
 	tv_glow.visible = true
 	tv_glow.light_energy = 0.0
 	Audio.play_at("tv_on", TV_CENTER, -3.0, 0.0, 22.0)
+	Hud.caption("the TV switches on by itself", 2.2)
 	var tw := create_tween()
 	tw.tween_method(func(v: float): mat.set_shader_parameter("static_amount", v), 1.0, 0.04, 0.6)
 	tw.parallel().tween_property(tv_glow, "light_energy", 0.9, 0.3)
@@ -3287,6 +3299,7 @@ func _tick_his_breath(delta: float) -> void:
 		return
 	_breath_cd = randf_range(5.5, 7.5)
 	var br := Audio.play_at("breath_slow", stalker.global_position + Vector3(0, 1.62, 0), -4.0, 0.0, 9.0)
+	Hud.caption("slow breathing, right next to you", 2.2)
 	if br:
 		br.pitch_scale = randf_range(0.8, 0.86) # deeper and slower: a man, close
 
@@ -3305,6 +3318,13 @@ func _tick_bare_steps(delta: float) -> void:
 		_step_acc = 0.0
 		_step_i = (_step_i + 1 + randi() % 5) % 6
 		Audio.play_at("bare_step_%d" % _step_i, stalker.global_position + Vector3(0, 0.05, 0), -4.0 if hs < 2.0 else 1.0, 0.06, 16.0)
+		# For players who can't hear them: where his steps are, now and then, not every step.
+		_step_caption_cd -= 0.72 / maxf(hs, 0.3)
+		if _step_caption_cd <= 0.0:
+			_step_caption_cd = 7.0
+			var near := stalker.global_position.distance_to(player.global_position) < 4.0
+			var where: String = ROOM_WORDS.get(room_of(stalker.global_position), "next room")
+			Hud.caption(("%s footsteps, close, in the %s" if near else "%s footsteps in the %s") % ["running" if hs >= 2.0 else "bare", where], 2.0)
 
 
 ## Total silence for `t` seconds: music, ambience, effects and the phone. Restored by a tween on

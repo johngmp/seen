@@ -261,7 +261,12 @@ func _tick_flickers(delta: float) -> void:
 			v = 0.0
 			if fmod(f[5], 5.0) > 4.3 and randf() > 0.45:
 				v = randf_range(0.15, 0.6)
-		f[6] = lerp(float(f[6]), v, clamp(delta * 30.0, 0.0, 1.0))
+		var rate := 30.0
+		if Game.settings.photosensitive:
+			# A failing tube that hums at a steady, lower level instead of stuttering.
+			v = 0.8 if f[4] == "fault" else 0.0
+			rate = 2.0
+		f[6] = lerp(float(f[6]), v, clamp(delta * rate, 0.0, 1.0))
 		(f[0] as StandardMaterial3D).emission_energy_multiplier = f[2] * f[6]
 		if f[1]:
 			(f[1] as Light3D).light_energy = f[3] * f[6]

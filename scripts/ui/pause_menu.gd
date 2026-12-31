@@ -83,7 +83,7 @@ func _open_controls() -> void:
 	rt.add_theme_color_override("default_color", Color(1, 1, 1, 0.82))
 	rt.add_theme_constant_override("table_h_separation", 22)
 	rt.add_theme_constant_override("table_v_separation", 4)
-	rt.text = HelpText.CONTROLS
+	rt.text = HelpText.controls()
 	v.add_child(ScrollPage.new(rt, 700.0))
 	var back := UIStyle.button("Back", 26)
 	back.pressed.connect(_close_settings)

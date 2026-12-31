@@ -126,7 +126,7 @@ func _build_ui() -> void:
 	sett.pressed.connect(func(): _show_page(_settings))
 	_main.add_child(sett)
 	var ctl := UIStyle.button("Controls")
-	ctl.pressed.connect(func(): _show_page(_page("Controls", HelpText.CONTROLS, 1150.0)))
+	ctl.pressed.connect(func(): _show_page(_page("Controls", HelpText.controls(), 1150.0)))
 	_main.add_child(ctl)
 	var sup := UIStyle.button("Support")
 	sup.pressed.connect(func(): _show_page(_make_support()))
