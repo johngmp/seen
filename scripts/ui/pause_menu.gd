@@ -75,7 +75,7 @@ func _open_controls() -> void:
 	var rt := RichTextLabel.new()
 	rt.bbcode_enabled = true
 	rt.fit_content = true
-	rt.custom_minimum_size = Vector2(900, 0)
+	rt.custom_minimum_size = Vector2(1150, 0)
 	rt.add_theme_font_override("normal_font", Hud.font_regular)
 	rt.add_theme_font_override("bold_font", Hud.font_bold)
 	rt.add_theme_font_size_override("normal_font_size", 20)
@@ -84,7 +84,7 @@ func _open_controls() -> void:
 	rt.add_theme_constant_override("table_h_separation", 22)
 	rt.add_theme_constant_override("table_v_separation", 4)
 	rt.text = HelpText.CONTROLS
-	v.add_child(rt)
+	v.add_child(ScrollPage.new(rt, 700.0))
 	var back := UIStyle.button("Back", 26)
 	back.pressed.connect(_close_settings)
 	v.add_child(back)

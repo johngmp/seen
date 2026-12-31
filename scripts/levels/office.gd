@@ -191,7 +191,7 @@ func _restore(cp: String) -> void:
 			nora_chair.rotation_degrees.y = 180.0
 			player.place(NORA_CHAIR + Vector3(0.6, 0, 0.9), 20.0)
 			zones["C"].set_instant(true)
-			_set_objectives(2)
+			_set_objectives(3)
 		"c1_getout", "c1_lobby", "c1_end":
 			_clock(22, 24 if cp == "c1_getout" else 29)
 			Game.flags["photo_seen"] = true
@@ -200,7 +200,7 @@ func _restore(cp: String) -> void:
 			_desk_violated(true)
 			player.place(NORA_CHAIR + Vector3(0.6, 0, 1.2), 20.0)
 			zones["C"].set_instant(true)
-			_set_objectives(3)
+			_set_objectives(5)
 			Game.flags["elevator_on"] = true
 			elevator_screen.text = "14"
 			elevator_screen.modulate = Color(1.0, 0.6, 0.2)
@@ -337,16 +337,16 @@ func _chair_solid_when_clear() -> void:
 
 
 func _set_objectives(stage: int) -> void:
-	# 0 start, 1 report done, 2 printed, 3 get out, 4 out
+	# 0 start, 1 report done, 2 printed, 3 left on the desk, 4 find the guard, 5 get out, 6 out
 	var items := [
 		["Finish Q4 report", stage >= 1, false],
 		["Print it", stage >= 2, false],
-		["Leave it on your desk for Dana", false, stage >= 3],
+		["Leave it on your desk for Dana", stage == 3 or stage == 4, stage >= 5], # struck: it's gone
 	]
-	if stage == 2:
+	if stage == 4:
 		items.append(["Find the guard (13th floor)", false, false])
-	if stage >= 3:
-		items.append(["Get out", stage >= 4, false])
+	if stage >= 5:
+		items.append(["Get out", stage >= 6, false])
 	else:
 		items.append(["Go home", false, false])
 	Hud.set_objectives(items)
@@ -554,6 +554,7 @@ func _wave1_and_2() -> void:
 	interact.desk_drop.queue_free()
 	Hud.set_step("")
 	report_stack.visible = true
+	_set_objectives(3)
 	Audio.play("paper_01", -6.0)
 	await wait(2.0)
 	await phone.receive("unknown", "You look tired. You should go home.")
@@ -633,7 +634,7 @@ func _wave3() -> void:
 	Hud.set_step("Take the fire stairs down to 13")
 	await wait(2.0)
 	whisper("Okay. I'm getting the guard. He's on thirteen.", 3.0)
-	_set_objectives(2)
+	_set_objectives(4)
 	# The elevator's "out of service", so: the fire stairs.
 	await until_near(Vector3(3.0, 0, 4.0), 3.5)
 	director.between_beats = false
@@ -684,7 +685,7 @@ func _wave3() -> void:
 	whisper("My report's gone. And that's... that's the photo. On my screen.", 3.5)
 	Game.set_clock(22, 24)
 	await wait(2.5)
-	_set_objectives(3)
+	_set_objectives(5)
 	Game.flags["elevator_on"] = true
 	elevator_screen.text = "14"
 	elevator_screen.modulate = Color(1.0, 0.6, 0.2)
@@ -859,7 +860,7 @@ func _lobby() -> void:
 	Hud.set_step("Leave through the revolving door")
 	await interact.revolving.used
 	Game.set_clock(22, 31)
-	_set_objectives(4)
+	_set_objectives(6)
 
 
 func _until_in_car(car: Dictionary) -> void:

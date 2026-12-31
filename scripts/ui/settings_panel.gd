@@ -25,9 +25,9 @@ func _build() -> void:
 	scroll.add_child(list)
 
 	_section(list, "Controls")
-	_slider(list, "Mouse sensitivity", "mouse_sensitivity", 0.03, 0.4, 0.01)
+	_slider(list, "Look sensitivity", "mouse_sensitivity", 0.03, 0.4, 0.01)
 	_toggle(list, "Invert look (Y axis)", "invert_y")
-	_toggle(list, "Struggle: hold one key instead of alternating", "struggle_hold")
+	_toggle(list, "Struggle: hold one button instead of alternating", "struggle_hold")
 	_section(list, "Camera comfort")
 	_slider(list, "Field of view", "fov", 60.0, 100.0, 1.0)
 	_toggle(list, "Head bob", "head_bob")

@@ -4,6 +4,8 @@ extends Node
 signal evidence_added(id: String, count: int)
 signal settings_changed
 signal clock_changed(text: String)
+## The last input switched between keyboard/mouse and a controller: button names on screen follow.
+signal input_device_changed(pad: bool)
 
 const SAVE_PATH := "user://save.json"
 const SETTINGS_PATH := "user://settings.json"
@@ -91,10 +93,13 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	var was := using_pad
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
 		using_pad = true
 	elif event is InputEventKey or event is InputEventMouseButton:
 		using_pad = false
+	if using_pad != was:
+		input_device_changed.emit(using_pad)
 
 
 func _process(delta: float) -> void:

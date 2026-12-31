@@ -126,7 +126,7 @@ func _build_ui() -> void:
 	sett.pressed.connect(func(): _show_page(_settings))
 	_main.add_child(sett)
 	var ctl := UIStyle.button("Controls")
-	ctl.pressed.connect(func(): _show_page(_page("Controls", HelpText.CONTROLS)))
+	ctl.pressed.connect(func(): _show_page(_page("Controls", HelpText.CONTROLS, 1150.0)))
 	_main.add_child(ctl)
 	var sup := UIStyle.button("Support")
 	sup.pressed.connect(func(): _show_page(_make_support()))
@@ -207,14 +207,14 @@ func _make_confirm_new() -> Control:
 	return v
 
 
-func _page(title: String, body: String) -> Control:
+func _page(title: String, body: String, width := 900.0) -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 18)
 	v.add_child(UIStyle.label(title, 40, "light", 1.0))
 	var rt := RichTextLabel.new()
 	rt.bbcode_enabled = true
 	rt.fit_content = true
-	rt.custom_minimum_size = Vector2(900, 0)
+	rt.custom_minimum_size = Vector2(width, 0)
 	rt.add_theme_font_override("normal_font", Hud.font_regular)
 	rt.add_theme_font_override("bold_font", Hud.font_bold)
 	rt.add_theme_font_size_override("normal_font_size", 22)
@@ -223,7 +223,7 @@ func _page(title: String, body: String) -> Control:
 	rt.add_theme_constant_override("table_h_separation", 22)
 	rt.add_theme_constant_override("table_v_separation", 4)
 	rt.text = body
-	v.add_child(rt)
+	v.add_child(ScrollPage.new(rt, 640.0)) # long pages (Controls, Credits) scroll
 	var back := UIStyle.button("Back", 26)
 	back.pressed.connect(func(): _show_page(null))
 	v.add_child(back)

@@ -78,6 +78,7 @@ func setup(p: Node3D, cam: Camera3D) -> void:
 
 
 func _ready() -> void:
+	Game.input_device_changed.connect(_on_input_device_changed)
 	_build_mesh()
 	_build_ui()
 	_build_camera()
@@ -803,6 +804,13 @@ func _screenshot() -> void:
 		Hud.toast("Screenshot saved as evidence (%d / %d)" % [Game.evidence.size(), Game.EVIDENCE_TOTAL])
 	else:
 		Hud.toast("Screenshot saved", 1.5)
+
+
+func _on_input_device_changed(_pad: bool) -> void:
+	_update_reply_bar()
+	_refresh_tabs()
+	if app == "camera":
+		_cam_hint.text = "%s  photo     %s  flip     %s  close" % [Game.key_name("phone_primary", true), Game.key_name("phone_flip"), Game.key_name("phone_camera", true)]
 
 
 func _exit_tree() -> void:

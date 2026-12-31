@@ -70,6 +70,7 @@ var pause_menu: Control
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	(func(): Game.input_device_changed.connect(_on_input_device_changed)).call_deferred()
 	font_regular = _font(INTER, 450)
 	font_bold = _font(INTER, 650)
 	font_light = _font(INTER, 250)
@@ -653,6 +654,7 @@ func set_phone_up(on: bool) -> void:
 
 func notify(title: String, body: String) -> void:
 	notif_title.text = title
+	_notif_raw = body
 	notif_body.text = Game.keys(body)
 	if _notif_tw:
 		_notif_tw.kill()
@@ -766,7 +768,24 @@ var _hint_tw: Tween
 var _notif_tw: Tween
 
 
+## What the hint, toast and banner were given, before button names were filled in: when the
+## player switches between keyboard and controller they are filled in again.
+var _hint_raw := ["", ""] # [keyboard text, controller text]
+var _toast_raw := ""
+var _notif_raw := ""
+
+
+func _on_input_device_changed(pad: bool) -> void:
+	if _hint_raw[0] != "":
+		hint_label.text = Game.keys(_hint_raw[1] if pad and _hint_raw[1] != "" else _hint_raw[0])
+	if _toast_raw != "":
+		toast_label.text = Game.keys(_toast_raw)
+	if _notif_raw != "":
+		notif_body.text = Game.keys(_notif_raw)
+
+
 func toast(text: String, duration := 3.0) -> void:
+	_toast_raw = text
 	toast_label.text = Game.keys(text)
 	if _toast_tw:
 		_toast_tw.kill()   # a newer toast: the old one's fade-out must not hide it early
@@ -778,6 +797,7 @@ func toast(text: String, duration := 3.0) -> void:
 
 
 func hint(text: String, duration := 6.0) -> void:
+	_hint_raw = [text, ""]
 	hint_label.text = Game.keys(text)
 	if _hint_tw:
 		_hint_tw.kill()
@@ -799,6 +819,7 @@ func hint_once(key: String, keys: String, pad := "", duration := 5.0) -> bool:
 	Game.settings["hints_seen"] = seen
 	Game.save_settings() # quietly: a settings change would reset the render scale mid-chase
 	hint(pad if Game.using_pad and pad != "" else keys, duration)
+	_hint_raw = [keys, pad]
 	return true
 
 

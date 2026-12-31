@@ -13,6 +13,8 @@ func _ready():
 	Game.chapter = args.get("chapter", Game.chapter)
 	Game.checkpoint = args.get("checkpoint", "prologue")
 	Game.settings.content_note_seen = true
+	if args.get("nostory", "") == "1":
+		Game.flags["dev_no_story"] = true # build the level, run no beats
 	if args.has("quality"):
 		Game.settings.quality = int(args["quality"])
 	Game.settings.hints_seen = ["move", "run", "sneak", "laptop", "phone", "hide", "camera", "look_back"]
@@ -28,6 +30,9 @@ func _frames(n: int) -> void:
 func _run() -> void:
 	await _frames(int(args.get("first", "240")))
 	Hud.black(false)
+	if args.has("call") and inst.has_method(args["call"]):
+		inst.call(args["call"]) # e.g. _park_at_marlowe: bring a moving set piece into place
+		await _frames(30)
 	if args.get("struggle", "0") == "1":
 		inst.get("player").struggle()
 	if args.get("phone", "0") == "1":

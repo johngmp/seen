@@ -2067,19 +2067,21 @@ func _m_street(s: Node3D) -> void:
 	var bz := sz0 - 17.0
 	var bx0 := -40.0
 	var bx1 := -14.0
-	B.box(s, Vector3(bx1 - bx0, 16.0, 0.6), Vector3((bx0 + bx1) * 0.5, y1 + 8.0, bz - 0.3), m.brick, true)
+	# Four storeys, as in Chapter 4: the lobby floor and floors 2-4, with a parapet on top.
+	B.box(s, Vector3(bx1 - bx0, 12.8, 0.6), Vector3((bx0 + bx1) * 0.5, y1 + 6.4, bz - 0.3), m.brick, true)
+	B.box(s, Vector3(bx1 - bx0 + 0.3, 0.12, 0.8), Vector3((bx0 + bx1) * 0.5, y1 + 12.06, bz - 0.2), B.mat("rough_concrete", 0.6, Color(0.6, 0.6, 0.6), 0.7), false)
 	var warms := [B.emissive(Color(1.0, 0.68, 0.38), 0.55), B.emissive(Color(0.95, 0.6, 0.32), 0.35), B.emissive(Color(1.0, 0.78, 0.5), 0.75)]
 	var cold := B.emissive(Color(0.45, 0.55, 0.8), 0.3)
 	var dark_win := B.color(Color(0.02, 0.025, 0.03), 0.1, 0.3)
 	var wrng := RandomNumberGenerator.new()
 	wrng.seed = 31
-	for row in 5:
+	for row in 3: # floors 2, 3 and 4
 		for col in 8:
 			var wx := bx0 + 2.0 + col * 3.15
-			var wy := y1 + 3.6 + row * 2.8
+			var wy := y1 + 4.6 + row * 3.0
 			var r := wrng.randf()
 			var mat: Material = warms[wrng.randi() % 3] if r < 0.3 else (cold if r < 0.38 else dark_win)
-			# Her own flat, third floor, fourth from the left: dark. It should be.
+			# Her own flat, 4B: top floor, fourth from the left. Dark. It should be.
 			if row == 2 and col == 3:
 				mat = dark_win
 			var w := B.box(s, Vector3(1.3, 1.6, 0.05), Vector3(wx, wy, bz + 0.02), mat, false)
@@ -2087,6 +2089,13 @@ func _m_street(s: Node3D) -> void:
 			B.box(s, Vector3(1.45, 0.08, 0.15), Vector3(wx, wy - 0.84, bz + 0.07), B.mat("rough_concrete", 0.6, Color(0.6, 0.6, 0.6), 0.7), false)
 			m_flats.append(w)
 	var door_x := -27.0
+	# Ground floor: the lobby's windows either side of the door, and two ground-floor flats.
+	for col in [0, 1, 2, 5, 6, 7]:
+		var gx2: float = bx0 + 2.0 + col * 3.15
+		var gmat: Material = warms[0] if col == 2 or col == 5 else (dark_win if col != 6 else cold)
+		var gw := B.box(s, Vector3(1.3, 1.4, 0.05), Vector3(gx2, y1 + 1.7, bz + 0.02), gmat, false)
+		gw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		B.box(s, Vector3(1.45, 0.08, 0.15), Vector3(gx2, y1 + 0.96, bz + 0.07), B.mat("rough_concrete", 0.6, Color(0.6, 0.6, 0.6), 0.7), false)
 	B.box(s, Vector3(1.8, 2.4, 0.05), Vector3(door_x, y1 + 1.2, bz + 0.03), B.emissive(Color(1.0, 0.85, 0.6), 0.8), false)
 	B.box(s, Vector3(2.6, 0.12, 1.2), Vector3(door_x, y1 + 2.7, bz + 0.6), m.dark, false)
 	B.text(s, "31", Vector3(door_x, y1 + 3.0, bz + 0.05), 0.4, 0.0, Color(0.95, 0.9, 0.8), Hud.font_bold)

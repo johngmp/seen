@@ -54,6 +54,12 @@ var _jess_replied := false
 var _note_tex: Texture2D
 var _overlay: CanvasLayer
 var _overlay_open := false
+var _overlay_tip: Label
+
+
+func _on_input_device_changed(_pad: bool) -> void:
+	if is_instance_valid(_overlay_tip):
+		_overlay_tip.text = Game.key_name("interact") + "   continue"
 var _elevator_use: Interactable
 var _climb_use: Interactable
 var _flares: Array[Sprite3D] = []
@@ -165,6 +171,7 @@ func _start() -> void:
 	stalker.player = player
 	stalker.caught_player.connect(_on_caught)
 	player.noise.connect(_on_noise)
+	Game.input_device_changed.connect(_on_input_device_changed)
 	_threads()
 	_extras()
 	_wire()
@@ -881,6 +888,7 @@ func _show_sheets(texs: Array, each := 4.0) -> void:
 	tip.offset_top = -80
 	tip.offset_bottom = -44
 	_overlay.add_child(tip)
+	_overlay_tip = tip
 	for tex in texs:
 		tr.texture = tex
 		var t := 0.0

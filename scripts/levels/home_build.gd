@@ -709,8 +709,8 @@ func _kit_pier(b: Node3D, x: float) -> void:
 # ---------------------------------------------------------------- number 31: shell and facade
 
 func _shell() -> void:
-	var hb := 15.0
-	for k in 5:
+	var hb := 12.0 # four storeys: the lobby floor and floors 2-4; 4B is on the top floor
+	for k in 4:
 		var y0 := 3.0 * k
 		# West outer wall, with a small window at each stairwell half-landing.
 		var w_ops := [[4.8, 0.7, 1.9, 2.85]] if k < 3 else []
@@ -729,8 +729,8 @@ func _shell() -> void:
 
 
 func _facade() -> void:
-	# Brick front, five storeys, with a stone string course at each floor and a cornice.
-	for k in 5:
+	# Brick front, four storeys, with a stone string course at each floor and a cornice.
+	for k in 4:
 		var y0 := 3.0 * k
 		var ops := []
 		if k == 0:
@@ -749,15 +749,15 @@ func _facade() -> void:
 	B.box(geo, Vector3(5.85, 0.5, 0.08), Vector3(-6.225, 0.25, 0.19), m.stone, false)
 	B.box(geo, Vector3(12.8, 0.5, 0.08), Vector3(4.9, 0.25, 0.19), m.stone, false)
 	# Cornice, parapet and coping.
-	var prof := PackedVector2Array([Vector2(0.0, 14.45), Vector2(0.2, 14.45), Vector2(0.26, 14.55), Vector2(0.26, 14.7), Vector2(0.38, 14.82), Vector2(0.38, 14.98), Vector2(0.46, 15.05), Vector2(0.46, 15.22), Vector2(0.0, 15.22)])
+	var prof := PackedVector2Array([Vector2(0.0, 11.45), Vector2(0.2, 11.45), Vector2(0.26, 11.55), Vector2(0.26, 11.7), Vector2(0.38, 11.82), Vector2(0.38, 11.98), Vector2(0.46, 12.05), Vector2(0.46, 12.22), Vector2(0.0, 12.22)])
 	B.extrude(geo, prof, 20.9, Vector3(1.0, 0, 0), m.stone)
-	B.box(geo, Vector3(20.6, 0.8, 0.28), Vector3(1.0, 15.6, 0.0), m.brick, false)
-	B.box(geo, Vector3(20.8, 0.08, 0.4), Vector3(1.0, 16.04, 0.0), m.stone, false)
+	B.box(geo, Vector3(20.6, 0.8, 0.28), Vector3(1.0, 12.6, 0.0), m.brick, false)
+	B.box(geo, Vector3(20.8, 0.08, 0.4), Vector3(1.0, 13.04, 0.0), m.stone, false)
 	# Drainpipes.
 	for dx in [-9.05, 0.3]:
-		B.cylinder(geo, 0.05, 15.2, Vector3(dx, 7.6, 0.24), m.iron, false, 10)
-		B.box(geo, Vector3(0.18, 0.14, 0.2), Vector3(dx, 15.0, 0.26), m.iron, false)
-		for by in [3.0, 6.0, 9.0, 12.0]:
+		B.cylinder(geo, 0.05, 12.2, Vector3(dx, 6.1, 0.24), m.iron, false, 10)
+		B.box(geo, Vector3(0.18, 0.14, 0.2), Vector3(dx, 12.0, 0.26), m.iron, false)
+		for by in [3.0, 6.0, 9.0]:
 			B.box(geo, Vector3(0.14, 0.05, 0.1), Vector3(dx, by + 0.5, 0.19), m.iron, false)
 	# Windows: ground floor.
 	_window_unit(-8.0, -6.6, 1.0, 2.4, "blind")
@@ -769,7 +769,7 @@ func _facade() -> void:
 	# Upper floors (4B's windows are dressed from inside in _windows_4b).
 	var kinds := ["dark", "lit", "dark", "blind", "tv", "dark", "blind_lit", "dark", "lit", "dark"]
 	var ki := 0
-	for k2 in range(1, 5):
+	for k2 in range(1, 4):
 		for uw2 in UPPER_WINDOWS:
 			var y0b := 3.0 * k2
 			if k2 == 3 and uw2[0] > 0.0:
