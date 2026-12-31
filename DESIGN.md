@@ -262,7 +262,7 @@ Black screen. A phone vibrates on a desk. The view fades up on Nora's phone in h
 
 **Layout: Arbor Street → Halden Street**
 ```
- [H&P Tower]--Block 1--[Bus shelter]--Block 2--[Convenience store "QuikStop 24"]--Block 3--+
+ [H&P Tower]--Block 1--[Bus shelter]--Block 2--[Convenience store "Halden Mart 24"]--Block 3--+
                                          |                                                    |
                                    [Alley shortcut] ------------------------------------> [Loading bay/fenced lot]
                                                                                               |
@@ -285,7 +285,7 @@ Black screen. A phone vibrates on a desk. The view fades up on Nora's phone in h
   - **Alley (faster, darker):** 90 seconds of near-darkness, flashlight only. A rat scurries (Poly Haven "Street Rat"). A bin lid falls. At the far end, his silhouette crosses the alley mouth, left to right, without looking. Exits straight to the loading bay (skips the store). Director tension +2.
   - **Main street (longer, lit):** continues to the convenience store.
   - **Both routes lead to the Chase 1 start**, so the content cost is low.
-- 5:00 **QuikStop 24 (safe room):** bright fluorescents, a cheesy radio jingle, the hum of the drinks fridge. **Mrs. Okafor**, the clerk, without looking up: "Raining cats and dogs, huh." Then: "**Your friend's been waiting out there for you, love. Grey coat? He's been around here a lot lately.**"
+- 5:00 **Halden Mart 24 (safe room):** bright fluorescents, a cheesy radio jingle, the hum of the drinks fridge. **Mrs. Okafor**, the clerk, without looking up: "Raining cats and dogs, huh." Then: "**Your friend's been waiting out there for you, love. Grey coat? He's been around here a lot lately.**"
 - 6:00 Through the shop window: across the street under a streetlight, **he stands facing the store.** Still, in the rain. The player can watch him. Every time a car passes between them, he's still there.
 - 7:00 Text from "**Jess**" (actually +1 555 0143, where real Jess is 555 0134): "**Babe I'm outside your building, where are you??**" Inspecting the contact shows the wrong number. Screenshot it for **Clue 7**. *(On the alley route, this text arrives in the loading bay instead, so no route misses the clue.)*
 - 7:45 Nora (whisper): "Jess is two hours away..." Mrs. Okafor: "There's a back door, through the stockroom. Go on."

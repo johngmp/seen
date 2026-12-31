@@ -19,6 +19,7 @@ func is_gameplay() -> bool:
 
 func _ready() -> void:
 	Hud.clear_tasks() # a new chapter, or a restart: the level sets its own tasks
+	Hud.reset_overlays()
 	geo = Node3D.new()
 	geo.name = "Geometry"
 	nav = NavigationRegion3D.new()
@@ -374,3 +375,103 @@ func caught() -> void:
 	await wait(1.6)
 	Audio.unduck_all(0.1)
 	Game.restart_from_checkpoint()
+
+
+# ---------------------------------------------------------------- the phone's history (all chapters)
+
+## Every checkpoint of the night, in story order.
+const STORY_ORDER := ["prologue", "c1_start", "c1_tired", "c1_getout", "c1_lobby", "c1_end",
+	"c2_start", "c2_choice", "c2_bay", "c2_end", "c3_start", "c3_train", "c3_marlowe", "c3_end",
+	"c4_start", "c4_home", "c4_wrong", "c4_hunt", "c4_end"]
+
+
+## Was this message sent before checkpoint `cp` began? (Messages sent during the checkpoint
+## being played arrive live instead.)
+static func _sent_by(cp: String, first_cp: String) -> bool:
+	return STORY_ORDER.find(cp) >= STORY_ORDER.find(first_cp)
+
+
+## Pictures sent earlier in the night, saved so later chapters can show them again.
+static func save_phone_image(key: String, tex: Texture2D) -> void:
+	if tex == null:
+		return
+	var img := tex.get_image()
+	if img and not img.is_empty():
+		img.save_png("user://phone_%s.png" % key)
+
+
+## Pictures this level already has in memory (the office renders its own), by key.
+var phone_images := {}
+
+
+func _phone_image(key: String) -> Texture2D:
+	if phone_images.has(key):
+		return phone_images[key]
+	var path := "user://phone_%s.png" % key
+	if not FileAccess.file_exists(path):
+		return null
+	var img := Image.load_from_file(path)
+	return ImageTexture.create_from_image(img) if img else null
+
+
+## A reply Nora sent: its "Read" time, or "" when she never sent it. Chapter select (no record)
+## assumes she did, at `fallback`.
+static func _reply_read(key: String, fallback: String) -> String:
+	var v = Game.flags.get(key, fallback)
+	return v if typeof(v) == TYPE_STRING else ""
+
+
+## Rebuild everything on Nora's phone that was sent before checkpoint `cp`, the same way in every
+## chapter: one record of the night, so a restart or a later chapter never shows a different past.
+func phone_history(cp: String) -> void:
+	var phone: Phone = player.phone
+	phone.add_thread("jess", "Jess", "+1 (608) 555-0134")
+	phone.add_thread("unknown", "Unknown", "No Caller ID")
+	if _sent_by(cp, "c1_start"):
+		phone.add_history("jess", false, "Still at work?? It's FRIDAY")
+		phone.add_history("jess", true, "Q4 report. last one I swear")
+		phone.add_history("jess", false, "you said that in October")
+		phone.add_history("jess", false, "don't take the shortcut home. the alley by the pawn shop. love you")
+		phone.add_history("jess", true, "❤️", null, "Read 9:52 PM")
+		var tower := _phone_image("tower")
+		if tower:
+			phone.add_history("unknown", false, "", tower)
+		phone.add_history("unknown", true, "who is this?", null, "Seen 11:42 PM")
+		if Game.flags.get("meme", false):
+			var meme := _phone_image("meme")
+			if meme:
+				phone.add_history("jess", false, "", meme)
+			phone.add_history("jess", false, "this is biscuit when you're late")
+	if _sent_by(cp, "c1_tired"):
+		phone.add_history("unknown", false, "You look tired. You should go home.")
+	if _sent_by(cp, "c1_end"):
+		phone.add_history("unknown", false, "Jess is right. Don't take the shortcut.")
+	if _sent_by(cp, "c2_choice"):
+		phone.add_history("jess", false, "home yet?? 🙃")
+		var r2 := _reply_read("reply_c2", "10:41 PM")
+		if r2 != "":
+			phone.add_history("jess", true, "walking to the train now", null, "Read " + r2)
+	if _sent_by(cp, "c2_bay"):
+		if Game.flags.get("photo_from_behind", false):
+			var behind := _phone_image("behind")
+			if behind:
+				phone.add_history("unknown", false, "", behind)
+			phone.add_history("unknown", false, "You walk faster when you're scared.")
+		if Game.flags.get("route", "") == "alley":
+			phone.add_history("unknown", false, "I said don't take the shortcut.")
+		phone.add_thread("jess2", "Jess", "+1 (608) 555-0143", "spoofed_text")
+		phone.add_history("jess2", false, "Babe I'm outside your building, where are you??")
+	if _sent_by(cp, "c3_start"):
+		phone.add_history("unknown", false, "Run faster next time.")
+	if _sent_by(cp, "c3_train"):
+		phone.add_history("jess", false, "call me when you're home ok? love u")
+		var r3 := _reply_read("reply_c3", "11:05 PM")
+		if r3 != "":
+			phone.add_history("jess", true, "I will. Train's nearly here.", null, "Read " + r3)
+	if _sent_by(cp, "c3_marlowe"):
+		phone.add_history("unknown", false, "You always sit in the last car.")
+		if Game.flags.get("jess_call_missed", false):
+			phone.add_history("jess", false, "pick up!! where are you")
+		phone.add_history("unknown", false, "Almost home.")
+	if _sent_by(cp, "c4_start"):
+		phone.add_history("unknown", false, "Welcome home.")

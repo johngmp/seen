@@ -701,7 +701,7 @@ func _send_pending() -> void:
 
 func _update_reply_bar() -> void:
 	if _pending_reply.has(current_thread):
-		_reply_label.text = _pending_reply[current_thread] + "      ⏎ E"
+		_reply_label.text = _pending_reply[current_thread] + "      ⏎ " + Game.key_name("interact")
 		_reply_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
 	else:
 		_reply_label.text = "Message"

@@ -116,7 +116,7 @@ func _ambience() -> void:
 
 
 func _threads() -> void:
-	phone.add_thread("jess", "Jess", "+1 (555) 0134")
+	phone.add_thread("jess", "Jess", "+1 (608) 555-0134")
 	phone.add_thread("unknown", "Unknown", "No Caller ID")
 
 
@@ -166,17 +166,16 @@ func _wire_interactables() -> void:
 ## Put the room, the phone and the player in the state of checkpoint `cp`.
 func _restore(cp: String) -> void:
 	var i := ORDER.find(cp)
-	# Phone history
-	if i >= 1:
-		_history_prologue()
-	if i >= 2:
-		phone.add_history("unknown", false, "You look tired. You should go home.")
-	if i >= 5:
-		phone.add_history("unknown", false, "Jess is right. Don't take the shortcut.")
+	# Phone history: the same record every chapter rebuilds.
+	phone_images = {"tower": photo_tower_tex, "meme": meme_tex}
+	phone_history(cp)
 	if Game.flags.get("meme", false):
 		_meme_sent = true
-		phone.add_history("jess", false, "", meme_tex)
-		phone.add_history("jess", false, "this is biscuit when you're late")
+	(func():
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		save_phone_image("tower", photo_tower_tex)
+		save_phone_image("meme", meme_tex)).call_deferred()
 	# Room state
 	for z in zones.values():
 		z.set_instant(false)
@@ -230,16 +229,6 @@ func _step_for(cp: String) -> void:
 			Hud.set_step("Get out of the building")
 		"c1_end":
 			Hud.set_step("")
-
-
-func _history_prologue() -> void:
-	phone.add_history("jess", false, "Still at work?? It's FRIDAY")
-	phone.add_history("jess", true, "Q4 report. last one I swear")
-	phone.add_history("jess", false, "you said that in October")
-	phone.add_history("jess", false, "don't take the shortcut home. love you")
-	phone.add_history("jess", true, "❤️", null, "Read 9:52 PM")
-	phone.add_history("unknown", false, "", photo_tower_tex)
-	phone.add_history("unknown", true, "who is this?", null, "Seen 11:42 PM")
 
 
 # ---------------------------------------------------------------- between beats (item 7)
@@ -310,8 +299,7 @@ func _motion_light() -> void:
 
 
 func _clock(h: int, mi: int) -> void:
-	Game.clock_minutes = h * 60.0 + mi
-	Game.clock_changed.emit(Game.clock_text())
+	Game.set_clock(h, mi)
 
 
 func _sit() -> void:
@@ -373,6 +361,7 @@ func _prologue() -> void:
 	player.look_locked = true
 	await wait(1.5)
 	Audio.play("phone_vibrate", -4.0, 0.0, "Phone")
+	Hud.caption("a phone buzzes", 2.0)
 	await wait(1.6)
 	Audio.play("phone_vibrate", -4.0, 0.0, "Phone")
 	await wait(0.8)
@@ -389,7 +378,7 @@ func _prologue() -> void:
 	await wait(1.2)
 	await phone.receive("jess", "you said that in October", null, 1.6)
 	await wait(1.4)
-	await phone.receive("jess", "don't take the shortcut home. love you", null, 2.2)
+	await phone.receive("jess", "don't take the shortcut home. the alley by the pawn shop. love you", null, 2.2)
 	await wait(0.6)
 	phone.offer_reply("jess", "❤️")
 	await _await_reply("jess")
@@ -692,7 +681,7 @@ func _wave3() -> void:
 	await until_near(NORA_DESK, 3.0)
 	await wait(0.8)
 	Audio.play("low_hit", -12.0, 0.0, "Stinger")
-	whisper("My report's gone. And that... that's my wallpaper now.", 3.5)
+	whisper("My report's gone. And that's... that's the photo. On my screen.", 3.5)
 	Game.set_clock(22, 24)
 	await wait(2.5)
 	_set_objectives(3)
@@ -719,6 +708,7 @@ func _desk_violated(on: bool) -> void:
 func _footsteps_above() -> void:
 	# Heavy steps one flight up that stop when she stops.
 	_stairs_footsteps = true
+	Hud.caption("heavy footsteps, one flight up", 2.6)
 	var t := 0.0
 	while _stairs_footsteps and t < 18.0:
 		var moving := Vector2(player.velocity.x, player.velocity.z).length() > 0.5
@@ -803,7 +793,7 @@ func _wave4() -> void:
 	Audio.play_at("elevator_ding", CAR14, -4.0)
 	elevator_screen.text = "14  ▼"
 	await car_doors(c14, true)
-	c14.button.prompt = "Press L"
+	c14.button.prompt = "Press the L button"
 	c14.button.enabled = true
 	Hud.set_step("Take the elevator to the lobby")
 	await c14.button.used
@@ -886,7 +876,7 @@ func _move_player(offset: Vector3) -> void:
 
 func _corridor_choice(car: Dictionary, blocker: Node3D) -> void:
 	var door: Vector3 = car.node.global_position + Vector3(0.7, 0, 0)
-	car.button.prompt = "Hold to close the doors"
+	car.button.prompt = "Close the doors"
 	car.button.hold_time = 1.0
 	car.button.enabled = true
 	var state := {"closing": false}
@@ -905,7 +895,7 @@ func _corridor_choice(car: Dictionary, blocker: Node3D) -> void:
 	var walk_speed := 1.1 * stalker.chase_speed_scale
 	while true:
 		await get_tree().physics_frame
-		var dt := get_physics_process_delta_time()
+		var dt := step_dt()
 		t += dt
 		var dist: float = stalker.global_position.x - door.x
 		if not walking and (t > 3.0 or state.closing):

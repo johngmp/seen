@@ -8,6 +8,14 @@ extends Level
 ## Floors are 3 m apart and 4B's floor is at F = 9. Player yaw 0 faces -Z (into the building).
 
 const F := 9.0
+var _microwave_clock: Label3D
+
+
+func _on_story_clock(t: String) -> void:
+	if is_instance_valid(_microwave_clock):
+		_microwave_clock.text = t.split(" ")[0]
+
+
 const CEIL := 2.7
 const ROAD_DROP := 0.12
 const START := Vector3(-2.5, 0.05, 6.0) # on the street; yaw 0 faces the entrance
@@ -927,7 +935,7 @@ func _lobby() -> void:
 	B.box(geo, Vector3(0.012, 0.74, 1.24), Vector3(-4.966, 1.55, -3.25), m.cork, false)
 	var notes := [
 		[Vector3(0, 1.75, -3.6), Vector2(0.24, 0.3), "ELEVATOR OUT OF ORDER\n\nRepair scheduled for Monday. Please use the stairs.\n\n- Management", Hud.font_bold, 0.016],
-		[Vector3(0, 1.72, -3.12), Vector2(0.2, 0.16), "BINS OUT\nTHURSDAY\nNIGHT", Hud.font_bold, 0.022],
+		[Vector3(0, 1.72, -3.12), Vector2(0.2, 0.16), "TRASH OUT\nTHURSDAY\nNIGHT", Hud.font_bold, 0.022],
 		[Vector3(0, 1.38, -3.55), Vector2(0.21, 0.24), "FIRE DOORS MUST BE KEPT CLOSED AT ALL TIMES", Hud.font_bold, 0.018],
 		[Vector3(0, 1.4, -3.05), Vector2(0.2, 0.24), "Has anyone else heard someone on the stairs late at night?\n- 2C", Hud.font_hand, 0.026],
 		[Vector3(0, 1.73, -2.78), Vector2(0.15, 0.2), "PIANO LESSONS\nbeginners welcome\nask for Ines, 1D", Hud.font_regular, 0.016],
@@ -978,7 +986,7 @@ func _elevator(cx: float, y: float, zf: float) -> void:
 	sign_root.rotation.z = 0.04
 	B.box(sign_root, Vector3(0.3, 0.4, 0.002), Vector3.ZERO, m.paper, false)
 	B.text(sign_root, "OUT OF\nORDER", Vector3(0, 0.08, 0.002), 0.05, 0.0, Color(0.6, 0.05, 0.04), Hud.font_bold)
-	B.text(sign_root, "Engineer booked.\nSorry for any\ninconvenience.", Vector3(0, -0.09, 0.002), 0.018, 0.0, Color(0.1, 0.1, 0.1), Hud.font_regular)
+	B.text(sign_root, "Repair scheduled.\nSorry for any\ninconvenience.", Vector3(0, -0.09, 0.002), 0.018, 0.0, Color(0.1, 0.1, 0.1), Hud.font_regular)
 	for tx in [-0.13, 0.13]:
 		B.box(sign_root, Vector3(0.07, 0.025, 0.003), Vector3(tx, 0.2, 0.001), B.color(Color(0.85, 0.8, 0.6), 0.3), false)
 
@@ -1082,7 +1090,7 @@ func _stairwell() -> void:
 func _fire_sign(parent: Node3D, pos: Vector3, yaw: float) -> void:
 	var s := B.cylinder(parent, 0.08, 0.004, pos, B.color(Color(0.1, 0.25, 0.6), 0.4))
 	s.rotation = Vector3(PI * 0.5, deg_to_rad(yaw), 0)
-	B.text(parent, "FIRE DOOR\nKEEP SHUT", pos + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0, 0, 0.004), 0.017, yaw, Color(0.95, 0.95, 0.95), Hud.font_bold)
+	B.text(parent, "FIRE DOOR\nKEEP CLOSED", pos + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0, 0, 0.004), 0.017, yaw, Color(0.95, 0.95, 0.95), Hud.font_bold)
 
 
 ## One flight of solid concrete stairs from `bottom` to `top` (axis-aligned run), with its sloped
@@ -1883,6 +1891,8 @@ func _kitchen() -> void:
 	B.box(geo, Vector3(0.005, 0.2, 0.33), Vector3(0.442, F + 1.05, -2.95), m.screen_off, false)
 	var mclock := B.text(geo, "11:41", Vector3(0.445, F + 1.12, -2.73), 0.03, 90.0, Color(0.3, 1.0, 0.5), null, 0.0, true)
 	_power_labels.append(mclock)
+	_microwave_clock = mclock
+	Game.clock_changed.connect(_on_story_clock) # a method: freed with the level, unlike a lambda
 	var board := B.prop(geo, "wooden_cutting_board", Vector3(0.33, F + 0.91, -1.4), 80.0, 1.0, false)
 	B.prop(geo, "lemon", Vector3(0.35, _top_of(board), -1.38), 0.0, 1.0, false)
 	B.cbox(geo, Vector3(0.12, 0.22, 0.1), Vector3(0.1, F + 1.02, -1.12), m.oak, 0.015, false)
@@ -2013,7 +2023,7 @@ func _build_polaroid(vp: SubViewport, defaced: bool) -> void:
 			scr.default_color = Color(0.03, 0.03, 0.04, 0.95)
 			root.add_child(scr)
 	var lab := Label.new()
-	lab.text = "N + J, Brighton"
+	lab.text = "N + J, Cape May"
 	lab.add_theme_font_override("font", Hud.font_hand)
 	lab.add_theme_font_size_override("font_size", 26)
 	lab.add_theme_color_override("font_color", Color(0.15, 0.15, 0.3))
@@ -2264,7 +2274,7 @@ func _bedroom() -> void:
 		var nb := B.box(geo, Vector3(0.003, 0.13, 0.11), Vector3(6.503, F + float(nt[0]), float(nt[1])), B.color(nt[2], 0.85), false)
 		nb.rotation.x = rng.randf_range(-0.12, 0.12)
 		_sphere(geo, 0.007, Vector3(6.507, F + float(nt[0]) + 0.05, float(nt[1])), B.color(Color(0.8, 0.1, 0.1), 0.3))
-	B.text(geo, "rent 1st\ndentist thu\nmum bday!", Vector3(6.506, F + 1.33, -1.86), 0.016, 90.0, Color(0.15, 0.15, 0.3), Hud.font_hand)
+	B.text(geo, "rent 1st\ndentist thu\nmom bday!", Vector3(6.506, F + 1.33, -1.86), 0.016, 90.0, Color(0.15, 0.15, 0.3), Hud.font_hand)
 	# A full-length mirror on the outer wall, a rug, a chair for clothes, plants and pictures.
 	B.cbox(geo, Vector3(0.03, 1.62, 0.52), Vector3(10.96, F + 0.92, -1.3), m.oak, 0.01, false)
 	B.box(geo, Vector3(0.005, 1.52, 0.42), Vector3(10.943, F + 0.92, -1.3), m.mirror, false)
@@ -2736,8 +2746,8 @@ func _hide_spots() -> void:
 	# under the bed, low in the tub, crouched behind the sofa.
 	var spots := {
 		"bed": {"pos": Vector3(9.95, F + 0.05, -4.4), "yaw": 180.0, "crouch": true, "look": Vector3(9.4, F, -2.9), "eye": 0.2, "prompt": "Hide under the bed", "at": Vector3(9.9, F + 0.3, -3.55), "size": Vector3(1.6, 0.6, 0.3)},
-		"tub": {"pos": Vector3(0.9, F + 0.05, -8.02), "yaw": 180.0, "crouch": true, "look": Vector3(1.0, F, -7.1), "eye": 0.55, "prompt": "Hide in the bath", "at": Vector3(0.9, F + 0.8, -7.66), "size": Vector3(1.5, 1.0, 0.25)},
-		"hall_closet": {"pos": Vector3(5.75, F + 0.05, -7.3), "yaw": 90.0, "crouch": false, "look": Vector3(4.2, F, -7.3), "eye": 1.55, "prompt": "Hide in the closet", "at": Vector3(5.12, F + 1.1, -7.3), "size": Vector3(0.25, 1.6, 0.7)},
+		"tub": {"pos": Vector3(0.9, F + 0.05, -8.02), "yaw": 180.0, "crouch": true, "look": Vector3(1.0, F, -7.1), "eye": 0.55, "prompt": "Hide in the tub", "at": Vector3(0.9, F + 0.8, -7.66), "size": Vector3(1.5, 1.0, 0.25)},
+		"hall_closet": {"pos": Vector3(5.75, F + 0.05, -7.3), "yaw": 90.0, "crouch": false, "look": Vector3(4.2, F, -7.3), "eye": 1.55, "prompt": "Hide in the hall closet", "at": Vector3(5.12, F + 1.1, -7.3), "size": Vector3(0.25, 1.6, 0.7)},
 		"sofa": {"pos": Vector3(3.15, F + 0.05, -2.45), "yaw": -90.0, "crouch": true, "look": Vector3(3.2, F, -0.8), "eye": 0.75, "prompt": "Hide behind the sofa", "at": Vector3(3.3, F + 0.6, -2.45), "size": Vector3(0.4, 0.8, 1.6)},
 	}
 	for k in spots.keys():
@@ -2793,7 +2803,7 @@ func _lobby_extra() -> void:
 	B.cbox(geo, Vector3(0.7, 0.9, 0.03), Vector3(0.4, 1.6, -9.98), m.oak, 0.01, false)
 	B.box(geo, Vector3(0.62, 0.82, 0.005), Vector3(0.4, 1.6, -9.962), B.color(Color(0.08, 0.08, 0.09), 0.6), false)
 	B.text(geo, "31 MARLOWE COURT", Vector3(0.4, 1.95, -9.955), 0.035, 0.0, Color(0.85, 0.8, 0.65), Hud.font_bold)
-	var names := "1A  KOWALSKI\n1B  OKAFOR\n2A  BRENNAN\n2C  HALE\n3A  MORENO\n3B  ---\n4A  PRICE\n4B  VALE\n4C  LINDQVIST\n4D  ---"
+	var names := "1A  KOWALSKI\n1B  ADEYEMI\n1D  SILVA\n2A  BRENNAN\n2C  DUNNE\n3A  MORENO\n3B  ---\n4A  PRICE\n4B  VALE\n4C  LINDQVIST"
 	B.text(geo, names, Vector3(0.4, 1.55, -9.955), 0.028, 0.0, Color(0.9, 0.88, 0.8), null, 0.0, true)
 	# A bin and a wet-weather mat; damp stains in the corner.
 	B.prop(geo, "metal_trash_can", Vector3(-4.6, 0, -9.6), 0.0, 0.8, true)

@@ -476,7 +476,7 @@ func _build_laptop_ui() -> void:
 	var pt := _l("●  Remote support session active", 20, Hud.font_bold, Color(0.5, 1.0, 0.6))
 	pt.position = Vector2(18, 16)
 	pop.add_child(pt)
-	var ps := _l("Your screen is being viewed by\nHP-IT-SUPPORT  ·  session 4471", 17, Hud.font_regular, Color(1, 1, 1, 0.75))
+	var ps := _l("Your screen is being viewed by\nH&P IT SUPPORT  ·  session 4471", 17, Hud.font_regular, Color(1, 1, 1, 0.75))
 	ps.position = Vector2(18, 54)
 	pop.add_child(ps)
 	laptop_ui.popup = pop
@@ -909,7 +909,7 @@ func _floor_13() -> void:
 	em.emission = Color(0.95, 0.96, 1.0)
 	em.emission_energy_multiplier = 0.9
 	guard_screen.material_override = em
-	var et := B.text(gm, "From: facilities-noreply@hp-admin.it\nTo: Marcus Hale\nSubject: Tonight\n\nMarcus,\nyour shift tonight is canceled.\nNo cover needed. Go home.\n— Facilities", Vector3(0, 0.37, -0.012), 0.0145, 180.0, Color(0.1, 0.1, 0.15), Hud.font_regular, 0.5)
+	var et := B.text(gm, "From: Facilities <it-admin@halvorsenpike.com>\nTo: Marcus Hale\nSubject: Tonight\n\nMarcus,\nYour shift tonight is canceled.\nNo cover needed. Go home.\n— Facilities", Vector3(0, 0.37, -0.012), 0.0145, 180.0, Color(0.1, 0.1, 0.15), Hud.font_regular, 0.5)
 	et.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	EvidenceSpot.create(self, "shift_email", Vector3(10.0, y + 0.79 + 0.37, 6.44), 1.8)
 	# CCTV wall: 2 rows of 3 monitors on the wall behind the desk
@@ -955,7 +955,7 @@ func _cctv(base: Vector3) -> void:
 		["CAM 03  14F KITCHEN", Vector3(5.7, 2.7, 15.6), Vector3(2.0, 0.8, 10.5)],
 		["CAM 04  14F OPEN PLAN C", Vector3(23.8, 2.75, 9.0), NORA_DESK + Vector3(0, -0.3, 0)],
 		["CAM 05  STAIRS 14", Vector3(5.6, 2.8, 7.6), Vector3(3.0, 0.0, 1.0)],
-		["CAM 06  GROUND LOBBY", Vector3(-102.0, 4.2, 77.0), Vector3(-112.0, 0.5, 70.0)],
+		["CAM 06  LOBBY", Vector3(-102.0, 4.2, 77.0), Vector3(-112.0, 0.5, 70.0)],
 	]
 	cctv_mat_static = B.shader_mat("res://shaders/cctv.gdshader", {"static_amount": 1.0})
 	B.box(geo, Vector3(2.95, 1.4, 0.1), base + Vector3(0, 1.75, 0.02), m.dark_metal, false)
@@ -1050,7 +1050,7 @@ func _car(o: Vector3, label: String) -> Dictionary:
 		B.text(panel, lbl, Vector3(-0.013, 0.2 - i * 0.075, 0.04), 0.03, -90.0, Color(0.15, 0.15, 0.15), Hud.font_bold)
 	var bopen := B.text(panel, "◀ ▶    ▶ ◀", Vector3(-0.013, -0.25, 0.0), 0.022, -90.0, Color(0.15, 0.15, 0.15), Hud.font_bold)
 	bopen.name = "OpenClose"
-	c.button = Interactable.create(n, Vector3(0.3, 0.6, 0.35), Vector3(-0.2, 1.25, 0.72), "Press L")
+	c.button = Interactable.create(n, Vector3(0.3, 0.6, 0.35), Vector3(-0.2, 1.25, 0.72), "Press the L button")
 	c.button.enabled = false
 	# Floor display above the door, inside
 	var disp := B.box(n, Vector3(0.02, 0.14, 0.3), Vector3(-0.13, 2.32, 0), m.black_plastic, false)

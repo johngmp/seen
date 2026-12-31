@@ -13,7 +13,7 @@ const EVIDENCE_NAMES := {
 	"ticket_note": "IT ticket note on Nora's laptop",
 	"webcam_popup": "Remote support popup",
 	"staff_board": "Defaced staff board (E. Marsh)",
-	"shift_email": "Fake 'shift cancelled' email",
+	"shift_email": "Fake 'shift canceled' email",
 	"spoofed_text": "Text from a spoofed number",
 	"lanyard": "Dropped staff lanyard",
 	"hidden_camera": "Hidden camera",
@@ -72,6 +72,12 @@ const KEEP_FLAGS := ["completed"]
 var clock_minutes := 21.0 * 60.0 + 51.0
 var clock_running := false
 var clock_rate := 1.0 / 25.0 # story minutes per real second while running
+## The story's fixed moments (DESIGN.md, In-story clock), in minutes. Between two of them the clock
+## runs, but it never reaches the next one on its own: a slow player can't arrive home at 11:50
+## and miss the 11:42 blackout. Each beat sets its own time with set_clock.
+const CLOCK_BEATS := [1311, 1312, 1318, 1324, 1329, 1332, 1335, 1337, 1344, 1349, 1351,
+	1358, 1364, 1373, 1382, 1389, 1401, 1406, 1411, 1414, 1420, 1422, 1431, 1449]
+var clock_cap := INF
 
 
 func _ready() -> void:
@@ -95,17 +101,21 @@ func _process(delta: float) -> void:
 	_adapt_resolution(delta)
 	if clock_running and not get_tree().paused:
 		var before := int(clock_minutes)
-		clock_minutes += delta * clock_rate
+		clock_minutes = minf(clock_minutes + delta * clock_rate, clock_cap)
 		if int(clock_minutes) != before:
 			clock_changed.emit(clock_text())
 
 
 # ---------------------------------------------------------------- clock
 
+## Jump to a story beat: exactly this time, and the clock then runs until just short of the next beat.
 func set_clock(h: int, m: int) -> void:
-	var v := float(h * 60 + m)
-	if v > clock_minutes or abs(v - clock_minutes) > 60.0:
-		clock_minutes = v
+	clock_minutes = float(h * 60 + m)
+	clock_cap = INF
+	for b in CLOCK_BEATS:
+		if b > clock_minutes:
+			clock_cap = b - 0.5
+			break
 	clock_changed.emit(clock_text())
 
 
@@ -253,9 +263,14 @@ var transitioning := false
 
 
 func go_to(path: String, fade_time := 1.0) -> void:
+	if transitioning:
+		return # a second press during the fade
 	transitioning = true
-	get_tree().paused = false
+	# The old scene stays frozen while the screen fades (Hud and Audio keep running), so nothing
+	# can happen in a level that is being left: no grab, no checkpoint reached behind the fade.
+	get_tree().paused = true
 	await Hud.fade_out(fade_time)
+	get_tree().paused = false
 	get_tree().change_scene_to_file(path)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -576,7 +591,8 @@ func mark_chapter_reached(ch: String) -> void:
 	var reached: Array = settings.get("chapters_reached", [])
 	if not reached.has(ch):
 		reached.append(ch)
-		set_setting("chapters_reached", reached)
+		settings["chapters_reached"] = reached
+		save_settings()
 
 
 func chapter_reached(ch: String) -> bool:

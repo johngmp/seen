@@ -94,6 +94,7 @@ func _open_controls() -> void:
 
 func _open_settings() -> void:
 	_main.get_parent().visible = false
+	_settings._build() # fresh: the main menu may have changed settings since this was built
 	_settings.visible = true
 	_settings.focus_first.call_deferred()
 

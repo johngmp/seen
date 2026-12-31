@@ -415,6 +415,7 @@ func _reset_mix() -> void:
 	_mix_tweens.clear()
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Ambience"), 0.0)
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Body"), 0.0)
+	Game.apply_audio_settings() # the Music bus back to its setting, whatever a level left it at
 	for bus in ["SFX", "Ambience", "Music"]:
 		var bi := AudioServer.get_bus_index(bus)
 		for k in AudioServer.get_bus_effect_count(bi):

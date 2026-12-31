@@ -35,6 +35,7 @@ var speed_scale := 1.0
 var adrenaline := false
 var busy_moving := false # set by scripted actions so light zones treat her as moving
 var hidden := false
+var _axis_held := {}
 var eye_override := -1.0 # e.g. seated eye height
 
 var stamina := 1.0
@@ -140,11 +141,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	if frozen:
 		return
 	for a in ["phone", "flashlight", "phone_camera", "phone_flip", "phone_scroll_up", "phone_scroll_down", "phone_next_thread"]:
-		if event.is_action_pressed(a):
-			phone.handle_action(a)
-			get_viewport().set_input_as_handled()
-			return
-	if event.is_action_pressed("phone_primary") and phone.raised:
+		if event is InputEventJoypadMotion and event.is_action(a):
+			# A trigger sends motion events the whole time it is held: act once per pull.
+			if event.is_action_released(a):
+				_axis_held.erase(a)
+				continue
+			if _axis_held.has(a) or not event.is_action_pressed(a):
+				continue
+			_axis_held[a] = true
+		elif not event.is_action_pressed(a):
+			continue
+		if a == "phone_flip" and hidden:
+			continue # on a controller, holding your breath shares this button
+		phone.handle_action(a)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("phone_primary") and phone.raised and not phone.has_meta("ringing"):
 		phone.handle_action("phone_primary")
 		return
 	if event.is_action_pressed("interact"):

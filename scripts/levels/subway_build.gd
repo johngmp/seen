@@ -431,7 +431,7 @@ func _posters() -> void:
 		["NOCTURNE", "Sleep like no one's watching.", "Mattresses made in the city", Color(0.12, 0.06, 0.18), Color(0.92, 0.86, 0.95), Color(0.55, 0.35, 0.7)],
 		["THE GLASSHOUSE", "A new play. Now at the Corvid.", "\"Unbearably tense\" — Evening Post", Color(0.04, 0.04, 0.04), Color(0.95, 0.92, 0.9), Color(0.7, 0.06, 0.06)],
 		["VEIL", "Be seen.", "Eau de Parfum", Color(0.08, 0.04, 0.06), Color(0.95, 0.88, 0.85), Color(0.55, 0.12, 0.25)],
-		["TRAVELLING LATE?", "Stay in the lit areas.", "Help points on every platform. Staff are here to help.", Color(0.02, 0.32, 0.34), Color(1, 1, 1), Color(0.95, 0.8, 0.2)],
+		["TRAVELING LATE?", "Stay in the lit areas.", "Help points on every platform. Staff are here to help.", Color(0.02, 0.32, 0.34), Color(1, 1, 1), Color(0.95, 0.8, 0.2)],
 		["CITY ZOO", "The night house is open.", "Meet the animals that never sleep", Color(0.08, 0.14, 0.08), Color(0.92, 0.95, 0.85), Color(0.4, 0.7, 0.3)],
 	]
 	for d in designs:
@@ -484,7 +484,7 @@ func _ad_cards() -> void:
 		["THE GLASSHOUSE", "Now at the Corvid. Don't come alone.", Color(0.04, 0.04, 0.04), Color(0.95, 0.92, 0.9), Color(0.7, 0.06, 0.06)],
 		["QUILLBY'S", "Fresh bread until midnight.", Color(0.85, 0.72, 0.5), Color(0.25, 0.12, 0.05), Color(0.6, 0.3, 0.1)],
 		["LEARN A LANGUAGE", "12 weeks. Evenings. Ashby College.", Color(0.95, 0.85, 0.2), Color(0.1, 0.1, 0.1), Color(0.1, 0.1, 0.1)],
-		["LOST PROPERTY", "Left something behind? We keep everything.", Color(0.2, 0.2, 0.22), Color(0.9, 0.9, 0.88), Color(0.85, 0.5, 0.1)],
+		["LOST AND FOUND", "Left something behind? We keep everything.", Color(0.2, 0.2, 0.22), Color(0.9, 0.9, 0.88), Color(0.85, 0.5, 0.1)],
 	]
 	var cards: Array[Texture2D] = []
 	for d in designs:
@@ -584,7 +584,7 @@ func _halden_entrance() -> void:
 	for i in 3:
 		B.box(geo, Vector3(1.0, 0.04, 0.2), Vector3(0, 3.0 + rise * (i + 0.5) / 3.0 - 0.1, 0.2 + run * (i + 0.5) / 3.0), m.tube, false)
 	B.omni(geo, Vector3(0, 2.4, 3.0), Color(0.86, 0.96, 1.0), 0.9, 6.0)
-	B.text(geo, "Way out  ·  Arbor Street", Vector3(0, 2.75, 0.02), 0.11, 180.0, Color(1, 1, 1), Hud.font_bold, 0.0, true)
+	B.text(geo, "Exit  ·  Arbor Street", Vector3(0, 2.75, 0.02), 0.11, 180.0, Color(1, 1, 1), Hud.font_bold, 0.0, true)
 	B.box(geo, Vector3(2.4, 0.26, 0.05), Vector3(0, 2.75, 0.06), m.teal, false)
 
 
@@ -678,8 +678,8 @@ func _dress_ticket_hall() -> void:
 	# Signs: way out, CCTV, no smoking; a clock over the gates that is two minutes slow.
 	# Each face reads for the people walking toward it (a label at rot_y reads from that side):
 	# the way out for those leaving (walking +Z), the platforms for those coming in (walking -Z).
-	_hanging_sign(Vector3(0, h - 0.55, -2.6), 180.0, "↑  Way out  ·  Arbor Street", "Platforms 1 & 2  ↑")
-	_hanging_sign(Vector3(0, h - 0.55, -8.4), 0.0, "Platforms 1 & 2  ↑", "↑  Way out  ·  Arbor Street")
+	_hanging_sign(Vector3(0, h - 0.55, -2.6), 180.0, "↑  Exit  ·  Arbor Street", "Platforms 1 & 2  ↑")
+	_hanging_sign(Vector3(0, h - 0.55, -8.4), 0.0, "Platforms 1 & 2  ↑", "↑  Exit  ·  Arbor Street")
 	_wall_sign(Vector3(-9.83, 2.2, -11.4), 90.0, "CCTV in operation\nfor your safety", Color(0.95, 0.8, 0.15))
 	_wall_sign(Vector3(9.83, 2.2, -2.4), -90.0, "No smoking\nanywhere on the network", Color(0.85, 0.85, 0.83))
 	B.prop(geo, "wall_clock", Vector3(4.2, 2.9, -15.83), 0.0, 1.6, false)
@@ -763,7 +763,7 @@ func _ticket_office(p: Vector3) -> void:
 		bg.size = root.size
 		root.add_child(bg)
 		var l := Label.new()
-		l.text = "OFFICE CLOSED\n22:00 – 06:00\nPlease use the\nticket machines"
+		l.text = "OFFICE CLOSED\n10 PM – 6 AM\nPlease use the\nticket machines"
 		l.add_theme_font_override("font", Hud.font_bold)
 		l.add_theme_font_size_override("font_size", 26)
 		l.add_theme_color_override("font_color", Color(0.05, 0.25, 0.3))
@@ -865,7 +865,7 @@ func _route_map(p: Vector3, rot_y: float) -> void:
 		you.position = Vector2(30, 290)
 		root.add_child(you)
 		var foot := Label.new()
-		foot.text = "Last trains: about 00:05 Mon–Sat"
+		foot.text = "Last train: about 11:10 PM"
 		foot.add_theme_font_override("font", Hud.font_regular)
 		foot.add_theme_font_size_override("font_size", 20)
 		foot.add_theme_color_override("font_color", Color(0.3, 0.3, 0.3))
@@ -1189,7 +1189,7 @@ func _p2_exit() -> void:
 		B.box(geo, Vector3(3.0, 0.2, 0.3), Vector3(x, y + 0.1 + i * 0.2, z0 - 3.2 - i * 0.3), m.terrazzo, true)
 	B.box(geo, Vector3(3.3, 3.0, 0.3), Vector3(x, y + 1.5, z0 - 6.15), m.tile, true)
 	B.box(geo, Vector3(2.6, 0.36, 0.06), Vector3(x, y + 3.15, z0 + 0.2), m.teal, false)
-	B.text(geo, "Way out", Vector3(x, y + 3.15, z0 + 0.24), 0.12, 0.0, Color(1, 1, 1), Hud.font_bold, 0.0, true)
+	B.text(geo, "Exit", Vector3(x, y + 3.15, z0 + 0.24), 0.12, 0.0, Color(1, 1, 1), Hud.font_bold, 0.0, true)
 	var t := fixture(geo, Vector3(x, y + 2.75, z0 - 2.0), 1.0, 0.0, m.tube_dead)
 	t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -1322,7 +1322,7 @@ func _platform_dressing() -> void:
 	# Platform numbers on the column line.
 	for px in [-31.5, 10.5]:
 		name_sign(geo, Vector3(px, y + 2.6, (T1_Z + T2_Z) * 0.5 + 0.37), 0.0, "1  ·  Marlowe Park", m.teal, 2.4)
-		name_sign(geo, Vector3(px, y + 2.6, (T1_Z + T2_Z) * 0.5 - 0.37), 180.0, "2  ·  Halden St", m.teal, 2.4)
+		name_sign(geo, Vector3(px, y + 2.6, (T1_Z + T2_Z) * 0.5 - 0.37), 180.0, "2  ·  Not in service", m.teal, 2.4)
 
 
 ## Services, cabinets, painted warnings and the grime of a station that is cleaned at 5 am.
@@ -1343,12 +1343,12 @@ func _platform_wear() -> void:
 	_fire_point(Vector3(30.0, y, P2_Z1 + 0.17), 0.0)
 	_staff_door(Vector3(-36.0, y, P1_Z0 - 0.19), 180.0)
 	_staff_door(Vector3(-30.0, y, P2_Z1 + 0.19), 0.0)
-	# MIND THE GAP painted along both edges.
+	# WATCH THE GAP painted along both edges.
 	for z in [P1_Z1 + 0.95, P2_Z0 - 0.95]:
 		var face := 0.0 if z > -45.0 else 180.0
 		var x := -40.0
 		while x < 41.0:
-			var l := B.text(geo, "MIND THE GAP", Vector3(x, y + 0.012, z), 0.22, 0.0, Color(0.92, 0.9, 0.85, 0.85), Hud.font_bold)
+			var l := B.text(geo, "WATCH THE GAP", Vector3(x, y + 0.012, z), 0.22, 0.0, Color(0.92, 0.9, 0.85, 0.85), Hud.font_bold)
 			l.basis = Basis(Vector3.UP, deg_to_rad(face)) * Basis(Vector3.RIGHT, -PI * 0.5)
 			x += 10.0
 	# Wear: grime along the skirting, leaks from the ceiling, gum everywhere people stand.
@@ -1381,7 +1381,7 @@ func _equipment_cabinet(p: Vector3, rot_y: float) -> void:
 		for k in 6:
 			B.box(root, Vector3(0.5, 0.015, 0.01), Vector3(dx, 0.25 + k * 0.04, 0.525), m.dark, false)
 	B.cbox(root, Vector3(0.3, 0.2, 0.01), Vector3(-0.4, 1.55, 0.525), m.yellow, 0.004, false)
-	B.text(root, "DANGER\n415 V", Vector3(-0.4, 1.55, 0.532), 0.04, 0.0, Color(0.05, 0.05, 0.05), Hud.font_bold)
+	B.text(root, "DANGER\n600 V", Vector3(-0.4, 1.55, 0.532), 0.04, 0.0, Color(0.05, 0.05, 0.05), Hud.font_bold)
 	B.text(root, "SIGNALLING EQUIPMENT · STAFF ONLY", Vector3(0.4, 1.7, 0.532), 0.025, 0.0, Color(0.9, 0.9, 0.88), Hud.font_bold)
 
 
@@ -1391,7 +1391,7 @@ func _fire_point(p: Vector3, rot_y: float) -> void:
 	root.position = p
 	root.rotation.y = deg_to_rad(rot_y)
 	B.cbox(root, Vector3(0.9, 0.36, 0.02), Vector3(0, 1.95, 0.01), m.red, 0.006, false)
-	B.text(root, "FIRE POINT", Vector3(0, 1.95, 0.025), 0.07, 0.0, Color(1, 1, 1), Hud.font_bold, 0.0, true)
+	B.text(root, "FIRE EXTINGUISHER", Vector3(0, 1.95, 0.025), 0.045, 0.0, Color(1, 1, 1), Hud.font_bold, 0.0, true)
 	B.extinguisher(root, Vector3(-0.2, 0, 0.2), 0.0, 1.0)
 	B.extinguisher(root, Vector3(0.2, 0, 0.2), 0.0, 1.0)
 	B.prop(root, "fire_alarm", Vector3(0.0, 1.45, 0.02), 0.0, 1.4, false)
@@ -1679,7 +1679,7 @@ func _m_platform(s: Node3D) -> void:
 		B.bench(s, Vector3(bx, 0, z1 + 0.55), 0.0, 1.0, true)
 	B.prop(s, "metal_trash_can", Vector3(-17.0, 0, z1 + 0.45), 20.0, 1.0, true, "!rust")
 	B.prop(s, "security_camera_01", Vector3(-20.0, 3.6, z1 + 0.3), 15.0, 1.0, false)
-	B.text(s, "Way out  ↑", Vector3((M_ARCH_X0 + M_ARCH_X1) * 0.5, 3.1, z1 + 0.04), 0.13, 0.0, Color(0.95, 0.92, 0.85), Hud.font_bold)
+	B.text(s, "Exit  ↑", Vector3((M_ARCH_X0 + M_ARCH_X1) * 0.5, 3.1, z1 + 0.04), 0.13, 0.0, Color(0.95, 0.92, 0.85), Hud.font_bold)
 	# Tunnel portals at both ends, so the track runs into darkness under a lintel.
 	for ex in [-L * 0.5, L * 0.5]:
 		B.box(s, Vector3(0.6, 1.2, 4.0), Vector3(ex, 3.6, z0 + 2.0), m.mv_old_wall, false)
@@ -1776,7 +1776,7 @@ func _m_passage_and_gates(s: Node3D) -> void:
 	gll.shadow_enabled = true
 	add_flicker(gl, gll, "fault")
 	B.box(s, Vector3(2.0, 0.36, 0.06), Vector3(-25.0, 2.75, hz0 - 0.2), m.maroon, false)
-	B.text(s, "Way out  ·  Marlowe Court", Vector3(-25.0, 2.75, hz0 - 0.24), 0.1, 180.0, Color(0.95, 0.92, 0.85), Hud.font_bold)
+	B.text(s, "Exit  ·  Marlowe Court", Vector3(-25.0, 2.75, hz0 - 0.24), 0.1, 180.0, Color(0.95, 0.92, 0.85), Hud.font_bold)
 	# The gate hall's wear: maroon dado, a pipe run, posters, leaks, a closed ticket window.
 	for wz in [hz0 - 0.16, hz1 + 0.16]:
 		B.box(s, Vector3(hx1 - hx0, 0.9, 0.02), Vector3((hx0 + hx1) * 0.5, 0.45, wz), m.maroon_tile, false)
@@ -1871,7 +1871,7 @@ func _m_concourse(s: Node3D) -> void:
 	B.cbox(s, Vector3(3.0, 0.08, 0.3), k + Vector3(0, 0.95, 1.65), m.green_metal, 0.015, false)
 	B.cbox(s, Vector3(0.3, 0.08, 3.0), k + Vector3(-1.65, 0.95, 0), m.green_metal, 0.015, false)
 	B.cbox(s, Vector3(3.0, 0.4, 0.04), k + Vector3(0, 2.3, 1.53), m.maroon, 0.01, false)
-	B.text(s, "NEWS  ·  TOBACCO  ·  SWEETS", k + Vector3(0, 2.3, 1.56), 0.09, 0.0, Color(0.95, 0.9, 0.75), Hud.font_bold)
+	B.text(s, "NEWS  ·  TOBACCO  ·  CANDY", k + Vector3(0, 2.3, 1.56), 0.09, 0.0, Color(0.95, 0.9, 0.75), Hud.font_bold)
 	B.cbox(s, Vector3(0.04, 0.4, 3.0), k + Vector3(-1.53, 2.3, 0), m.maroon, 0.01, false)
 	B.text(s, "EVENING POST", k + Vector3(-1.56, 2.3, 0), 0.1, -90.0, Color(0.95, 0.9, 0.75), Hud.font_bold)
 	# Folded magazine rack chained to the side, an A-board with yesterday's headline.
@@ -1953,7 +1953,7 @@ func _m_concourse(s: Node3D) -> void:
 	B.prop(s, "metal_trash_can", Vector3(-33.5, y, -48.8), 0.0, 1.0, true, "!rust")
 	B.prop(s, "security_camera_01", Vector3(-35.6, y + 3.2, z0 - 0.4), 45.0, 1.0, false)
 	B.box(s, Vector3(2.6, 0.36, 0.06), Vector3(M_GATE_EXIT_X, y + 3.05, z1 + 0.2), m.maroon, false)
-	B.text(s, "Way out  ·  Marlowe Court", Vector3(M_GATE_EXIT_X, y + 3.05, z1 + 0.24), 0.1, 0.0, Color(0.95, 0.92, 0.85), Hud.font_bold)
+	B.text(s, "Exit  ·  Marlowe Court", Vector3(M_GATE_EXIT_X, y + 3.05, z1 + 0.24), 0.1, 0.0, Color(0.95, 0.92, 0.85), Hud.font_bold)
 	B.box(s, Vector3(0.06, 0.36, 2.4), Vector3(x1 - 0.2, y + 3.05, -44.0), m.maroon, false)
 	B.text(s, "Ashby Lane  →", Vector3(x1 - 0.24, y + 3.05, -44.0), 0.1, -90.0, Color(0.95, 0.92, 0.85), Hud.font_bold)
 	# The side way out (east): a corridor into the dark, closed off at its end.

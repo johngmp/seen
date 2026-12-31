@@ -1,7 +1,7 @@
 extends StreetBuild
 ## Chapter 2, "The Walk" (DESIGN §7.2). Four blocks to Halden St station in the rain.
 ## Wave 1: footsteps that stop when she stops, the front camera, a reflection, the bus-shelter screen.
-## Wave 2: the alley or the main road; QuikStop 24, Mrs. Okafor, the man across the street, the
+## Wave 2: the alley or the main road; Halden Mart 24, Mrs. Okafor, the man across the street, the
 ## spoofed text. Wave 3: the loading bay ambush and the first chase, down into the station.
 
 const ORDER := ["c2_start", "c2_choice", "c2_bay", "c2_end"]
@@ -112,15 +112,10 @@ func _ambience() -> void:
 
 
 func _threads() -> void:
-	phone.add_thread("jess", "Jess", "+1 (555) 0134")
-	phone.add_thread("unknown", "Unknown", "No Caller ID")
-	phone.add_history("jess", false, "Still at work?? It's FRIDAY")
-	phone.add_history("jess", true, "Q4 report. last one I swear")
-	phone.add_history("jess", false, "don't take the shortcut home. the alley by the pawn shop. love you")
-	phone.add_history("jess", true, "❤️", null, "Read 9:52 PM")
-	phone.add_history("unknown", true, "who is this?", null, "Seen 11:42 PM")
-	phone.add_history("unknown", false, "You look tired. You should go home.")
-	phone.add_history("unknown", false, "Jess is right. Don't take the shortcut.")
+	phone_history(Game.checkpoint)
+	phone.reply_sent.connect(func(id: String, _t: String):
+		if id == "jess" and not Game.flags.has("reply_c2"):
+			Game.flags["reply_c2"] = Game.clock_text())
 	phone.open_thread("jess")
 	var f := FileAccess.open("user://photo_nora.png", FileAccess.READ)
 	if f:
@@ -293,7 +288,7 @@ func _wire() -> void:
 		knock_planks()
 		player.shake(0.3))
 	stock_door.locked = true
-	stock_door.locked_message = "\"Staff only, hon. Not yet.\""
+	stock_door.locked_message = "\"Staff only, hon.\""
 
 
 func _clock(h: int, mi: int) -> void:
@@ -309,7 +304,7 @@ func _set_objectives(stage: int) -> void:
 		1:
 			items = [["Walk to Halden St station", false, false], ["Main road, or the alley shortcut?", false, false]]
 		2:
-			items = [["Walk to Halden St station", false, false], ["Wait in QuikStop 24", false, false]]
+			items = [["Walk to Halden St station", false, false], ["Wait in Halden Mart 24", false, false]]
 		3:
 			var leave := "Cross the loading bay" if route == "alley" else "Leave through the stockroom"
 			items = [["Walk to Halden St station", false, false], [leave, false, false]]
@@ -347,8 +342,6 @@ func _restore(cp: String) -> void:
 				player.place(BACK_DOOR + Vector3(0, 0, 4.2), 0.0)
 				stock_door.locked = false
 				stock_door.set_open_instant(true)
-			if not Game.evidence.has("spoofed_text"):
-				_add_fake_jess(false)
 			_set_objectives(4 if cp == "c2_end" else 3)
 			Hud.set_step("Cross the loading bay" if route == "alley" else "Go out the back door")
 			if cp == "c2_end":
@@ -482,20 +475,22 @@ func _wave1() -> void:
 	await wait(3.0)
 	phone.receive("jess", "home yet?? 🙃", null, 1.2)
 	await wait(1.8)
-	Hud.hint("{Phone}: phone. {Interact} to send a reply.", 5.0)
-	phone.offer_reply("jess", "Walking to the train now.")
+	Hud.hint("{Phone} to raise your phone, {interact} to send the reply.", 5.0)
+	phone.offer_reply("jess", "walking to the train now")
 	_answer_jess_step() # runs on its own: "Answer Jess" until she replies or walks on
 	_echo_on = false
 	# 0:45: footsteps behind her, in step with hers.
 	await until_x(1.0)
 	_echo_on = true
+	await wait(2.5)
+	Hud.caption("footsteps behind you, in step with yours", 3.0)
 	await until_x(9.0)
 	whisper("...", 1.0)
 	Hud.hint("Stop and listen.", 4.0)
 	# 1:30: the front camera.
 	await until_x(14.0)
 	_umbrella.walk([Vector3(player.global_position.x - 26.0, 0, 2.4), Vector3(50.5, 0, 2.4), Vector3(53.0, 0, -4.5)], 1.5, false)
-	Hud.hint("Look behind you without turning round: {phone_camera} for the phone camera, then {phone_flip} to flip to the front camera.", 9.0)
+	Hud.hint("Look behind you without turning around: {phone_camera} for the phone camera, then {phone_flip} to flip to the front camera.", 9.0)
 	var watch_t := 0.0
 	while watch_t < 12.0 and not _used_front_cam and player.global_position.x < 22.0:
 		watch_t += step_dt(false)
@@ -527,6 +522,7 @@ func _photo_from_behind() -> void:
 	if tex == null:
 		tex = _fallback_photo()
 	phone.receive("unknown", "", tex, 0.0)
+	save_phone_image("behind", tex)
 	await wait(2.2)
 	phone.receive("unknown", "You walk faster when you're scared.", null, 1.6)
 	await wait(2.5)
@@ -632,6 +628,7 @@ func _wave2() -> void:
 
 
 func _alley_route() -> void:
+	_clock(22, 44)
 	director.between_beats = false
 	director.menace += 2.0
 	_cars_on = false
@@ -646,6 +643,7 @@ func _alley_route() -> void:
 	tw.tween_property(bin_lid, "rotation", Vector3(0.3, 0.6, 1.4), 0.35)
 	await wait(0.33)
 	Audio.play_at("metal_slam_01", bin_lid.global_position, 2.0)
+	Hud.caption("a bin lid crashes down", 2.0)
 	player.shake(0.2)
 	# A rat runs across.
 	await _until(func(): return player.global_position.z < -16.0)
@@ -672,6 +670,10 @@ func _alley_route() -> void:
 	await wait(1.5)
 	whisper("He's going the same way I am.", 2.6)
 	Audio.set_intensity(0.4)
+	await wait(1.5)
+	if not is_inside_tree():
+		return
+	phone.receive("unknown", "I said don't take the shortcut.", null, 1.2)
 	# Into the bay. The spoofed text arrives here on this route.
 	await _until(func(): return player.global_position.x > 103.0)
 	Hud.set_step("Check your phone")
@@ -682,16 +684,22 @@ func _alley_route() -> void:
 	Hud.set_step("Cross the loading bay")
 
 
+var _works_said := false
+
+
 func _store_route() -> void:
 	_set_objectives(1)
-	# Into QuikStop 24.
+	# Into Halden Mart 24.
 	while not _in_store:
 		var p := player.global_position
 		if p.x > STORE_X0 + 0.3 and p.x < STORE_X1 - 0.3 and p.z < -0.6:
 			_in_store = true
+			_clock(22, 44)
 		elif p.x > WORKS_X - 4.0 and p.z < ROAD_N:
-			Hud.subtitle("The sidewalk's closed. The shop's still open...", 2.5, "Nora")
-			Hud.set_step("Go into QuikStop 24")
+			if not _works_said:
+				_works_said = true
+				Hud.subtitle("The sidewalk's closed. The store's still open...", 2.5, "Nora")
+			Hud.set_step("Go into Halden Mart 24")
 			await wait(3.0)
 		await get_tree().physics_frame
 	_set_objectives(2)
@@ -778,7 +786,7 @@ func _sees_him() -> bool:
 
 
 func _add_fake_jess(live: bool) -> void:
-	phone.add_thread("jess2", "Jess", "+1 (555) 0143", "spoofed_text")
+	phone.add_thread("jess2", "Jess", "+1 (608) 555-0143", "spoofed_text")
 	if live:
 		phone.receive("jess2", "Babe I'm outside your building, where are you??", null, 1.5)
 		await wait(3.0)
@@ -834,6 +842,7 @@ func _wave3() -> void:
 
 
 func _start_chase() -> void:
+	_clock(22, 53)
 	_chasing = true
 	_set_objectives(4)
 	Hud.set_step("Run! Get through the fence")
@@ -886,7 +895,7 @@ func _chase_goal(p: Vector3) -> void:
 	elif p.x > HALDEN_X - 0.5 or p.z > -19.5:
 		text = "Run to the station steps" # on Halden St (or out on the main road)
 	elif _shutter_down:
-		text = "Go east to Halden St"
+		text = "Run around the corner to Halden St"
 	else:
 		text = "Run! Head for the station"
 	Hud.set_step(text)
@@ -900,6 +909,7 @@ func _clear_planks_later() -> void:
 
 func _climb_gate() -> void:
 	# Over the gate: it rattles; he is on the other side before she knows it.
+	Hud.caption("the gate rattles: he's climbing it", 2.2)
 	stalker.walk_to(Vector3(FENCE_X - 0.9, 0, GATE_Z), Player.SPRINT * 1.05, true)
 	var waited := 0.0
 	while stalker.global_position.distance_to(Vector3(FENCE_X - 0.9, 0, GATE_Z)) > 1.0 and waited < 6.0:
@@ -924,12 +934,13 @@ func _climb_gate() -> void:
 
 func _close_passage() -> void:
 	Audio.play_at("shutter_roll", Vector3((PASSAGE_X0 + PASSAGE_X1) * 0.5, 2.6, -19.6), 6.0)
+	Hud.caption("a shutter rolls down", 2.0)
 	passage_blocker.position.y = 1.5
 	var tw := create_tween()
 	tw.tween_property(passage_shutter, "position:y", 0.0, 1.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await wait(1.2)
 	whisper("No— no!", 1.2)
-	Hud.hint("Round by Halden St. Go east.", 3.0)
+	Hud.hint("Around the corner to Halden St.", 3.0)
 
 
 func _on_caught() -> void:
@@ -976,6 +987,8 @@ func _reach_station() -> void:
 	player.adrenaline = false
 	Audio.play("breathing_heavy", -6.0, 0.04, "Body")
 	await wait(2.5)
+	if not Game.flags.has("reply_c2"):
+		Game.flags["reply_c2"] = false # she never answered "home yet??"
 	phone.receive("unknown", "Run faster next time.", null, 1.0)
 	await wait(4.0)
 	_station_done = true

@@ -445,7 +445,7 @@ func _north_side() -> void:
 	building(Vector3(58, 0, 0), 8, 4, 0.0, 17.4, "plaster", ["glass", "glass", "door", "rollershutter", "shutter", "shutter", "rusty", "door"], "")
 	B.text(geo, "BEAN THERE  ·  CAFÉ", Vector3(61.0, 2.78, 0.2), 0.24, 0.0, Color(0.8, 0.75, 0.6), Hud.font_bold)
 	building(Vector3(85, 0, 0), 8, 3, 0.0, 17.4, "brick", ["door", "shutter", "shutter", "shutter", "rollershutter", "rusty", "shutter", "door"], "GOLDLINE PAWN  ·  CASH FOR GOLD")
-	# 119..137: QuikStop 24 (hollow ground floor; the shop is built in _store).
+	# 119..137: Halden Mart 24 (hollow ground floor; the shop is built in _store).
 	building(Vector3(STORE_X0, 0, 0), 6, 3, 0.0, 17.4, "dark", ["none", "none", "none", "none", "none", "none"], "", true)
 	building(Vector3(137, 0, 0), 6, 4, 0.0, 17.4, "brick", ["shutter", "shutter", "door", "rusty", "shutter", "shutter"], "HENDRY HARDWARE")
 	building(Vector3(155, 0, 0), 5, 3, 0.0, 19.4, "plaster", ["shutter", "door", "shutter", "rusty", "shutter"], "")
@@ -466,7 +466,7 @@ func _south_side() -> void:
 		[76, 6, 3, "plaster", ["shutter", "shutter", "door", "glass", "shutter", "shutter"], "MING GARDEN"],
 		[94, 6, 4, "dark", ["rollershutter", "shutter", "rusty", "door", "shutter", "shutter"], ""],
 		[109, 5, 3, "brick", ["shutter", "door", "shutter", "shutter", "rusty"], ""],
-		[137, 6, 4, "plaster", ["shutter", "shutter", "door", "shutter", "shutter", "rusty"], "MARLOWE TAILORS"],
+		[137, 6, 4, "plaster", ["shutter", "shutter", "door", "shutter", "shutter", "rusty"], "MORROW TAILORS"],
 		[155, 6, 3, "brick", ["shutter", "rusty", "door", "shutter", "shutter", "shutter"], ""],
 		[173, 6, 4, "dark", ["shutter", "door", "shutter", "rollershutter", "shutter", "shutter"], ""],
 		[191, 6, 3, "plaster", ["shutter", "shutter", "door", "shutter", "rusty", "shutter"], ""],
@@ -487,7 +487,7 @@ func _ends_and_side_streets() -> void:
 		var cone := B.cylinder(geo, 0.02, 0.6, Vector3(-31.0, 0.3 - ROAD_DROP, 4.6 + i * 1.1), B.color(Color(0.9, 0.35, 0.05), 0.5))
 		(cone.mesh as CylinderMesh).bottom_radius = 0.16
 	B.blocker(geo, Vector3(0.8, 3.0, SOUTH), Vector3(-31.0, 1.5, SOUTH * 0.5))
-	B.text(geo, "FOOTPATH CLOSED", Vector3(-30.4, 1.0, 2.0), 0.14, 90.0, Color(0.8, 0.1, 0.05), Hud.font_bold)
+	B.text(geo, "SIDEWALK CLOSED", Vector3(-30.4, 1.0, 2.0), 0.14, 90.0, Color(0.8, 0.1, 0.05), Hud.font_bold)
 	# Buildings west of the tower, fading into the fog.
 	building(Vector3(-101, 0, 0), 8, 3, 0.0, 14.0, "dark", ["shutter", "shutter", "door", "shutter", "rusty", "shutter", "shutter", "door"], "")
 	building(Vector3(-77, 0, 0), 8, 4, 0.0, 14.0, "brick", ["shutter", "door", "shutter", "shutter", "shutter", "rusty", "shutter", "shutter"], "")
@@ -524,8 +524,8 @@ func _ends_and_side_streets() -> void:
 	B.blocker(geo, Vector3(1.2, 3.0, SOUTH), Vector3(WORKS_X - 0.4, 1.5, SOUTH * 0.5))
 	var sign := B.box(geo, Vector3(0.05, 0.8, 1.8), Vector3(WORKS_X - 1.4, 1.5, 2.0), m.white_paint, false)
 	sign.rotation.y = 0.0
-	B.text(geo, "SIDEWALK CLOSED\nUSE OTHER SIDE", Vector3(WORKS_X - 1.43, 1.5, 2.0), 0.16, -90.0, Color(0.7, 0.08, 0.05), Hud.font_bold)
-	B.text(geo, "ROAD NARROWS · WORKS TRAFFIC ONLY", Vector3(WORKS_X - 1.43, 1.5, 6.5), 0.14, -90.0, Color(0.9, 0.85, 0.8), Hud.font_bold, 0.0, true)
+	B.text(geo, "SIDEWALK CLOSED", Vector3(WORKS_X - 1.43, 1.5, 2.0), 0.16, -90.0, Color(0.7, 0.08, 0.05), Hud.font_bold)
+	B.text(geo, "ROAD WORK AHEAD · ONE LANE", Vector3(WORKS_X - 1.43, 1.5, 6.5), 0.14, -90.0, Color(0.9, 0.85, 0.8), Hud.font_bold, 0.0, true)
 	for z in [3.0, 9.0, 15.0]:
 		var lamp := B.box(geo, Vector3(0.18, 0.18, 0.18), Vector3(WORKS_X - 0.8, 1.0, z), B.emissive(Color(1, 0.6, 0.05), 6.0), false)
 		lamp.set_meta("blink", true)
@@ -632,7 +632,7 @@ func _bus_shelter() -> void:
 		B.box(geo, Vector3(0.08, 2.45, 0.08), p + Vector3(x, 1.22, 0.7), m.dark_metal, false)
 	B.box(geo, Vector3(4.4, 2.0, 0.02), p + Vector3(0, 1.2, -0.72), m.glass, true)
 	B.bench(geo, p + Vector3(-0.3, 0, -0.35), 0.0, 0.85, true)
-	B.text(geo, "ARBOR ST / NORTHBOUND", Vector3(p.x - 1.0, 2.32, p.z + 0.82), 0.09, 0.0, Color(0.8, 0.8, 0.8), Hud.font_bold, 0.0, true)
+	B.text(geo, "ARBOR ST  ·  WESTBOUND", Vector3(p.x - 1.0, 2.32, p.z + 0.82), 0.09, 0.0, Color(0.8, 0.8, 0.8), Hud.font_bold, 0.0, true)
 	# The advert panel at the west end, facing the way Nora comes.
 	var panel := B.box(geo, Vector3(0.22, 2.0, 1.3), p + Vector3(-2.45, 1.25, 0), m.frame, true)
 	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -697,7 +697,7 @@ func _render_ad() -> Texture2D:
 
 
 func _store() -> void:
-	# QuikStop 24: the only bright place on the street (the chapter's safe room).
+	# Halden Mart 24: the only bright place on the street (the chapter's safe room).
 	var x0 := STORE_X0 + 0.3
 	var x1 := STORE_X1 - 0.3
 	var cx := (x0 + x1) * 0.5
@@ -728,7 +728,7 @@ func _store() -> void:
 	B.box(geo, Vector3(door_w, 0.3, 0.32), Vector3(STORE_DOOR_X, 2.55, fz - 0.1), m.frame, false)
 	# Sign: red and white, lit.
 	B.box(geo, Vector3(x1 - x0, 0.75, 0.3), Vector3(cx, 3.42, 0.05), B.emissive(Color(0.85, 0.08, 0.06), 1.4), false)
-	B.text(geo, "QuikStop 24", Vector3(cx, 3.42, 0.22), 0.5, 0.0, Color(1, 1, 1), Hud.font_bold, 0.0, true)
+	B.text(geo, "Halden Mart 24", Vector3(cx, 3.42, 0.22), 0.5, 0.0, Color(1, 1, 1), Hud.font_bold, 0.0, true)
 	B.text(geo, "OPEN", Vector3(x1 - 1.2, 2.2, -0.06), 0.22, 0.0, Color(1.0, 0.25, 0.2), Hud.font_bold, 0.0, true)
 	# The sign and the bright windows smear red and white across the wet road.
 	streak(Vector3(cx - 4.0, -ROAD_DROP + 0.012, ROAD_N + 0.3), Color(1.0, 0.25, 0.2), 0.22, 10.0, 1.4)
@@ -1052,7 +1052,7 @@ func _lot_and_passage() -> void:
 	var peel := B.box(geo, Vector3(0.02, 1.2, 1.4), Vector3(FENCE_X, 1.8, GAP_Z), _chainlink_mat(), false)
 	peel.rotation.z = 0.25
 	B.blocker(geo, Vector3(0.4, 2.0, 1.4), Vector3(FENCE_X, 2.3, GAP_Z))
-	fence_gap = Interactable.create(geo, Vector3(0.6, 1.1, 1.4), Vector3(FENCE_X, 0.55, GAP_Z), "Crouch to get through ({crouch})")
+	fence_gap = Interactable.create(geo, Vector3(0.6, 1.1, 1.4), Vector3(FENCE_X, 0.55, GAP_Z), "Squeeze through")
 	fence_gap.enabled = false
 	# The gate, chained.
 	var gate := B.prop(geo, "large_iron_gate", Vector3(FENCE_X, 0, GATE_Z), 90.0, 0.7, false)

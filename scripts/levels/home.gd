@@ -30,7 +30,7 @@ const DOORWAYS := {
 	"closet": Vector3(4.6, F + 0.05, -6.4),
 	"hall": Vector3(4.4, F + 0.05, -4.4),
 }
-const EVAN_LINES := ["Nora?", "I'm not angry.", "I took my shoes off. I didn't want to wake your neighbors.", "You left the kettle on for me.", "Come out. I just want to talk."]
+const EVAN_LINES := ["Nora?", "I'm not angry.", "I took my shoes off. I didn't want to wake your neighbors.", "I made us tea. It's gone cold.", "Come out. I just want to talk."]
 const REVEAL_LINE := "I fixed your laptop, Nora. You never even said thank you."
 
 # ---------------------------------------------------------------- state the auto tool can read
@@ -213,21 +213,8 @@ func _clock(h: int, mi: int) -> void:
 
 
 func _threads() -> void:
-	phone.add_thread("jess", "Jess", "+1 (555) 0134")
-	phone.add_thread("unknown", "Unknown", "No Caller ID")
-	phone.add_thread("jess2", "Jess", "+1 (555) 0143", "spoofed_text")
+	phone_history(Game.checkpoint)
 	phone.add_thread("emergency", "Emergency", "911")
-	phone.add_history("jess", false, "home yet?? 🙃")
-	phone.add_history("jess", true, "Walking to the train now.")
-	phone.add_history("jess", false, "call me when you're home ok? love u")
-	phone.add_history("jess", true, "I will. Train's nearly here.", null, "Read 11:05 PM")
-	phone.add_history("unknown", true, "who is this?", null, "Seen 11:42 PM")
-	phone.add_history("unknown", false, "You look tired. You should go home.")
-	phone.add_history("unknown", false, "Jess is right. Don't take the shortcut.")
-	phone.add_history("unknown", false, "Run faster next time.")
-	phone.add_history("unknown", false, "You always sit in the last car.")
-	phone.add_history("unknown", false, "Welcome home.")
-	phone.add_history("jess2", false, "Babe I'm outside your building, where are you??")
 	phone.open_thread("jess")
 
 
@@ -359,7 +346,7 @@ func _set_objectives() -> void:
 				items = [["Stay hidden until the police arrive", false, false],
 					["Cover his cameras (%d/3)" % n, n == 3, false]]
 			else:
-				items = [["Get out: the front door, the balcony, or call 911", false, false],
+				items = [["Escape by the front door or the balcony, or call 911", false, false],
 					["Cover his cameras (%d/3)  · optional" % n, n == 3, false],
 					["Hide if he comes. Hold your breath", false, false]]
 	Hud.set_objectives(items)
@@ -449,9 +436,19 @@ func _restore(cp: String) -> void:
 	_set_objectives()
 
 
+const NORA_HOME_TEXT := "Home. Door's locked. I'm okay."
+
+
+## Jess's answer depends on whether Nora told her about the man on the train.
+func _jess_home_reply() -> String:
+	if Game.flags.get("jess_call_missed", false):
+		return "THANK GOD. why didn't you pick up?? lock everything and call me"
+	return "THANK GOD. lock everything. did you call the police?? call me if you see him again 💛"
+
+
 func _jess_history() -> void:
-	phone.add_history("jess", true, "Home. Safe. Never doing overtime again.", null, "Read 11:35 PM")
-	phone.add_history("jess", false, "THANK GOD. feed biscuit and sleep 😴")
+	phone.add_history("jess", true, NORA_HOME_TEXT, null, "Read " + str(Game.flags.get("reply_c4", "11:35 PM")))
+	phone.add_history("jess", false, _jess_home_reply())
 	_routine.jess = true
 
 
@@ -542,9 +539,9 @@ func _wave1_outside() -> void:
 	gameplay = true
 	Hud.set_step("Check your mailbox in the lobby")
 	await wait(1.2)
-	whisper("The light's on. In my bedroom.", 2.6)
+	whisper("The light's still on. In my bedroom.", 2.6)
 	await wait(2.8)
-	whisper("I must have left it on. I must have.", 3.0)
+	whisper("It's the wiring. This building's wiring is ancient.", 3.0)
 	_set_objectives()
 	# The lobby: the buzzing light, the mailboxes, the dead elevator.
 	while is_inside_tree() and not _inside:
@@ -716,7 +713,7 @@ func _wave1_inside() -> void:
 	await wait(3.0)
 	if not _routine.jess:
 		phone.open_thread("jess")
-		phone.offer_reply("jess", "Home. Safe. Never doing overtime again.")
+		phone.offer_reply("jess", NORA_HOME_TEXT)
 	_jess_offered = true
 	_routine_step()
 	var t := 0.0
@@ -757,9 +754,10 @@ func _on_reply(thread_id: String, _text: String) -> void:
 			_set_objectives()
 			_routine_step()
 			await wait(2.0)
-			phone.set_last_status("jess", "Read 11:35 PM")
+			Game.flags["reply_c4"] = Game.clock_text()
+			phone.set_last_status("jess", "Read " + Game.clock_text())
 			await wait(1.5)
-			phone.receive("jess", "THANK GOD. feed biscuit and sleep 😴", null, 1.5)
+			phone.receive("jess", _jess_home_reply(), null, 1.5)
 		"emergency":
 			_start_call()
 
@@ -1133,7 +1131,7 @@ func _notice(id: String) -> void:
 			whisper("I never leave it up. Never.", 2.6)
 		"bed":
 			var bed := [["Someone's been lying in my bed.", 2.8], ["On my side. There's a dent in my pillow.", 3.0]]
-			var gown := [["My dressing gown. Folded, on the chair.", 3.0], ["It was on the hook.", 2.2]]
+			var gown := [["My robe. Folded, on the chair.", 3.0], ["It was on the hook.", 2.2]]
 			var lines: Array = gown + bed if _look_pt == 1 else bed + gown
 			for l in lines:
 				whisper(str(l[0]), float(l[1]))
@@ -1178,9 +1176,9 @@ func _open_laptop() -> void:
 	whisper("That's tonight. That's me. From inside the closet.", 3.2)
 	await wait(3.4)
 	if Game.has_evidence("ticket_note"):
-		whisper("Ticket 4471. The IT ticket on my desk. He was in my laptop the whole time.", 4.0)
+		whisper("Ticket 4471. The note on my work laptop. He's been in this one too.", 4.0)
 	else:
-		whisper("Ticket 4471? I never asked for remote support.", 3.2)
+		whisper("Ticket 4471? That's my IT ticket from work. Why is it on this laptop?", 3.6)
 	Hud.hint("Photograph the screen as evidence ({phone_camera}, then {phone_primary}).", 5.0)
 
 
@@ -1223,7 +1221,7 @@ func _render_desktop() -> Texture2D:
 		vp.add_child(root)
 		_rect(root, Color(0.08, 0.16, 0.26), Vector2.ZERO, root.size)
 		_rect(root, Color(0.05, 0.05, 0.07), Vector2(0, 568), Vector2(960, 32))
-		_label(root, "11:41 PM", 16, Hud.font_regular, Color(1, 1, 1, 0.8), Vector2(870, 572), 90)
+		_label(root, Game.clock_text(), 16, Hud.font_regular, Color(1, 1, 1, 0.8), Vector2(870, 572), 90)
 		# The folder icon on the desktop.
 		_rect(root, Color(0.95, 0.78, 0.3), Vector2(40, 40), Vector2(70, 52))
 		_label(root, "NORA", 18, Hud.font_bold, Color(1, 1, 1), Vector2(40, 98), 120)
@@ -1233,12 +1231,12 @@ func _render_desktop() -> Texture2D:
 		_label(root, "REMOTE SUPPORT", 20, Hud.font_bold, Color(1, 1, 1), Vector2(250, 178), 400)
 		_label(root, "Remote support session active.", 26, Hud.font_bold, Color(0.1, 0.1, 0.12), Vector2(250, 228), 460)
 		_label(root, "Ticket #4471", 24, Hud.font_regular, Color(0.15, 0.15, 0.18), Vector2(250, 272), 460)
-		_label(root, "Technician connected since Mon 2:14 PM. Do not turn off your computer.", 17, Hud.font_regular, Color(0.3, 0.3, 0.33), Vector2(250, 310), 460))
+		_label(root, "Technician connected since Fri, Nov 1, 2:14 PM. Do not turn off your computer.", 17, Hud.font_regular, Color(0.3, 0.3, 0.33), Vector2(250, 310), 460))
 
 
 func _render_folder(still: Texture2D) -> Texture2D:
-	var names := ["commute_0914.jpg", "commute_0915.jpg", "desk_0921.jpg", "desk_1002.jpg", "lift_1009.jpg", "window_1017.jpg",
-		"quikstop_1023.jpg", "platform_1030.jpg", "train_lastcar.jpg", "home_1106.jpg", "bedroom_1113.jpg", "tonight.jpg"]
+	var names := ["bedroom_0731.jpg", "commute_0858.jpg", "commute_0914.jpg", "desk_0921.jpg", "desk_1002.jpg", "stairs_1015.jpg",
+		"elevator_1029.jpg", "mart_1044.jpg", "platform_1102.jpg", "train_lastcar.jpg", "lobby_1131.jpg", "tonight.jpg"]
 	return B.render_once(self, Vector2i(960, 600), func(vp: SubViewport):
 		var root := Control.new()
 		root.size = Vector2(960, 600)
@@ -1246,7 +1244,7 @@ func _render_folder(still: Texture2D) -> Texture2D:
 		_rect(root, Color(0.08, 0.16, 0.26), Vector2.ZERO, root.size)
 		_rect(root, Color(0.97, 0.97, 0.98), Vector2(40, 30), Vector2(880, 530))
 		_rect(root, Color(0.86, 0.87, 0.9), Vector2(40, 30), Vector2(880, 40))
-		_label(root, "NORA        1,284 items", 20, Hud.font_bold, Color(0.15, 0.15, 0.18), Vector2(60, 37), 600)
+		_label(root, "NORA        1,316 items", 20, Hud.font_bold, Color(0.15, 0.15, 0.18), Vector2(60, 37), 600)
 		for i in names.size():
 			var cx := 70 + (i % 6) * 140
 			var cy := 100 + int(i / 6.0) * 220
@@ -1350,7 +1348,7 @@ func _closet_and_blackout() -> void:
 	whisper("Biscuit! God...", 2.0)
 	await wait(2.2)
 	await player.look_toward(from + Vector3(0, 1.2, -0.4), 0.8)
-	whisper("Empty. It's just coats.", 2.4)
+	whisper("Empty. It's just my clothes.", 2.4)
 	await wait(3.2)
 	# 11:42 PM. The time on the prologue's "Seen".
 	_clock(23, 42)
@@ -1428,7 +1426,7 @@ func _hunt() -> void:
 		var spot: Dictionary = hide_spots[k]
 		(spot["use"] as Interactable).enabled = true
 	door_4b.locked = true
-	door_4b.locked_message = "Locked. He locked both deadbolts."
+	door_4b.locked_message = "Locked. Both deadbolts are still on."
 	door_4b.interact.enabled = true
 	phone.offer_reply("emergency", "Call 911")
 	_set_objectives()
@@ -1448,6 +1446,7 @@ func _hunt() -> void:
 		_go_patrol()
 	if not call_made:
 		Hud.hint("He can't see you everywhere. Find his cameras, hide, and get out.", 6.0)
+		_later_hint("To call 911: {phone}, then {phone_next_thread} to the Emergency thread, then {interact}.", 7.0, 7.0)
 		get_tree().create_timer(7.5, false).timeout.connect(func():
 			if is_inside_tree() and not ended:
 				Hud.hint_once("sneak", "Ctrl to walk quietly.   C to crouch.", "Click the left stick to walk quietly.   B to crouch.", 5.0))
@@ -1569,6 +1568,8 @@ func _cam_sees(p: Vector3, max_angle := 40.0, max_d := 30.0) -> bool:
 
 
 func _frame() -> void:
+	if not is_inside_tree() or get_tree().paused:
+		return # process_frame still fires under the pause menu, and once after the level is left
 	if is_inside_tree() and rain and rain.emitting:
 		rain_follow()
 	if is_inside_tree() and is_instance_valid(stalker):
@@ -1584,7 +1585,8 @@ func _tick() -> void:
 		return
 	_hunt_step()
 	var delta := get_physics_process_delta_time()
-	if hidden_in != "" and Input.is_action_just_pressed("interact") and _can_leave_hide():
+	if hidden_in != "" and Input.is_action_just_pressed("interact") and _can_leave_hide() \
+			and not (phone.raised and phone._pending_reply.has(phone.current_thread)):
 		_leave_hide()
 	hunt_time += delta
 	_ai_timeout += delta
@@ -2110,10 +2112,12 @@ func _start_ring() -> void:
 	Audio.play("phone_vibrate", -2.0, 0.0, "Phone")
 	Hud.notify("Unknown", "Incoming call")
 	Hud.hint("Hold {phone_primary} to silence it!", 3.0)
+	phone.set_meta("ringing", true) # the hold silences it; it doesn't also take a photo
 
 
 func _stop_ring(silenced: bool) -> void:
 	ringing = false
+	phone.remove_meta("ringing")
 	Audio.stop_loop("ring", 0.05)
 	Hud.hide_notification()
 	if silenced:
@@ -2173,7 +2177,7 @@ func _silence(t: float) -> void:
 	var bus := AudioServer.get_bus_index("Music")
 	if _silence_tw:
 		_silence_tw.kill()
-	_silence_tw = create_tween()
+	_silence_tw = Audio.create_tween() # outlives a restart, so the music always comes back
 	_silence_tw.tween_method(func(v): AudioServer.set_bus_volume_db(bus, v), AudioServer.get_bus_volume_db(bus), _music_db - 28.0, 0.5)
 	_silence_tw.tween_interval(maxf(0.5, t - 1.0))
 	_silence_tw.tween_method(func(v): AudioServer.set_bus_volume_db(bus, v), _music_db - 28.0, _music_db, 1.5)
@@ -2495,6 +2499,7 @@ func _finish(e: String) -> void:
 				stand.y = F
 				await _scripted_reveal(stand)
 			Audio.play_at("slam_03", door_4b.global_position + Vector3(0.45, 1.2, -0.5), 2.0, 0.0, 40.0)
+			_clock(23, 51)
 			Hud.subtitle("Police! Open the door!", 2.6, "Officer")
 			stalker.walk_to(CLOSET_IN, 1.4, true)
 			await wait(2.6)
@@ -2674,12 +2679,14 @@ func _evidence_card() -> void:
 	await wait(1.0)
 	var n := Game.evidence.size()
 	if n >= 5:
-		var arrest := " In the end, he was arrested two days later at his apartment." if ending != "call" else ""
+		var how := "Police found Evan Marsh in her hall closet. Nora's photos showed them everything else." if ending == "call" \
+			else "Nora's photos led police to Evan Marsh. He was arrested two days later at his apartment."
 		await Hud.title_card("%d of %d pieces of evidence" % [n, Game.EVIDENCE_TOTAL],
-			"Nora's photos led police to Evan Marsh.%s He was convicted of stalking and unlawful surveillance. Nora moved to be closer to Jess." % arrest, 7.0)
+			how + " He was convicted of stalking and unlawful surveillance. Nora moved to be closer to Jess.", 7.0)
 	else:
-		await Hud.title_card("%d of %d pieces of evidence" % [n, Game.EVIDENCE_TOTAL],
-			"Without enough evidence, Evan Marsh was released on bail pending trial.", 5.0)
+		var why := "Evan Marsh was charged with trespassing and released on bail. Without enough evidence, the stalking charges were dropped." if ending == "call" \
+			else "Evan Marsh was questioned and released. Without enough evidence, no charges were filed."
+		await Hud.title_card("%d of %d pieces of evidence" % [n, Game.EVIDENCE_TOTAL], why, 5.0)
 		await wait(1.6)
 		Audio.play("phone_vibrate", -4.0, 0.0, "Phone")
 		Hud.notify("Unknown", "Miss me?")
@@ -2710,6 +2717,12 @@ func _event() -> void:
 
 func _flat_dist(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func _later_hint(text: String, duration: float, delay: float) -> void:
+	await wait(delay)
+	if is_inside_tree() and not ended:
+		Hud.hint(text, duration)
 
 
 func _later_whisper(text: String, duration: float, delay: float) -> void:

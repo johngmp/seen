@@ -17,6 +17,7 @@ func is_gameplay() -> bool:
 func _ready() -> void:
 	Hud.set_gameplay_hud(false)
 	Hud.clear_tasks()
+	Hud.reset_overlays()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_build_scene()
 	_build_ui()
@@ -284,7 +285,7 @@ func _make_credits() -> Control:
 [b]Sound effects[/b] · OpenGameArt contributors, including OwlishMedia, rubberduck, Kenney, IgnasD, qubodup and LEGIT Audio (CC0); other sounds synthesized for this game
 [b]Fonts[/b] · Inter by Rasmus Andersson, Caveat by Impallari Type (SIL Open Font License)
 
-The full list of assets and their sources is in assets/CREDITS.md.""")
+The full list of assets and their sources is in CREDITS.md, in the game's source repository.""")
 
 
 func _show_content_note() -> void:

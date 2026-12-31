@@ -313,7 +313,7 @@ static func _walls_and_safety() -> void:
 	_exit_sign(Vector3(8.06, 2.55, 20.0), 90.0)
 	_extinguisher(Vector3(6.1, 0.35, 7.45), 90.0)
 	_evac_map(Vector3(6.081, 1.55, 10.9), 90.0)
-	_notice(Vector3(33.924, 1.55, 12.5), -90.0, Vector2(0.21, 0.28), "CLEAR DESK POLICY", "Lock your screen when you\nleave your desk. Customer data\nmust never be left visible.\n\nWe're always looking out\nfor you.  - H&P Security")
+	_notice(Vector3(33.924, 1.55, 12.5), -90.0, Vector2(0.21, 0.28), "CLEAR DESK POLICY", "Lock your screen when you\nleave your desk. Customer data\nmust never be left visible.\n\nWe're always looking out\nfor you.  — H&P Security")
 	B.prop(o.geo, "fire_alarm", Vector3(6.1, 1.4, 4.75), 90.0, 1.0, false)
 	_extinguisher(Vector3(33.925, 0.35, 16.6), -90.0)
 	B.prop(o.geo, "fire_alarm", Vector3(33.9, 1.4, 14.2), -90.0, 1.0, false)
@@ -351,7 +351,7 @@ static func _evac_map(p: Vector3, rot_y: float) -> void:
 	var frame := B.box(o.geo, Vector3(0.44, 0.32, 0.012), p, o.m.frame, false)
 	frame.rotation.y = deg_to_rad(rot_y)
 	var paper := B.box(frame, Vector3(0.41, 0.29, 0.002), Vector3(0, 0, 0.007), B.color(Color(0.94, 0.94, 0.91), 0.9), false)
-	B.text(paper, "EVACUATION PLAN  -  LEVEL 14", Vector3(0, 0.12, 0.002), 0.014, 0.0, Color(0.1, 0.4, 0.15), Hud.font_bold)
+	B.text(paper, "EVACUATION PLAN  ·  FLOOR 14", Vector3(0, 0.12, 0.002), 0.014, 0.0, Color(0.1, 0.4, 0.15), Hud.font_bold)
 	var line := B.color(Color(0.25, 0.25, 0.28), 0.9)
 	# A floor plan: outline, the core, the desk pods.
 	for spec in [[Vector3(0.3, 0.004, 0.001), Vector3(0, 0.08, 0.002)], [Vector3(0.3, 0.004, 0.001), Vector3(0, -0.1, 0.002)],
@@ -435,7 +435,7 @@ static func _kitchen() -> void:
 	_postit(Vector3(0.8012, 1.32, 14.72), 90.0, "Friday\ncleanout")
 	var takeout := B.box(o.geo, Vector3(0.002, 0.3, 0.21), Vector3(0.8015, 1.2, 14.55), B.color(Color(0.95, 0.94, 0.9), 0.9), false)
 	B.text(takeout, "GOLDEN WOK\nopen late", Vector3(0.002, 0.08, 0), 0.016, 90.0, Color(0.6, 0.08, 0.05), Hud.font_bold)
-	_notice(Vector3(0.8012, 1.62, 14.75), 90.0, Vector2(0.21, 0.28), "PLEASE LABEL\nYOUR FOOD", "Unlabelled items are thrown\nout every Friday at 6 PM.\nThis means YOU.\n\n- Facilities", Color(0.7, 0.1, 0.08))
+	_notice(Vector3(0.8012, 1.62, 14.75), 90.0, Vector2(0.21, 0.28), "PLEASE LABEL\nYOUR FOOD", "Unlabeled items are thrown\nout every Friday at 6 PM.\nThis means YOU.\n\n— Facilities", Color(0.7, 0.1, 0.08))
 	# Recycling and a bin by the door.
 	B.cylinder(o.geo, 0.18, 0.55, Vector3(5.6, 0.275, 15.6), B.color(Color(0.1, 0.35, 0.65), 0.5), true, 18)
 	B.cylinder(o.geo, 0.18, 0.55, Vector3(5.15, 0.275, 15.6), B.color(Color(0.2, 0.2, 0.21), 0.5), true, 18)
@@ -471,7 +471,7 @@ static func _meeting_rooms() -> void:
 		# Whiteboard on the side wall with the remains of a meeting.
 		var wb := B.box(o.geo, Vector3(0.02, 0.9, 1.5), Vector3(x0 + 0.09, 1.45, 20.5), B.color(Color(0.92, 0.93, 0.93), 0.15), false)
 		B.box(wb, Vector3(0.03, 0.03, 1.4), Vector3(0.01, -0.47, 0), o.m.brushed, false)
-		var notes: String = ["Q4 targets\n- backlog < 200\n- turnaround 5d\n- ???", "ROTA\nMon  Ravi\nTue  Nora\nWed  Lena\nThu  Nora\nFri  Nora", "client: ELLISON\nwater damage\nroof?? → photos\nfollow up!!"][i]
+		var notes: String = ["Q4 targets\n- backlog < 200\n- turnaround 5d\n- ???", "LATE SHIFTS\nMon  Ravi\nTue  Nora\nWed  Ravi\nThu  Nora\nFri  Nora", "client: ELLISON\nwater damage\nroof?? → photos\nfollow up!!"][i]
 		var t := B.text(wb, notes, Vector3(0.012, 0.05, 0), 0.04, 90.0, [Color(0.1, 0.2, 0.6), Color(0.1, 0.45, 0.2), Color(0.6, 0.1, 0.1)][i], Hud.font_hand)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
@@ -542,7 +542,7 @@ static func _ground_lobby() -> void:
 	# Tenant directory by the elevators: dark glass, white lettering.
 	var dirp := Vector3(x0 + 0.14, 1.55, c.z + 2.4)
 	B.box(o.geo, Vector3(0.04, 1.3, 0.9), dirp, B.color(Color(0.02, 0.02, 0.025), 0.12, 0.2), false)
-	B.text(o.geo, "DIRECTORY\n\n14  Halvorsen & Pike Insurance\n12  Marlow Legal LLP\n11  Brightline Dental Group\n8   Arden Capital\n3   Building Management\nG   Security", dirp + Vector3(0.03, 0.05, 0.0), 0.045, 90.0, Color(0.9, 0.9, 0.88), Hud.font_light, 0.8)
+	B.text(o.geo, "DIRECTORY\n\n11–15  Halvorsen & Pike Insurance\n8   Arden Capital\n6   Corbin Dental Group\n3   Building Management\nL   Lobby · Security", dirp + Vector3(0.03, 0.05, 0.0), 0.045, 90.0, Color(0.9, 0.9, 0.88), Hud.font_light, 0.8)
 	# Ceiling: deep coffers between dark beams, so the plaster isn't one flat slab.
 	var beam := B.color(Color(0.14, 0.13, 0.12), 0.6)
 	for k in 6:
@@ -558,6 +558,6 @@ static func _ground_lobby() -> void:
 	# The insurer's slogan under the logo. Tonight it reads differently.
 	var slogan := B.text(o.geo, "We're always looking out for you.", Vector3(x0 + 0.12, 3.0, c.z), 0.24, 90.0, Color(0.85, 0.82, 0.75), Hud.font_light)
 	slogan.modulate = Color(0.8, 0.76, 0.7)
-	_notice(Vector3(x0 + 0.1012, 1.6, z0 + 2.2), 90.0, Vector2(0.3, 0.4), "SMILE!", "You are on CCTV.\nImages are recorded for the\npurposes of crime prevention\nand public safety.", Color(0.75, 0.55, 0.05))
+	_notice(Vector3(x0 + 0.1012, 1.6, z0 + 2.2), 90.0, Vector2(0.3, 0.4), "SMILE!", "You're on camera.\nThis area is under\n24-hour video surveillance.", Color(0.75, 0.55, 0.05))
 	_wet_prints(Vector3(x1 - 1.8, 0, c.z + 0.2), Vector3(x0 + 0.8, 0, c.z - 0.2))
 	B.prop(o.geo, "security_camera_02", Vector3(x0 + 0.4, 4.6, z0 + 0.4), 45.0, 1.0, false)

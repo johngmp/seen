@@ -11,6 +11,7 @@ func _ready() -> void:
 
 func _build() -> void:
 	for c in get_children():
+		remove_child(c)
 		c.queue_free()
 	add_child(UIStyle.label("Settings", 44, "light", 1.0))
 	var scroll := ScrollContainer.new()

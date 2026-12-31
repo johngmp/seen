@@ -112,10 +112,10 @@ static func _flyer(p: Vector3, rot_y: float, kind: int) -> void:
 	sheet.rotation = Vector3(0, deg_to_rad(rot_y), r.randf_range(-0.05, 0.05))
 	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var texts := [
-		"MISSING\n\nGREY TABBY · 'PEPPER'\nlast seen Arbor St\nplease call\n07700 900 412",
+		"MISSING\n\nGRAY TABBY · 'PEPPER'\nlast seen Arbor St\nplease call\n(608) 555-0177",
 		"THE HOLLOW PINES\nlive\nFRI · THE CELLAR\ndoors 9pm",
 		"ROOM TO LET\nno smokers\nno pets\nask at no. 41",
-		"DEAD AIR\n+ support\nSAT 23 NOV\n$8 AT DOOR",
+		"DEAD AIR\n+ support\nSAT NOV 23\n$8 AT DOOR",
 		"HAVE YOU SEEN\nTHIS MAN?\n\nArbor St / Halden St\n10–11pm, any night\nCALL POLICE",
 	]
 	var t := B.text(sheet, texts[kind % 5], Vector3(0, 0.03, 0.002), 0.03, 0.0, ink, Hud.font_bold, w * 0.9)

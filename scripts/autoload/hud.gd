@@ -100,14 +100,16 @@ func _process(delta: float) -> void:
 	if task_panel:
 		_task_alpha = move_toward(_task_alpha, 1.0 if _tasks_should_show() else 0.0, delta * 3.0)
 		task_panel.modulate.a = _task_alpha
-	# Nothing else over the pause menu.
+	# Nothing else over the pause menu. (A scene change also freezes the game during its fade, but
+	# what's on screen stays until the black covers it.)
+	var menu_up := get_tree().paused and not Game.transitioning
 	if ui:
-		ui.visible = not get_tree().paused
+		ui.visible = not menu_up
 	if _title_layer:
-		_title_layer.visible = not get_tree().paused
+		_title_layer.visible = not menu_up
 	# Subtitles
 	if sub_layer:
-		sub_layer.visible = not get_tree().paused # don't sit over the pause menu
+		sub_layer.visible = not menu_up # don't sit over the pause menu
 		if get_tree().paused:
 			return
 	_sub_t += delta
@@ -654,7 +656,7 @@ func notify(title: String, body: String) -> void:
 	notif_body.text = Game.keys(body)
 	if _notif_tw:
 		_notif_tw.kill()
-	var tw := create_tween()
+	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
 	_notif_tw = tw
 	notif_panel.position.y = 10
 	tw.set_parallel(true)
@@ -665,6 +667,23 @@ func notify(title: String, body: String) -> void:
 
 
 func hide_notification() -> void:
+	if _notif_tw:
+		_notif_tw.kill()
+	notif_panel.modulate.a = 0.0
+
+
+## Clear everything a level may have left on screen: called when a level or the menu starts, so
+## a restart or quit in the middle of a struggle, hint or hurt effect doesn't carry it over.
+func reset_overlays() -> void:
+	show_struggle(false)
+	hurt = 0.0
+	fear = 0.0
+	menace = 0.0
+	for tw in [_toast_tw, _hint_tw, _notif_tw]:
+		if tw:
+			tw.kill()
+	toast_label.modulate.a = 0.0
+	hint_label.modulate.a = 0.0
 	notif_panel.modulate.a = 0.0
 
 
@@ -751,7 +770,7 @@ func toast(text: String, duration := 3.0) -> void:
 	toast_label.text = Game.keys(text)
 	if _toast_tw:
 		_toast_tw.kill()   # a newer toast: the old one's fade-out must not hide it early
-	var tw := create_tween()
+	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
 	_toast_tw = tw
 	tw.tween_property(toast_label, "modulate:a", 1.0, 0.3)
 	tw.tween_interval(duration)
@@ -762,7 +781,7 @@ func hint(text: String, duration := 6.0) -> void:
 	hint_label.text = Game.keys(text)
 	if _hint_tw:
 		_hint_tw.kill()
-	var tw := create_tween()
+	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
 	_hint_tw = tw
 	tw.tween_property(hint_label, "modulate:a", 1.0, 0.4)
 	tw.tween_interval(duration)
@@ -777,7 +796,8 @@ func hint_once(key: String, keys: String, pad := "", duration := 5.0) -> bool:
 		return false
 	seen = seen.duplicate()
 	seen.append(key)
-	Game.set_setting("hints_seen", seen)
+	Game.settings["hints_seen"] = seen
+	Game.save_settings() # quietly: a settings change would reset the render scale mid-chase
 	hint(pad if Game.using_pad and pad != "" else keys, duration)
 	return true
 

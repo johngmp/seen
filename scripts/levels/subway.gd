@@ -88,13 +88,10 @@ func _start() -> void:
 # ---------------------------------------------------------------- setup
 
 func _threads() -> void:
-	phone.add_thread("jess", "Jess", "+1 (555) 0134")
-	phone.add_thread("unknown", "Unknown", "No Caller ID")
-	phone.add_history("jess", false, "home yet?? 🙃")
-	phone.add_history("jess", true, "Walking to the train now.", null, "Read 10:41 PM")
-	phone.add_history("unknown", false, "You look tired. You should go home.")
-	phone.add_history("unknown", false, "Jess is right. Don't take the shortcut.")
-	phone.add_history("unknown", false, "Run faster next time.")
+	phone_history(Game.checkpoint)
+	phone.reply_sent.connect(func(id: String, _t: String):
+		if id == "jess" and not Game.flags.has("reply_c3"):
+			Game.flags["reply_c3"] = Game.clock_text())
 	phone.open_thread("unknown")
 
 
@@ -234,7 +231,7 @@ func _set_objectives(stage: int) -> void:
 		4:
 			items = [["Hide behind the newsstand", false, false]]
 		5:
-			items = [["Get out by the north exit", false, false]]
+			items = [["Get out by the Marlowe Court exit", false, false]]
 		6:
 			items = [["Go home. 31 Marlowe Court", false, false]]
 	Hud.set_objectives(items)
@@ -359,7 +356,7 @@ func _notice_lanyard() -> void:
 		return
 	whisper("Is that... one of ours?", 2.2)
 	await wait(2.4)
-	Hud.hint("A Halvorsen & Pike lanyard. The photo's been torn out. Photograph it: {phone_camera} for the camera.", 6.0)
+	Hud.hint("A Halvorsen & Pike lanyard. The photo's been torn out. Photograph it ({phone_camera}, then {phone_primary}).", 6.0)
 	phone.photo_taken.connect(func(id):
 		if id == "lanyard":
 			whisper("Someone from the office. Or someone who took this from them.", 3.2), CONNECT_ONE_SHOT)
@@ -421,7 +418,7 @@ func _her_train() -> void:
 	_p1_train = true
 	Hud.set_step("Board the train")
 	Audio.play("pa_crackle", -10.0)
-	Hud.subtitle("[PA] This is the last train to Marlowe Park and Ashby Lane.", 3.5)
+	Hud.subtitle("This is the last train to Marlowe Park and Ashby Lane.", 3.5, "PA")
 	# Wait until she steps inside.
 	while player.global_position.z > T1_Z + 0.9:
 		await get_tree().physics_frame
@@ -435,6 +432,7 @@ func _her_train() -> void:
 
 ## Sit her in Car 3 of the ride set, already moving through the tunnel.
 func _enter_ride() -> void:
+	_clock(23, 9)
 	Audio.stop_all_loops(0.5)
 	Audio.start_drones()
 	Audio.loop("ride", "train_ride", -5.0, 1.0)
@@ -495,7 +493,7 @@ func _wave2() -> void:
 	phone.receive("unknown", "Almost home.", null, 0.0)
 	await wait(14.0)
 	Audio.play("pa_crackle", -10.0)
-	Hud.subtitle("[PA] The next station is Marlowe Park.", 3.0)
+	Hud.subtitle("The next station is Marlowe Park.", 3.0, "PA")
 	await wait(8.0)
 	await _arrive_marlowe()
 
@@ -580,7 +578,7 @@ func _call_at(station_name: String, flicker_scale: float) -> void:
 	await _arrive(stop_station, 100.0)
 	ride_train.set_display("This is " + station_name)
 	Audio.play("pa_crackle", -10.0)
-	Hud.subtitle("[PA] This is %s." % station_name, 2.5)
+	Hud.subtitle("This is %s." % station_name.replace(" Rd", " Road"), 2.5, "PA")
 	ride_train.open_doors(-1.0)
 	await wait(6.5)
 	if not is_inside_tree():
@@ -606,7 +604,7 @@ func _arrive(st: Node3D, dist: float) -> void:
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
-		t = minf(t + get_process_delta_time(), total)
+		t = minf(t + step_dt(false), total)
 		var u := t / total
 		var d := dist * (1.0 - (1.0 - u) * (1.0 - u))
 		scroll(d - last)
@@ -629,7 +627,7 @@ func _depart() -> void:
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
-		t = minf(t + get_process_delta_time(), total)
+		t = minf(t + step_dt(false), total)
 		var u := t / total
 		var d := dist * u * u
 		scroll(d - last)
@@ -653,13 +651,14 @@ func _jess_call() -> void:
 	Audio.stop_loop("ring", 0.05)
 	if not phone.raised:
 		_in_call = false
+		Game.flags["jess_call_missed"] = true
 		phone.receive("jess", "pick up!! where are you", null, 0.0)
 		Hud.set_step("Watch the connecting door")
 		return
 	Audio.play("switch_01", -14.0, 0.0, "Phone")
 	Hud.set_step("Talk to Jess")
 	var lines := [
-		["Jess", "Hey! Are you on the train? You sound weird.", 3.0],
+		["Jess", "Hey! You on the train yet? Nora? Hello?", 3.0],
 		["Nora", "Jess, there's a man. He's been following me since the office. He's on the train.", 4.2],
 		["Jess", "What? Okay— okay. Get off somewhere busy. Call the police—", 3.4],
 		["Jess", "Nora? You're breaking up. Nora?", 2.6],
@@ -670,12 +669,13 @@ func _jess_call() -> void:
 		Hud.subtitle(l[1], l[2], l[0])
 		await wait(l[2] + 0.3)
 	Audio.play("switch_02", -14.0, 0.0, "Phone")
-	Hud.subtitle("[Call dropped]", 1.6)
+	Hud.subtitle("[call dropped]", 1.6)
 	_in_call = false
 	Hud.set_step("Watch the connecting door")
 
 
 func _arrive_marlowe() -> void:
+	_clock(23, 21)
 	_gaze_on = false
 	await _arrive(marlowe, 110.0)
 	if not is_inside_tree():
@@ -684,7 +684,7 @@ func _arrive_marlowe() -> void:
 	_bake_marlowe()
 	ride_train.set_display("This is Marlowe Park")
 	Audio.play("pa_crackle", -10.0)
-	Hud.subtitle("[PA] This is Marlowe Park.", 2.5)
+	Hud.subtitle("This is Marlowe Park.", 2.5, "PA")
 	ride_train.open_doors(-1.0)
 	Audio.loop("mstation", "station_amb", -16.0, 2.0)
 	await wait(1.0)
@@ -1015,7 +1015,7 @@ func _get_out() -> void:
 	whisper("He's gone. Go. Go now.", 2.0)
 	_set_objectives(5)
 	m_squeeze.enabled = true
-	Hud.set_step("Squeeze through the north exit gate")
+	Hud.set_step("Squeeze through the gate to the Marlowe Court exit")
 	while m_squeeze.enabled:
 		await get_tree().physics_frame
 		if not is_inside_tree():
@@ -1032,6 +1032,8 @@ func _get_out() -> void:
 	_set_objectives(6)
 	Hud.set_step("Go home to Marlowe Court")
 	await wait(3.0)
+	if not Game.flags.has("reply_c3"):
+		Game.flags["reply_c3"] = false # she never answered "call me when you're home"
 	phone.receive("unknown", "Welcome home.", null, 0.0)
 	await wait(3.5)
 	# Her window, the one she left dark this morning, lights up.
