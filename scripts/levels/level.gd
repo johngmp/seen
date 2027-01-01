@@ -28,6 +28,7 @@ func _ready() -> void:
 	nav.add_child(geo)
 	_make_environment()
 	_build()
+	ZFightPass.apply(self)
 	var fades := perf_fades()
 	PerfPass.apply(self, fades.x, fades.y)
 	_bake_nav()

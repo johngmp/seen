@@ -18,6 +18,21 @@ var close_sound := "door_close_01"
 var _swing_sign := 1.0
 
 
+static var _riding_mats := {}
+
+
+## A texture laid on in world space stays put while the door swings through it, so the grain
+## slides across the panel. Give the door the same material laid on the door itself.
+static func _riding(mat: Material) -> Material:
+	if not (mat is BaseMaterial3D and (mat as BaseMaterial3D).uv1_world_triplanar):
+		return mat
+	if not _riding_mats.has(mat):
+		var m := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
+		m.uv1_world_triplanar = false
+		_riding_mats[mat] = m
+	return _riding_mats[mat]
+
+
 static func create(parent: Node3D, hinge: Vector3, w: float, h: float, mat: Material, facing_deg := 0.0, handle_mat: Material = null) -> Door:
 	var d := Door.new()
 	d.width = w
@@ -33,7 +48,7 @@ static func create(parent: Node3D, hinge: Vector3, w: float, h: float, mat: Mate
 	var bm := BoxMesh.new()
 	bm.size = Vector3(w - 0.02, h - 0.02, 0.045)
 	mi.mesh = bm
-	mi.material_override = mat
+	mi.material_override = _riding(mat)
 	mi.position = Vector3(w * 0.5, h * 0.5, 0)
 	d.body.add_child(mi)
 	var cs := CollisionShape3D.new()
