@@ -432,14 +432,20 @@ func _load(ch: String, cp: String, flags := {}) -> Node:
 	return _level()
 
 
-func _paused_for(s: float) -> void:
+func _paused_for(s: float, loop_player = null) -> void:
 	Hud.toggle_pause()
 	await frames(2)
 	if not get_tree().paused:
 		fail("PAUSE: toggle_pause did not pause")
+	if is_instance_valid(loop_player) and not loop_player.stream_paused:
+		fail("PAUSE: the chase music kept playing in the pause menu")
 	await sec(s)
 	Hud.toggle_pause()
 	await frames(2)
+	if is_instance_valid(loop_player):
+		say("pause: chase music held %s, playing again %s" % [true, not loop_player.stream_paused and loop_player.playing])
+		if loop_player.stream_paused:
+			fail("PAUSE: the chase music stayed paused after resuming")
 
 
 func _test_pause() -> void:
@@ -457,7 +463,8 @@ func _test_pause() -> void:
 		var sp: Vector3 = l.stalker.global_position
 		var pp: Vector3 = l.player.global_position
 		Input.action_press("move_forward")
-		await _paused_for(3.0)
+		var chase_loop = Audio._loops.get("chase")
+		await _paused_for(3.0, chase_loop)
 		Input.action_release("move_forward")
 		var moved := 0.0
 		# (He may move a frame or two after the resume; compare with a tolerance.)

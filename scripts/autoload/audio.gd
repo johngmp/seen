@@ -24,7 +24,31 @@ const LOOPING := [
 
 ## Recorded steps are short and sharp next to the old synth thuds: per-set gain (dB) so they
 ## sit at the same perceived level.
-const STEP_GAIN := {"carpet": 6.0, "hard": 4.0, "wet": 4.0, "heavy": 6.0, "run": 4.0, "concrete": 16.0} # concrete's recordings are ~14 dB quieter
+## Level corrections per recording, measured in LUFS (tools: a mix review of full playthroughs), so
+## the volumes written in the levels mean the same thing whichever file they play: the phone's buzz
+## and the fluorescent hum were recorded far hotter than the rest, the heavy breathing far quieter.
+## Volumes of -59 dB or less are "off" and stay off.
+const TRIM := {
+	"phone_vibrate": -10.0, "ringtone": -3.0, "unknown_alert": -3.0,
+	"breathing_heavy": 14.0, "buzz_fluorescent": -6.0,
+	"rat_squeak": -6.0, "plank_fall": -4.0, "shutter_roll": -4.0, "chain_rattle": -4.0,
+	"shop_bell": -5.0, "turnstile": -5.0, "elevator_door": -5.0, "door_open": -4.0,
+	"door_locked_jiggle": -5.0, "metal_09": -3.0, "elevator_ding": -3.0, "breath_slow": -4.0,
+	"elevator_motor": -4.0, "escalator_hum": -4.0,
+}
+
+
+func _trimmed(name: String, volume_db: float) -> float:
+	return volume_db if volume_db <= -59.0 else volume_db + float(TRIM.get(name, 0.0))
+
+
+## A loop's volume as asked, plus its file's correction.
+func _loop_db(p: Node, volume_db: float) -> float:
+	return volume_db if volume_db <= -59.0 else volume_db + float(p.get_meta("trim", 0.0))
+
+
+# Evan's heavy steps sit 4 dB over her own (10 here): a stalker she can hear a few paces back.
+const STEP_GAIN := {"carpet": 6.0, "hard": 4.0, "wet": 4.0, "heavy": 10.0, "run": 4.0, "concrete": 16.0} # concrete's recordings are ~14 dB quieter
 const STEPS := {
 	"carpet": ["step_carpet_0", "step_carpet_1", "step_carpet_2", "step_carpet_3", "step_carpet_4", "step_carpet_5"],
 	"hard": ["step_hard_0", "step_hard_1", "step_hard_2", "step_hard_3", "step_hard_4", "step_hard_5"],
@@ -118,9 +142,47 @@ func _ready() -> void:
 		comp.gain = 1.5
 		AudioServer.add_bus_effect(0, comp)
 		var lim := AudioEffectHardLimiter.new()
-		lim.ceiling_db = -0.5
+		lim.ceiling_db = -1.0 # room for lossy outputs (Bluetooth headphones) to stay clean
 		AudioServer.add_bus_effect(0, lim)
 	Game.apply_audio_settings()
+	if OS.has_environment("SEEN_MIX_REC"):
+		_mix_rec_start()
+
+
+# ---------------------------------------------------------------- dev: record the final mix
+
+## Dev: SEEN_MIX_REC=<folder> records what the player hears (after the limiter) in 20-second WAV
+## pieces, for tools/check mix review. Each piece is announced with its start time on the same
+## clock as the ALOG lines, so sounds can be matched to levels.
+var _rec: AudioEffectRecord
+var _rec_t0 := 0.0
+var _mix_list_ms := 0
+
+
+func _mix_rec_start() -> void:
+	_rec = AudioEffectRecord.new()
+	_rec.format = AudioStreamWAV.FORMAT_16_BITS
+	AudioServer.add_bus_effect(0, _rec)
+	_rec.set_recording_active(true)
+	_rec_t0 = Time.get_ticks_msec() * 0.001
+
+
+func _mix_rec_cut() -> void:
+	var s := _rec.get_recording()
+	_rec.set_recording_active(false)
+	_rec.set_recording_active(true)
+	var t1 := Time.get_ticks_msec() * 0.001
+	if s:
+		var sc := get_tree().current_scene
+		var path := "%s/mix_%07.1f.wav" % [OS.get_environment("SEEN_MIX_REC"), _rec_t0]
+		s.save_to_wav(path)
+		print("MIXREC t0=%.2f t1=%.2f scene=%s file=%s" % [_rec_t0, t1, sc.name if sc else "-", path])
+	_rec_t0 = t1
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _rec:
+		_mix_rec_cut()
 
 
 ## Dev: SEEN_AUDIO_LOG=1 prints every sound with where her ear was, for tools/check sound review.
@@ -138,6 +200,20 @@ func _alog(what: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if _rec and Time.get_ticks_msec() * 0.001 - _rec_t0 >= 20.0:
+		_mix_rec_cut()
+	if _rec and Time.get_ticks_msec() - _mix_list_ms >= 1000:
+		# With the recorder on: once a second, every loop that can be heard and how loud it is set.
+		_mix_list_ms = Time.get_ticks_msec()
+		var live := []
+		for id in _loops:
+			var lp = _loops[id]
+			if is_instance_valid(lp) and lp.playing and lp.volume_db > -45.0:
+				var d := ""
+				if lp is AudioStreamPlayer3D and _listener():
+					d = "@%.0fm" % lp.global_position.distance_to(_listener().global_position)
+				live.append("%s(%.0f%s)" % [id, lp.volume_db, d])
+		_alog("MIX intensity=%.2f amb=%.0f %s" % [intensity, AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Ambience")), " ".join(live)])
 	if get_tree().current_scene != _log_scene:
 		_log_scene = get_tree().current_scene
 		_reset_mix()
@@ -203,7 +279,7 @@ func play(name: String, volume_db := 0.0, pitch_var := 0.04, bus := "SFX") -> Au
 		return null
 	var p := AudioStreamPlayer.new()
 	p.stream = s
-	p.volume_db = volume_db
+	p.volume_db = _trimmed(name, volume_db)
 	p.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
 	p.bus = bus
 	add_child(p)
@@ -221,7 +297,7 @@ func play_at(name: String, pos: Vector3, volume_db := 0.0, pitch_var := 0.05, ma
 	var parent: Node = tree.current_scene if tree.current_scene else self
 	var p := AudioStreamPlayer3D.new()
 	p.stream = s
-	p.volume_db = volume_db
+	p.volume_db = _trimmed(name, volume_db)
 	p.unit_size = 4.0
 	p.max_distance = max_distance
 	p.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
@@ -229,7 +305,7 @@ func play_at(name: String, pos: Vector3, volume_db := 0.0, pitch_var := 0.05, ma
 	p.attenuation_filter_cutoff_hz = 9000
 	parent.add_child(p)
 	p.global_position = pos
-	_track(p, volume_db, true)
+	_track(p, p.volume_db, true)
 	p.play()
 	p.finished.connect(p.queue_free)
 	if _log_on:
@@ -310,7 +386,7 @@ func step(surface: String, pos = null, volume_db := 0.0) -> void:
 func loop(id: String, name: String, volume_db := 0.0, fade := 1.0, bus := "Ambience") -> AudioStreamPlayer:
 	if _loops.has(id) and is_instance_valid(_loops[id]):
 		var existing = _loops[id]
-		_fade(existing, volume_db, fade)
+		_fade(existing, _loop_db(existing, volume_db), fade)
 		return existing if existing is AudioStreamPlayer else null
 	var s := stream(name)
 	if s == null:
@@ -318,12 +394,13 @@ func loop(id: String, name: String, volume_db := 0.0, fade := 1.0, bus := "Ambie
 	var p := AudioStreamPlayer.new()
 	p.stream = _make_looping(s)
 	p.bus = bus
-	p.volume_db = -60.0 if fade > 0.0 else volume_db
+	p.set_meta("trim", float(TRIM.get(name, 0.0)))
+	p.volume_db = -60.0 if fade > 0.0 else _loop_db(p, volume_db)
 	add_child(p)
 	p.play(randf() * max(0.0, s.get_length() - 0.5) if name.begins_with("rain") or name.begins_with("hum") else 0.0)
 	_loops[id] = p
 	if fade > 0.0:
-		_fade(p, volume_db, fade)
+		_fade(p, _loop_db(p, volume_db), fade)
 	_alog("LOOP %s %s vol=%.1f bus=%s" % [id, name, volume_db, bus])
 	return p
 
@@ -337,7 +414,8 @@ func loop_at(id: String, name: String, pos: Vector3, volume_db := 0.0, max_dista
 	var p := AudioStreamPlayer3D.new()
 	p.stream = _make_looping(s)
 	p.bus = bus
-	p.volume_db = volume_db
+	p.set_meta("trim", float(TRIM.get(name, 0.0)))
+	p.volume_db = _loop_db(p, volume_db)
 	p.max_distance = max_distance
 	p.unit_size = 3.0
 	p.attenuation_filter_cutoff_hz = 12000
@@ -345,7 +423,7 @@ func loop_at(id: String, name: String, pos: Vector3, volume_db := 0.0, max_dista
 	(tree.current_scene if tree.current_scene else self).add_child(p)
 	p.global_position = pos
 	# Loops keep their volume for fades; walls only take their top end.
-	_track(p, volume_db, false)
+	_track(p, p.volume_db, false)
 	p.play(randf() * max(0.0, s.get_length() - 0.5))
 	_loops[id] = p
 	if _log_on:
@@ -379,7 +457,7 @@ func stop_all_loops(fade := 1.0) -> void:
 
 func set_loop_volume(id: String, volume_db: float, fade := 0.5) -> void:
 	if _loops.has(id) and is_instance_valid(_loops[id]):
-		_fade(_loops[id], volume_db, fade)
+		_fade(_loops[id], _loop_db(_loops[id], volume_db), fade)
 		if _log_on and absf(float(_loops[id].get_meta("alog_vol", 999.0)) - volume_db) > 1.0:
 			_loops[id].set_meta("alog_vol", volume_db)
 			_alog("LOOPVOL %s vol=%.1f" % [id, volume_db])
@@ -387,7 +465,7 @@ func set_loop_volume(id: String, volume_db: float, fade := 0.5) -> void:
 
 func _set_loop_volume(id: String, volume_db: float) -> void:
 	if _loops.has(id) and is_instance_valid(_loops[id]):
-		_loops[id].volume_db = volume_db
+		_loops[id].volume_db = _loop_db(_loops[id], volume_db)
 
 
 func _fade(p: Node, volume_db: float, time: float) -> void:
@@ -411,7 +489,17 @@ func _mix_tween() -> Tween:
 	return tw
 
 
+## The pause menu holds every sound of the game where it is (rain, drones, a ringing phone, her
+## breathing) and lets it carry on when play resumes. Sounds placed in the level already stop with
+## the level; the menu's own clicks start after this and play.
+func set_paused(on: bool) -> void:
+	for c in get_children():
+		if c is AudioStreamPlayer:
+			(c as AudioStreamPlayer).stream_paused = on
+
+
 func _reset_mix() -> void:
+	set_paused(false)
 	for t in _mix_tweens:
 		if t.is_valid():
 			t.kill()

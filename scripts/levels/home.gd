@@ -2157,7 +2157,7 @@ func _tick_atmos(delta: float) -> void:
 	Audio.set_loop_volume("hb_slow", lerpf(-40.0, -9.0, close) if not chased else -30.0, 0.4)
 	Audio.set_loop_volume("hb_fast", -3.0 if chased or d < 3.0 else -60.0, 0.4)
 	var breathe := d < 4.0 and not player.holding_breath
-	Audio.set_loop_volume("near_breath", -14.0 if breathe else -60.0, 0.6)
+	Audio.set_loop_volume("near_breath", -1.0 if breathe else -60.0, 0.6) # close and clear, under the rain
 	Audio.set_intensity(0.4 + 0.55 * close)
 	Hud.fear = maxf(Hud.fear, close * 0.6)
 

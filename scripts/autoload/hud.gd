@@ -941,6 +941,7 @@ func toggle_pause() -> void:
 	var p := not get_tree().paused
 	get_tree().paused = p
 	pause_menu.visible = p
+	Audio.set_paused(p)
 	if p:
 		Game.stop_rumble()
 		pause_menu.call("opened")

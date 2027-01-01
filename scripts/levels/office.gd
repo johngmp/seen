@@ -491,7 +491,7 @@ func _wave1_and_2() -> void:
 	await wait(0.6)
 
 	# Wave 2: printing. Zone F switches on at the far end of the floor.
-	Audio.loop_at("printer", "printer", Vector3(39.3, 1.0, 13.5), -6.0, 12.0, "SFX")
+	Audio.loop_at("printer", "printer", Vector3(39.3, 1.0, 13.5), -14.0, 12.0, "SFX") # beside it: under the scares
 	_printing_done = false
 	Hud.set_step("Wait for the pages to print")
 	_print_pages(14.0)

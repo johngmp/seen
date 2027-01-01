@@ -481,7 +481,7 @@ func _breath_and_hurt(delta: float) -> void:
 	if heavy != _breathing_heavy:
 		_breathing_heavy = heavy
 		if heavy:
-			Audio.loop("player_breath", "breathing_heavy", -10.0, 0.6, "Body")
+			Audio.loop("player_breath", "breathing_heavy", -6.0, 0.6, "Body")
 		else:
 			Audio.stop_loop("player_breath", 2.5)
 	if hurt_time > 0.0:
