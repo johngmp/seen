@@ -27,6 +27,7 @@ func _build() -> void:
 	_section(list, "Controls")
 	_slider(list, "Look sensitivity", "mouse_sensitivity", 0.03, 0.4, 0.01)
 	_toggle(list, "Invert look (Y axis)", "invert_y")
+	_toggle(list, "Controller vibration", "vibration")
 	_toggle(list, "Struggle: hold one button instead of alternating", "struggle_hold")
 	_toggle(list, "Press once instead of holding (run, walk quietly, hold breath, use)", "toggle_holds")
 	_keys_section(list)
@@ -112,7 +113,7 @@ func _keys_section(list: Control) -> void:
 		b.pressed.connect(func():
 			_refresh_keys()
 			_waiting_for = action
-			b.text = "Press a key…  (Esc cancels)")
+			b.text = "Press a key…  (Esc or any controller button cancels)")
 		_key_buttons[action] = b
 		list.add_child(_row(r[3], b))
 	var reset := UIStyle.button("Reset keys to default", 22)
@@ -129,6 +130,14 @@ func _refresh_keys() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _waiting_for != "" and event is InputEventJoypadButton and event.pressed:
+		# A controller can't pick a keyboard key: any button cancels.
+		get_viewport().set_input_as_handled()
+		var a := _waiting_for
+		_waiting_for = ""
+		_refresh_keys()
+		(_key_buttons[a] as Button).grab_focus.call_deferred()
+		return
 	if _waiting_for == "" or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	get_viewport().set_input_as_handled()

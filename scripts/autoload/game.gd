@@ -41,6 +41,7 @@ var settings := {
 	"struggle_hold": false,
 	"key_binds": {}, # action -> physical keycode, for the keys the player has changed
 	"mono_audio": false,
+	"vibration": true, # controller rumble
 	"phone_large": false, # hold the phone closer, for bigger text
 	"toggle_holds": false, # run, walk quietly and hold breath: press once to start, again to stop
 	"hud_text_scale": 1.0, # prompts, hints, pop-ups and the task list
@@ -104,6 +105,8 @@ func _input(event: InputEvent) -> void:
 		using_pad = true
 	elif event is InputEventKey or event is InputEventMouseButton:
 		using_pad = false
+	elif event is InputEventMouseMotion and (event as InputEventMouseMotion).screen_relative.length() > 6.0:
+		using_pad = false # a real push of the mouse, not a tremor of the desk
 	if using_pad != was:
 		input_device_changed.emit(using_pad)
 
@@ -530,6 +533,19 @@ const REBINDABLE := [
 	["phone_flip", KEY_R, [], "Flip to the front camera"],
 	["phone_next_thread", KEY_X, [], "Next message thread"],
 ]
+
+
+## Controller rumble (off in Settings, and only while a controller is in use).
+func rumble(weak: float, strong: float, time: float) -> void:
+	if not using_pad or not bool(settings.get("vibration", true)):
+		return
+	for d in Input.get_connected_joypads():
+		Input.start_joy_vibration(d, weak, strong, time)
+
+
+func stop_rumble() -> void:
+	for d in Input.get_connected_joypads():
+		Input.stop_joy_vibration(d)
 
 
 func bound_key(action: String) -> int:

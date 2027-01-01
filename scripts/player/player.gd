@@ -171,12 +171,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	if not frozen and not look_locked:
-		var lx := Input.get_axis("look_left", "look_right")
-		var ly := Input.get_axis("look_up", "look_down")
-		if abs(lx) > 0.05 or abs(ly) > 0.05:
+		# Right stick: a round dead zone (no snapping to straight lines) and a curve, so small
+		# movements aim finely and a full push still turns quickly.
+		var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down", 0.14)
+		if stick != Vector2.ZERO:
+			stick = stick.normalized() * pow(stick.length(), 1.8)
 			var s: float = Game.settings.mouse_sensitivity * 2.2 * delta * 10.0
-			yaw -= lx * s
-			pitch = clamp(pitch - ly * s * (-1.0 if Game.settings.invert_y else 1.0), deg_to_rad(-85), deg_to_rad(85))
+			yaw -= stick.x * s
+			pitch = clamp(pitch - stick.y * s * (-1.0 if Game.settings.invert_y else 1.0), deg_to_rad(-85), deg_to_rad(85))
 
 	# Look back (Q): a quick glance over the shoulder while held.
 	var want_back := 1.0 if (Input.is_action_pressed("look_back") and not frozen and not _struggling) else 0.0
@@ -365,6 +367,7 @@ var _breath_phase := 0.0
 
 func shake(amount := 0.6) -> void:
 	_shake = max(_shake, amount)
+	Game.rumble(clampf(amount * 0.5, 0.0, 1.0), clampf(amount * 0.8, 0.0, 1.0), 0.12 + amount * 0.25)
 
 
 ## Can she stumble right now? Only at a full sprint on open ground, never mid-action.

@@ -72,6 +72,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	(func(): Game.input_device_changed.connect(_on_input_device_changed)).call_deferred()
 	(func(): Game.settings_changed.connect(_apply_text_scale)).call_deferred()
+	Input.joy_connection_changed.connect(_on_joy_connection)
 	font_regular = _font(INTER, 450)
 	font_bold = _font(INTER, 650)
 	font_light = _font(INTER, 250)
@@ -157,6 +158,15 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and pause_menu and not get_tree().paused and _can_pause() \
 			and not OS.has_feature("headless") and DisplayServer.get_name() != "headless":
 		toggle_pause()
+
+
+## A controller that drops out (battery, cable) mid-game pauses it, so Evan doesn't get a free run.
+func _on_joy_connection(_device: int, connected: bool) -> void:
+	if connected or not Game.using_pad:
+		return
+	if pause_menu and not get_tree().paused and _can_pause():
+		toggle_pause()
+	toast("Controller disconnected. Reconnect it, or carry on with the keyboard.", 5.0)
 
 
 # ---------------------------------------------------------------- build
@@ -932,6 +942,7 @@ func toggle_pause() -> void:
 	get_tree().paused = p
 	pause_menu.visible = p
 	if p:
+		Game.stop_rumble()
 		pause_menu.call("opened")
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	else:

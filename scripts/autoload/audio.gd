@@ -196,6 +196,8 @@ func _make_looping(s: AudioStream) -> AudioStream:
 # ---------------------------------------------------------------- one-shots
 
 func play(name: String, volume_db := 0.0, pitch_var := 0.04, bus := "SFX") -> AudioStreamPlayer:
+	if name == "phone_vibrate": # her phone buzzing in her pocket, in the player's hands too
+		Game.rumble(0.5 if volume_db > -6.0 else 0.3, 0.0, 0.5)
 	var s := stream(name)
 	if s == null:
 		return null
@@ -258,6 +260,7 @@ func cut(p: Node, after: float, fade := 1.5) -> void:
 
 func stinger(volume_db := 0.0) -> void:
 	play("stinger", volume_db, 0.0, "Stinger")
+	Game.rumble(0.6, 1.0, 0.45)
 	push_world_back()
 
 

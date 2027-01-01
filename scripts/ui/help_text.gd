@@ -9,7 +9,7 @@ const CONTROLS := """[table=3]\
 [cell]Look[/cell][cell]Mouse[/cell][cell]Right stick[/cell]\
 [cell]Use, open, pick up[/cell][cell]{interact} (hold for some things)[/cell][cell]A (hold for some things)[/cell]\
 [cell]Run[/cell][cell]{sprint} (hold)[/cell][cell]Left trigger (hold)[/cell]\
-[cell]Walk quietly[/cell][cell]{slow_walk} (hold)[/cell][cell]Left stick, pressed in (hold)[/cell]\
+[cell]Walk quietly[/cell][cell]{slow_walk} (hold)[/cell][cell]Tilt the left stick gently, or press it in (hold)[/cell]\
 [cell]Crouch[/cell][cell]{crouch}[/cell][cell]B[/cell]\
 [cell]Look behind you[/cell][cell]{look_back} (hold)[/cell][cell]Right stick, pressed in (hold)[/cell]\
 [cell]Hold your breath (hiding)[/cell][cell]{hold_breath} (hold)[/cell][cell]X (hold)[/cell]\
@@ -35,7 +35,7 @@ static func controls() -> String:
 	var out := CONTROLS
 	if Game.settings.get("toggle_holds", false): # these are single presses now
 		for pair in [["{sprint} (hold)", "{sprint} (press to start / stop)"], ["Left trigger (hold)", "Left trigger (press to start / stop)"],
-				["{slow_walk} (hold)", "{slow_walk} (press to start / stop)"], ["Left stick, pressed in (hold)", "Left stick, pressed in (press to start / stop)"],
+				["{slow_walk} (hold)", "{slow_walk} (press to start / stop)"], ["or press it in (hold)", "or press it in (press to start / stop)"],
 				["{hold_breath} (hold)", "{hold_breath} (press to start / stop)"], ["X (hold)", "X (press to start / stop)"],
 				["(hold for some things)", "(press once, even for hold actions)"], ["Left mouse (hold)", "Left mouse"], ["Right bumper (hold)", "Right bumper"]]:
 			out = out.replace(pair[0], pair[1])

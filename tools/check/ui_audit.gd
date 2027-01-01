@@ -124,6 +124,15 @@ func _ready() -> void:
 	Hud.pause_menu._open_controls()
 	await _shot("g07_pause_controls")
 	Hud.toggle_pause()
+	# A controller dropping out mid-game should pause it.
+	Game.using_pad = true
+	Hud._on_joy_connection(0, false)
+	await _wait(0.3)
+	print("UIPAD disconnect paused=%s menu=%s" % [get_tree().paused, Hud.pause_menu.visible])
+	await _shot("g07b_pad_disconnect")
+	if get_tree().paused:
+		Hud.toggle_pause()
+	Game.using_pad = false
 	var pl = lv.get("player")
 	if pl and pl.phone:
 		pl.phone.raise()

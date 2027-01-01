@@ -1460,7 +1460,7 @@ func _hunt() -> void:
 		_later_hint("To call 911: {phone}, then {phone_next_thread} to the Emergency thread, then {interact}.", 7.0, 7.0)
 		get_tree().create_timer(7.5, false).timeout.connect(func():
 			if is_inside_tree() and not ended:
-				Hud.hint_once("sneak", "{Slow_walk} to walk quietly.   {Crouch} to crouch.", "Click the left stick to walk quietly.   B to crouch.", 5.0))
+				Hud.hint_once("sneak", "{Slow_walk} to walk quietly.   {Crouch} to crouch.", "Tilt the left stick gently (or click it) to walk quietly.   B to crouch.", 5.0))
 
 
 ## Presence before contact: she hears him before she sees him.
@@ -3358,7 +3358,7 @@ func _tick_bolts(delta: float) -> void:
 			_bolt_held[i] = false
 			continue
 		u.hold_time = 3.4 if near else 2.0
-		var held := player._target == u and Input.is_action_pressed("interact")
+		var held := player._target == u and (Input.is_action_pressed("interact") or player._hold_auto)
 		if held:
 			# Pick up from wherever the bolt has slid back to.
 			if player._hold < _bolt_prog[i]:
