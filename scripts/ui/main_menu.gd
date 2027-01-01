@@ -111,8 +111,10 @@ func _build_ui() -> void:
 	var title := UIStyle.label("SEEN", 120, "light", 0.95)
 	title.add_theme_constant_override("line_spacing", 0)
 	_main.add_child(title)
-	if Game.has_save():
-		var cont := UIStyle.button("Continue")
+	var sum := Game.save_summary()
+	if sum.size() > 0:
+		# Say where it picks up. (A finished game has nothing to continue: New game or Chapters.)
+		var cont := UIStyle.button("Continue" + ("   ·   " + sum[0] if sum[0] != "" else ""))
 		cont.pressed.connect(_continue)
 		_main.add_child(cont)
 	var newg := UIStyle.button("New game")
@@ -258,7 +260,30 @@ func _make_chapters() -> Control:
 	return v
 
 
-func _start_chapter(ch: String) -> void:
+func _start_chapter(ch: String, confirmed := false) -> void:
+	var sum := Game.save_summary()
+	if not confirmed and sum.size() > 0:
+		# There's a game in progress: ask first, as New game does.
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 18)
+		var title := ""
+		for c in Game.CHAPTERS:
+			if c[0] == ch:
+				title = "%s · %s" % [c[2], c[3]]
+		v.add_child(UIStyle.label(title, 40, "light", 1.0))
+		var body := UIStyle.label("Start this chapter? It replaces your saved game (%s), and evidence starts empty." % sum[0], 22, "regular", 0.82)
+		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.custom_minimum_size = Vector2(760, 0)
+		v.add_child(body)
+		var yes := UIStyle.button("Start the chapter", 28)
+		yes.pressed.connect(func(): _start_chapter(ch, true))
+		v.add_child(yes)
+		var back := UIStyle.button("Back", 26)
+		back.pressed.connect(func(): _show_page(_make_chapters()))
+		v.add_child(back)
+		_show_page(v)
+		back.grab_focus.call_deferred()
+		return
 	Audio.stop_all_loops(1.0)
 	Game.start_chapter(ch)
 
@@ -380,10 +405,12 @@ func _show_brightness() -> void:
 
 func _new_game() -> void:
 	Game.new_game()
+	Game.save_game() # the old save is replaced now, not only at the end of the prologue
 	Audio.stop_all_loops(1.5)
 	Game.go_to(Game.chapter_scene("office"), 1.5)
 
 
 func _continue() -> void:
 	Audio.stop_all_loops(1.0)
-	Game.continue_game()
+	if not Game.continue_game():
+		_show_page(_page("Continue", "Your saved game couldn't be read. Start a New game, or pick a chapter you've reached from Chapters."))

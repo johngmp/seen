@@ -37,7 +37,7 @@ var _hitch := false # slow frames (several physics steps each), as on a machine 
 
 func _ready() -> void:
 	# This writes the save and the settings: put the player's own back afterwards.
-	for f in [Game.SAVE_PATH, Game.SETTINGS_PATH]:
+	for f in [Game.SAVE_PATH, Game.SETTINGS_PATH, Game.SAVE_BACKUP]:
 		_saved_files[f] = FileAccess.get_file_as_string(f) if FileAccess.file_exists(f) else null
 	for a in OS.get_cmdline_user_args():
 		var kv = a.split("=", true, 1)
@@ -113,6 +113,10 @@ func _run() -> void:
 			await _test_assist()
 		"shop":
 			await _test_shop()
+		"ends":
+			await _test_ends()
+		"saves":
+			await _test_saves()
 	_finish()
 
 
@@ -135,7 +139,8 @@ func _finish() -> void:
 
 func _find_button(root: Node, text: String) -> Button:
 	for b in root.find_children("*", "Button", true, false):
-		if (b as Button).text.strip_edges() == text and (b as Button).is_visible_in_tree():
+		var t := (b as Button).text.strip_edges()
+		if (t == text or t.begins_with(text + "   ·")) and (b as Button).is_visible_in_tree():
 			return b
 	return null
 
@@ -211,6 +216,108 @@ func _test_continue() -> void:
 					fail("CONTINUE %s/%s: she is falling (y %.2f -> %.2f)" % [ch, cp, y0, p.global_position.y])
 				if is_instance_valid(p) and not (p as CharacterBody3D).is_on_floor() and not p.frozen and not p.move_locked:
 					fail("CONTINUE %s/%s: not on a floor at %s" % [ch, cp, p.global_position])
+
+
+## Continue from the end of a chapter (quit during its end card): the end card plays and the next
+## chapter starts, with the evidence kept.
+func _test_ends() -> void:
+	for pair in [["office", "c1_end", "street", "c2_start"], ["street", "c2_end", "subway", "c3_start"], ["subway", "c3_end", "home", "c4_start"]]:
+		Game.new_game()
+		Game.chapter = pair[0]
+		Game.checkpoint = ""
+		Game.add_evidence("ticket_note")
+		Game.reach_checkpoint(pair[1])
+		Game.save_game()
+		Game.new_game()
+		var menu := await _open_menu()
+		var cont := _find_button(menu, "Continue")
+		if cont == null:
+			fail("END %s: no Continue button" % pair[1])
+			continue
+		cont.pressed.emit()
+		var ok := await until(func():
+			var l := _level()
+			return l != null and l.scene_file_path == Game.chapter_scene(pair[2]) and l.gameplay, 120.0)
+		if not ok:
+			fail("END %s: never reached %s (scene %s, checkpoint %s)" % [pair[1], pair[2], get_tree().current_scene.scene_file_path if get_tree().current_scene else "-", Game.checkpoint])
+			continue
+		say("END %s -> %s at %s, evidence %d, clock %s" % [pair[1], Game.chapter, Game.checkpoint, Game.evidence.size(), Game.clock_text()])
+		if Game.checkpoint != pair[3]:
+			fail("END %s: arrived at %s, not %s" % [pair[1], Game.checkpoint, pair[3]])
+		if not Game.has_evidence("ticket_note"):
+			fail("END %s: evidence lost between chapters" % pair[1])
+		var d: Dictionary = Game._read_save(Game.SAVE_PATH)
+		if d.get("chapter") != pair[2]:
+			fail("END %s: the save still says %s" % [pair[1], d.get("chapter")])
+
+
+## The save file itself: a damaged save falls back to the backup, a finished game offers no
+## Continue, New game replaces the save at once, and the catch count survives a quit.
+func _test_saves() -> void:
+	# Two saves in a row, then damage the newest: Continue should use the one before.
+	Game.new_game()
+	Game.chapter = "street"
+	Game.checkpoint = ""
+	Game.reach_checkpoint("c2_start")
+	Game.chapter = "street"
+	Game.reach_checkpoint("c2_choice")
+	var f := FileAccess.open(Game.SAVE_PATH, FileAccess.WRITE)
+	f.store_string("{\"chapter\": \"str") # cut off mid-write
+	f.close()
+	if not Game.has_save():
+		fail("SAVES: a damaged save with a good backup says there is no save")
+	if not Game.load_game():
+		fail("SAVES: could not load from the backup")
+	else:
+		say("SAVES damaged save -> backup: %s/%s" % [Game.chapter, Game.checkpoint])
+		if Game.chapter != "street" or Game.checkpoint != "c2_start":
+			fail("SAVES: backup gave %s/%s, expected street/c2_start" % [Game.chapter, Game.checkpoint])
+	# Both damaged: no Continue, and the menu still opens.
+	for p in [Game.SAVE_PATH, Game.SAVE_BACKUP]:
+		var g := FileAccess.open(p, FileAccess.WRITE)
+		g.store_string("not json")
+		g.close()
+	var menu := await _open_menu()
+	if _find_button(menu, "Continue") != null:
+		fail("SAVES: Continue offered for an unreadable save")
+	# A finished game: no Continue.
+	Game.new_game()
+	Game.chapter = "home"
+	Game.checkpoint = "c4_end"
+	Game.flags["completed"] = true
+	Game.save_game()
+	menu = await _open_menu()
+	if _find_button(menu, "Continue") != null:
+		fail("SAVES: Continue offered after the game was finished (it would replay the ending)")
+	# A game in progress: Continue names the chapter.
+	Game.new_game()
+	Game.chapter = "subway"
+	Game.checkpoint = ""
+	Game.reach_checkpoint("c3_train")
+	Game.catches_here = 2
+	Game.save_game()
+	menu = await _open_menu()
+	var c := _find_button(menu, "Continue")
+	say("SAVES continue button: %s" % (c.text if c else "none"))
+	if c == null or not "Last Train" in c.text:
+		fail("SAVES: Continue doesn't say where it picks up")
+	Game.catches_here = 0
+	Game.load_game()
+	if Game.catches_here != 2:
+		fail("SAVES: catches not kept across a quit (%d)" % Game.catches_here)
+	# Chapter select with a game in progress asks first.
+	menu._start_chapter("street")
+	await frames(3)
+	if _find_button(menu, "Start the chapter") == null:
+		fail("SAVES: chapter select replaced a game in progress without asking")
+	# New game replaces the save straight away.
+	menu._new_game()
+	await frames(2)
+	var d: Dictionary = Game._read_save(Game.SAVE_PATH)
+	say("SAVES after New game: %s/%s" % [d.get("chapter"), d.get("checkpoint")])
+	if d.get("checkpoint") != "prologue":
+		fail("SAVES: New game left the old save in place until the prologue ended")
+	await sec(3.0)
 
 
 func ORDER_INDEX(ch: String, cp: String) -> int:

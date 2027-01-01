@@ -184,26 +184,67 @@ func reach_checkpoint(id: String) -> void:
 	Playtest.checkpoint(id)
 
 
+const SAVE_VERSION := 1
+const SAVE_BACKUP := "user://save.bak.json"
+
+
+## Written to a new file first and then swapped in, with the last good save kept as a backup, so
+## a crash or power cut in the middle of saving can't leave nothing to continue from.
 func save_game() -> void:
 	var data := {
+		"version": SAVE_VERSION,
 		"chapter": chapter, "checkpoint": checkpoint, "evidence": evidence,
 		"flags": flags, "clock": clock_minutes, "checkpoint_state": checkpoint_state,
+		"catches": catches_here,
 	}
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(data))
+	var tmp := SAVE_PATH + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(data))
+	f.close()
+	if _read_save(tmp).is_empty():
+		return # didn't write properly (disk full?): keep the save that's there
+	if _read_save(SAVE_PATH).size() > 0:
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(SAVE_PATH), ProjectSettings.globalize_path(SAVE_BACKUP))
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(SAVE_PATH))
+
+
+## A save file's contents, or {} if it's missing or unreadable.
+func _read_save(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(data) != TYPE_DICTIONARY or not data.has("chapter") or not data.has("checkpoint"):
+		return {}
+	return data
+
+
+## The save Continue would load: the main one, or the backup if the main one is damaged.
+func _best_save() -> Dictionary:
+	var d := _read_save(SAVE_PATH)
+	return d if d.size() > 0 else _read_save(SAVE_BACKUP)
 
 
 func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH)
+	return _best_save().size() > 0
+
+
+## Where Continue picks up, for the main menu: [chapter title, checkpoint], or [] when the save
+## holds a finished game (Continue would only replay the ending) or there is none.
+func save_summary() -> Array:
+	var d := _best_save()
+	if d.is_empty() or (d.get("flags", {}) as Dictionary).get("completed", false):
+		return []
+	for c in CHAPTERS:
+		if c[0] == d.get("chapter"):
+			return ["%s · %s" % [c[2], c[3]], str(d.get("checkpoint"))]
+	return ["", str(d.get("checkpoint"))]
 
 
 func load_game() -> bool:
-	if not has_save():
-		return false
-	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
-	var data = JSON.parse_string(f.get_as_text())
-	if typeof(data) != TYPE_DICTIONARY:
+	var data := _best_save()
+	if data.is_empty():
 		return false
 	chapter = data.get("chapter", "office")
 	checkpoint = data.get("checkpoint", "prologue")
@@ -212,6 +253,10 @@ func load_game() -> bool:
 	clock_minutes = data.get("clock", clock_minutes)
 	var cs = data.get("checkpoint_state", {})
 	checkpoint_state = cs if typeof(cs) == TYPE_DICTIONARY else {}
+	catches_here = int(data.get("catches", 0))
+	if CHAPTERS.map(func(c): return c[0]).find(chapter) < 0:
+		chapter = "office" # a damaged or hand-edited save: start over rather than fail
+		checkpoint = "prologue"
 	rollback_to_checkpoint()
 	return true
 
@@ -258,9 +303,11 @@ func chapter_scene(ch: String) -> String:
 	return "res://scenes/main.tscn"
 
 
-func continue_game() -> void:
+func continue_game() -> bool:
 	if load_game():
 		go_to(chapter_scene(chapter))
+		return true
+	return false
 
 
 ## Restart the current level from the last checkpoint: after being caught (counts toward the chase
