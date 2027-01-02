@@ -8,6 +8,11 @@ extends Node
 ##   SOURCE  a light with no visible mesh within 0.7 m (light from nowhere) - often a deliberate fill.
 ##   DEAD    an emissive (glowing) fixture with no light within 2.5 m (looks on, lights nothing).
 ##   STATS   lights, shadowed lights, and the most shadowed lights reaching one spot.
+##   NOCAST  a large solid surface that casts no shadow, in reach of a shadowed light: that light
+##           passes straight through it (a wall, a floor between storeys, a big cupboard).
+##   BIAS    a shadowed light whose shadow settings make shadows float off what casts them
+##           (bias too high) or speckle surfaces with acne (too low).
+##   SUN     each directional light (moon, sky): energy, shadows, how far its shadows reach.
 
 var args := {}
 var space: PhysicsDirectSpaceState3D
@@ -35,8 +40,13 @@ func _ready():
 
 	var lights: Array = []
 	for n in inst.find_children("*", "Light3D", true, false):
-		if n is DirectionalLight3D or _moving(n):
+		if n is DirectionalLight3D:
+			var dl := n as DirectionalLight3D
+			if dl.is_visible_in_tree() and dl.get_world_3d() == inst.get_world_3d():
+				print("SUN %s energy %.2f shadow %s max_distance %.0f mode %d" % [dl.name, dl.light_energy, dl.shadow_enabled, dl.directional_shadow_max_distance, dl.directional_shadow_mode])
 			continue
+		if _moving(n) or (n as Node3D).get_world_3d() != inst.get_world_3d():
+			continue # a moving light, or one in another world (a photo rendered off screen)
 		var l := n as Light3D
 		if not l.is_visible_in_tree() or l.light_energy <= 0.01:
 			continue
@@ -53,9 +63,56 @@ func _ready():
 	for r in _dead_fixtures(lights):
 		flagged += 1
 		print(r)
+	for r in _shadow_checks(lights):
+		flagged += 1
+		print(r)
 	print("STATS lights %d, shadowed %d, most shadowed reaching one spot %d" % [lights.size(), shadowed, _max_overlap(lights)])
 	print("LIGHT done, flagged %d" % flagged)
 	get_tree().quit()
+
+
+func _shadow_checks(lights: Array) -> Array:
+	var out := []
+	var shadowed: Array = lights.filter(func(l): return l.shadow_enabled)
+	for l: Light3D in shadowed:
+		var hi := 0.3 if l is SpotLight3D else 0.4
+		if l.shadow_bias > hi or l.shadow_normal_bias > 3.0:
+			out.append("BIAS %s: bias %.2f normal %.2f (shadows float off their casters)" % [_desc(l), l.shadow_bias, l.shadow_normal_bias])
+		elif l.shadow_bias < 0.005 and l.shadow_normal_bias < 0.2:
+			out.append("BIAS %s: bias %.3f normal %.2f (shadow acne)" % [_desc(l), l.shadow_bias, l.shadow_normal_bias])
+	var seen := {}
+	for node in inst.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree() or mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or _moving(mi):
+			continue
+		var ab := mi.global_transform * mi.get_aabb()
+		var dims := [ab.size.x, ab.size.y, ab.size.z]
+		dims.sort()
+		if dims[1] < 1.0 or dims[2] < 1.2:
+			continue # small: its missing shadow isn't noticed
+		var m: Material = mi.material_override if mi.material_override else (mi.mesh.surface_get_material(0) if mi.mesh.get_surface_count() > 0 else null)
+		if m is BaseMaterial3D:
+			var bm := m as BaseMaterial3D
+			if bm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or bm.albedo_color.a < 0.99 or bm.emission_enabled or bm.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+				continue # glass, a glow or a sign: it shouldn't block light
+		elif m is ShaderMaterial:
+			continue # rain, fog cards, the city: not solid
+		for l: Light3D in shadowed:
+			var c := ab.get_center()
+			var reach := _range(l) + ab.size.length() * 0.5
+			if l.global_position.distance_to(c) > reach:
+				continue
+			# Only if it lies between the light and somewhere she can be.
+			var far := c + (c - l.global_position).normalized() * 0.6
+			if not _walkable(far + Vector3(0, 0.3, 0)) and not _walkable(far + Vector3(0, 1.2, 0)) and not _walkable(c + Vector3(0, 1.0, 0)):
+				continue
+			var key := str(mi.get_instance_id())
+			if seen.has(key):
+				break
+			seen[key] = true
+			out.append("NOCAST %s %.2fx%.2fx%.2f at %s casts no shadow, in reach of %s" % [_name(mi), ab.size.x, ab.size.y, ab.size.z, c.snapped(Vector3.ONE * 0.01), _desc(l)])
+			break
+	return out
 
 
 func _moving(n: Node) -> bool:
@@ -145,12 +202,42 @@ func _walkable(t: Vector3) -> bool:
 	var up := t.y - c.y
 	if up < 0.3 or up > 2.2:
 		return false
+	if not _reachable(c):
+		return false
 	var q := PhysicsPointQueryParameters3D.new()
 	q.position = t
 	for h in space.intersect_point(q, 4):
 		if _solid(h.collider):
 			return false
 	return true
+
+
+var _seeds: Array = []
+var _reach_cache := {}
+
+
+## Can she get to this navmesh point? The navmesh also covers the tops of ceilings, roofs and
+## cupboards nobody can reach; light there doesn't matter. Reachable means a path joins it to
+## one of the places she must go: where she starts, any interactable, any door.
+func _reachable(c: Vector3) -> bool:
+	if _seeds.is_empty():
+		for n in inst.find_children("*", "Node3D", true, false):
+			var s: Script = n.get_script()
+			if n.name == "Player" or (s and (s.resource_path.ends_with("interactable.gd") or s.resource_path.ends_with("door.gd"))):
+				_seeds.append(NavigationServer3D.map_get_closest_point(nav_map, (n as Node3D).global_position))
+	var key := Vector3i((c / 1.0).floor())
+	if _reach_cache.has(key):
+		return _reach_cache[key]
+	var near := _seeds.duplicate()
+	near.sort_custom(func(a, b): return a.distance_squared_to(c) < b.distance_squared_to(c))
+	var ok := false
+	for i in mini(4, near.size()):
+		var path := NavigationServer3D.map_get_path(nav_map, near[i], c, true)
+		if not path.is_empty() and path[path.size() - 1].distance_to(c) < 0.5:
+			ok = true
+			break
+	_reach_cache[key] = ok
+	return ok
 
 
 ## The name of the first opaque wall between a and b, or "" if light gets through.

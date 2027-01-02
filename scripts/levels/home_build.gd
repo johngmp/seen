@@ -1026,8 +1026,19 @@ func _stairwell() -> void:
 			_stair_flight(Vector3(-6.0, y + 1.5, -13.0), Vector3(-6.0, y + 3.0, -10.5), 1.9, 9)
 			var wy := y + 2.375
 			B.box(geo, Vector3(0.06, 0.06, 0.72), Vector3(-8.97, wy - 0.47, -13.5), m.stair_wall, false)
-			B.box(geo, Vector3(0.04, 0.95, 0.04), Vector3(-9.1, wy, -13.5), m.iron, false)
-			var wl := B.omni(geo, Vector3(-9.6, wy, -13.5), Color(0.55, 0.62, 0.8), 0.5, 2.2)
+			# Frosted glass: the window faces the brick of the building next door, a hand's width away
+			# (it was an open hole onto that brick). The glass glows faintly with the light well's
+			# cold light, and that light falls in from the pane.
+			var pane := B.box(geo, Vector3(0.012, 0.95, 0.7), Vector3(-8.995, wy, -13.5), B.emissive(Color(0.42, 0.47, 0.56), 0.2), false)
+			pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# A painted steel frame: sides, head, a middle rail and the upright.
+			for fz in [-13.84, -13.16]:
+				B.box(geo, Vector3(0.04, 0.95, 0.035), Vector3(-8.97, wy, fz), m.iron, false)
+			for fy in [0.46, 0.0]:
+				B.box(geo, Vector3(0.04, 0.035, 0.7), Vector3(-8.97, wy + fy, -13.5), m.iron, false)
+			B.box(geo, Vector3(0.03, 0.95, 0.025), Vector3(-8.975, wy, -13.5), m.iron, false)
+			var wl := B.spot(geo, Vector3(-8.93, wy, -13.5), Color(0.55, 0.62, 0.8), 0.5, 2.6, 55.0, false)
+			wl.rotation_degrees = Vector3(-8, -90, 0)
 			wl.light_volumetric_fog_energy = 0.0
 			# Solid balustrade between the flights, with a wooden handrail on top.
 			var by := 0.0 if k == 0 else y - 0.3
@@ -1170,8 +1181,14 @@ func _corridor() -> void:
 	_radiator(Vector3(-4.0, F, -8.64), 0.9, 180.0)
 	B.extinguisher(geo, Vector3(-4.5, F, -9.75), 0.0)
 	# The light under 4C's door, and the strip of it showing in the gap.
-	light_4c = B.omni(geo, Vector3(4.4, F + 0.12, -10.45), Color(1.0, 0.72, 0.42), 0.9, 1.9)
+	# Shadowed, so the closed door holds it in (it lit the door panel from behind, as if the door
+	# were paper); when the door opens in the ending it pours out through the doorway.
+	light_4c = B.omni(geo, Vector3(4.4, F + 0.12, -10.45), Color(1.0, 0.72, 0.42), 0.9, 1.9, true)
 	light_4c.light_volumetric_fog_energy = 0.0
+	# What gets out under the door: a low fan of light across the hall floor, aimed away from it.
+	var spill := B.spot(geo, Vector3(4.4, F + 0.03, -10.07), Color(1.0, 0.72, 0.42), 0.5, 1.3, 75.0, false)
+	spill.rotation_degrees = Vector3(-28, 180, 0)
+	spill.light_volumetric_fog_energy = 0.0
 	var gap := B.box(geo, Vector3(0.84, 0.012, 0.03), Vector3(4.4, F + 0.006, -10.12), B.emissive(Color(1.0, 0.7, 0.4), 1.6), false)
 	gap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Ceiling lights on 4B's circuit, the exit sign on its battery, timer buttons by the doors.
@@ -1182,12 +1199,16 @@ func _corridor() -> void:
 		var bulb := B.cylinder(geo, 0.14, 0.02, Vector3(lx, cy - 0.055, -9.25), shade)
 		bulb.scale = Vector3(1.0, 1.0, 0.7)
 		bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var cl := B.omni(geo, Vector3(lx, cy - 0.3, -9.25), Color(1.0, 0.82, 0.6), 0.9, 5.5, lx > 0.0)
+		# All three shadowed: the one by the stair door lit the stairwell through the wall.
+		var cl := B.omni(geo, Vector3(lx, cy - 0.3, -9.25), Color(1.0, 0.82, 0.6), 0.9, 5.5, true)
 		cl.light_volumetric_fog_energy = 0.2
 		corridor_lights.append(cl)
 	B.box(geo, Vector3(0.04, 0.16, 0.36), Vector3(-4.78, F + 2.32, -9.25), B.emissive(Color(0.1, 0.9, 0.35), 1.6), false)
 	B.text(geo, "EXIT", Vector3(-4.755, F + 2.32, -9.25), 0.08, 90.0, Color(0.95, 1.0, 0.95), Hud.font_bold, 0.0, true)
-	var ex := B.omni(geo, Vector3(-4.5, F + 2.2, -9.25), Color(0.2, 1.0, 0.45), 0.25, 2.5)
+	# The sign's glow, aimed into the corridor: as a bare point it also lit the stairwell behind the
+	# wall, a green glow there with no sign.
+	var ex := B.spot(geo, Vector3(-4.7, F + 2.2, -9.25), Color(0.2, 1.0, 0.45), 0.25, 2.5, 70.0, false)
+	ex.rotation_degrees = Vector3(-25, -90, 0)
 	ex.light_volumetric_fog_energy = 0.0
 	for tb in [[-1.35, -8.6, 180.0], [5.05, -8.6, 180.0], [5.05, -10.0, 0.0]]:
 		var bz: float = tb[1] + (0.01 if tb[2] == 0.0 else -0.01)

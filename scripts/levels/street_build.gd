@@ -741,7 +741,9 @@ func _store() -> void:
 	for z in [-2.5, -6.0, -9.5]:
 		for x in [cx - 4.5, cx, cx + 4.5]:
 			B.box(geo, Vector3(1.2, 0.04, 0.6), Vector3(x, 2.88, z), panel_m, false)
-		var l := B.omni(geo, Vector3(cx, 2.7, z), Color(0.92, 0.97, 1.0), 1.5, 9.0, z == -6.0)
+		# The middle row shadows the shelves; the back row is shadowed too, or it lit the stockroom
+		# through the wall and washed out its dying tube.
+		var l := B.omni(geo, Vector3(cx, 2.7, z), Color(0.92, 0.97, 1.0), 1.5, 9.0, z != -2.5)
 		store_lights.append(l)
 	store_window_light = B.omni(geo, Vector3(cx, 2.0, 1.2), Color(0.9, 0.95, 1.0), 2.0, 6.0)
 	# Shelves with products, fridges, the counter and Mrs. Okafor.
