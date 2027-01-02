@@ -84,6 +84,7 @@ var stop_station: Node3D
 var stop_labels: Array[Label3D] = []
 var marlowe: Node3D
 var m_jam: Interactable
+var m_edge: Array[StaticBody3D] = [] # the Marlowe platform edge at the train's doors: open while it stands there
 var m_gate_uses: Array[Interactable] = []
 var m_hide: Interactable
 var m_squeeze: Interactable
@@ -1641,6 +1642,21 @@ func _m_platform(s: Node3D) -> void:
 	var z0 := M_PLAT_Z0
 	var z1 := M_PLAT_Z1
 	B.box(s, Vector3(L, 1.5, z0 - z1), Vector3(0, -0.75, (z0 + z1) * 0.5), m.mv_old_floor, true)
+	# Nothing but dark below the edge: she can't step off it. The train (parked at x 0) covers
+	# only 50 m of the 64 m platform, so the edge is shut everywhere but at its doors, and those
+	# shut too once it has gone.
+	var doors: Array[float] = []
+	for ci in 3:
+		for d in Train.DOOR_X:
+			doors.append(((3 - 1) * 0.5 - ci) * Train.PITCH + float(d))
+	doors.sort()
+	var gap := Train.DOOR_W + 0.2
+	var edge_x := -L * 0.5
+	for dx in doors:
+		B.blocker(s, Vector3(dx - gap * 0.5 - edge_x, 2.5, 0.2), Vector3((edge_x + dx - gap * 0.5) * 0.5, 1.25, z0 - 0.1))
+		m_edge.append(B.blocker(s, Vector3(gap, 2.5, 0.2), Vector3(dx, -10.0, z0 - 0.1)))
+		edge_x = dx + gap * 0.5
+	B.blocker(s, Vector3(L * 0.5 - edge_x, 2.5, 0.2), Vector3((edge_x + L * 0.5) * 0.5, 1.25, z0 - 0.1))
 	B.box(s, Vector3(L, 0.012, 0.5), Vector3(0, 0.006, z0 - 0.25), B.color(Color(0.75, 0.62, 0.25), 0.8), false)
 	B.box(s, Vector3(L, 0.2, 4.0), Vector3(0, -1.55, 0.3), m.tun_bed, false)
 	# Back wall with the exit arch; the track wall opposite; a low, oppressive ceiling.

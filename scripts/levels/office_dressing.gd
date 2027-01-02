@@ -502,7 +502,7 @@ static func _corridor_12() -> void:
 	# from the lift it reads, for half a second, like someone standing there.
 	for i in 4:
 		B.prop(o.geo, "hanging_picture_frame_02", Vector3(c.x + 5.5 + i * 4.0, 1.55, z0 + 0.08), 0.0, 0.85, false)
-	B.prop(o.geo, "potted_plant_01", Vector3(c.x + 21.9, 0, c.z + 0.75), 30.0, 1.05, false)
+	B.prop(o.geo, "potted_plant_01", Vector3(c.x + 21.9, 0, c.z + 0.75), 30.0, 1.05, true)
 	_extinguisher(Vector3(c.x + 1.6, 0.35, z1 - 0.08), 180.0)
 	B.prop(o.geo, "fire_alarm", Vector3(c.x + 2.2, 1.4, z1 - 0.08), 180.0, 1.0, false)
 

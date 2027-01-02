@@ -61,6 +61,7 @@ var passage_blocker: StaticBody3D
 var planks: Node3D
 var plank_use: Interactable
 var plank_blocker: StaticBody3D
+var plank_stand: StaticBody3D   # the stack standing (she walked through it before it fell)
 var store_window_light: OmniLight3D
 var store_lights: Array[Light3D] = []
 var stock_light: OmniLight3D
@@ -714,11 +715,16 @@ func _store() -> void:
 	B.text(geo, "STAFF ONLY", Vector3(STOCK_DOOR.x + 0.45, 1.75, zb + 0.18), 0.07, 0.0, Color(0.6, 0.1, 0.08), Hud.font_bold)
 	# Front: glass from the door to the east end, with a frame.
 	var fz := 0.0
-	B.box(geo, Vector3(x1 - x0, 0.4, 0.3), Vector3(cx, 0.2, fz - 0.1), m.frame, false)
 	B.box(geo, Vector3(x1 - x0, 0.35, 0.3), Vector3(cx, 2.85, fz - 0.1), m.frame, false)
 	var door_w := 2.0
 	var dx0 := STORE_DOOR_X - door_w * 0.5
 	var dx1 := STORE_DOOR_X + door_w * 0.5
+	# The base rail under the windows, either side of the doorway. (One rail ran across the doorway
+	# too, a 40 cm kerb she walked straight through.) A flat threshold fills the gap between the
+	# shop floor and the pavement, which was open to nothing.
+	B.box(geo, Vector3(dx0 - x0, 0.4, 0.3), Vector3((x0 + dx0) * 0.5, 0.2, fz - 0.1), m.frame, false)
+	B.box(geo, Vector3(x1 - dx1, 0.4, 0.3), Vector3((dx1 + x1) * 0.5, 0.2, fz - 0.1), m.frame, false)
+	B.box(geo, Vector3(door_w, 0.2, 0.22), Vector3(STORE_DOOR_X, -0.095, fz - 0.1), m.frame, true)
 	B.box(geo, Vector3(dx0 - x0, 2.3, 0.03), Vector3((x0 + dx0) * 0.5, 1.55, fz - 0.1), m.glass, false)
 	B.blocker(geo, Vector3(dx0 - x0, 3.0, 0.3), Vector3((x0 + dx0) * 0.5, 1.5, fz - 0.1))
 	B.box(geo, Vector3(x1 - dx1, 2.3, 0.03), Vector3((dx1 + x1) * 0.5, 1.55, fz - 0.1), m.glass, false)
@@ -1180,6 +1186,7 @@ func _halden_and_scaffold() -> void:
 	plank_use = Interactable.create(planks, Vector3(1.0, 2.0, 0.8), Vector3(0, 1.0, 0), "Knock the planks down")
 	plank_use.enabled = false
 	plank_blocker = B.blocker(geo, Vector3(2.9, 0.6, 0.8), PLANKS + Vector3(-0.1, -10.0, 0))
+	plank_stand = B.blocker(geo, Vector3(0.8, 2.3, 0.22), PLANKS + Vector3(-0.03, 1.15, 0.06))
 	# Lamps on Halden St
 	for hz in [-38.0, -16.0]:
 		_lamp(Vector3(198.5, 0, hz), -90.0, false)
@@ -1200,6 +1207,7 @@ func knock_planks() -> void:
 	# The fallen pile, set back toward his side: centred on the planks it overlapped her where she
 	# stood to push them, and shoved her.
 	plank_blocker.position = PLANKS + Vector3(-0.1, 0.3, -0.25)
+	plank_stand.position = PLANKS + Vector3(0, -10.0, 0)
 
 
 func _station() -> void:

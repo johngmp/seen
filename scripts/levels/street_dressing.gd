@@ -257,6 +257,6 @@ static func _halden() -> void:
 	# The works on Halden St: barriers along the kerb, bags of cement under the scaffold.
 	var hx := StreetBuild.HALDEN_X
 	for z in [-17.0, -12.5, -3.5]:
-		B.prop(s.geo, "concrete_road_barrier_02", Vector3(hx + 3.35, -StreetBuild.ROAD_DROP, z), 90.0, 1.0, false)
+		B.prop(s.geo, "concrete_road_barrier_02", Vector3(hx + 3.35, -StreetBuild.ROAD_DROP, z), 90.0, 1.0, true)
 	B.prop(s.geo, "cement_bag", Vector3(hx + 0.4, 0, -15.5), 0.0, 1.0, false)
 	B.prop(s.geo, "cement_bag", Vector3(hx + 0.4, 0.18, -15.4), 10.0, 1.0, false)

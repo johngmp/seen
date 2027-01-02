@@ -35,6 +35,9 @@ func _ready():
 		await get_tree().physics_frame
 	await get_tree().create_timer(3.0, true).timeout
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	await CheckNav.ensure(inst)
+	for i in 4:
+		await get_tree().physics_frame
 	space = inst.get_world_3d().direct_space_state
 	nav_map = inst.get_world_3d().navigation_map
 

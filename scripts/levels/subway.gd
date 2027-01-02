@@ -720,6 +720,8 @@ func _park_at_marlowe() -> void:
 	place_tunnel()
 	marlowe_mood()
 	ride_train.open_doors(-1.0, false)
+	for b in m_edge:
+		b.position.y = -10.0 # the train stands at the edge: her way out is through its doors
 	ride_train.set_display("This is Marlowe Park")
 	Audio.loop("ride", "train_ride", -16.0, 1.0)
 	Audio.loop("mstation", "station_amb", -16.0, 1.0)
@@ -873,6 +875,8 @@ func _send_train_away() -> void:
 	for link in _door_links:
 		link.enabled = false
 	await ride_train.close_doors(-1.0)
+	for b in m_edge:
+		b.position.y = 1.25 # the train is going: no stepping off the edge after it
 	Audio.play("train_depart", -12.0)
 	Audio.stop_loop("ride", 6.0)
 	ride_train.run(0.0, -260.0, 16.0, false)

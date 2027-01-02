@@ -670,7 +670,7 @@ func _meeting_rooms() -> void:
 	B.wall(geo, Vector2(26, 17), Vector2(26, 24), 0, H, 0.12, m.plaster)
 	B.wall(geo, Vector2(14, 16), Vector2(14, 24), 0, H, 0.15, m.plaster)
 	B.wall(geo, Vector2(32, 17), Vector2(32, 24), 0, H, 0.15, m.plaster)
-	B.prop(geo, "projector_screen", Vector3(29.0, 0.0, 23.25), 180.0, 1.0, false)
+	B.prop(geo, "projector_screen", Vector3(29.0, 0.0, 23.25), 180.0, 1.0, true)
 
 
 # ---------------------------------------------------------------- Dana, copier, closet
@@ -788,6 +788,20 @@ func _stairwell() -> void:
 	# ...and a solid one between the two flights: without it she can step off the upper
 	# flight's open side and drop three metres onto the lower one.
 	B.blocker(geo, Vector3(3.0, 1.2 - F13, 0.06), Vector3(2.8, (F13 + 1.2) * 0.5, 1.52))
+	# ...and one along the open side of the lower flight and the half-landing, over the well:
+	# without it she could step off the landing and drop to the 13th-floor level.
+	var rz := 2.94
+	B.blocker(geo, Vector3(4.2, ym + 1.2 - F13, 0.06), Vector3(2.2, (F13 + ym + 1.2) * 0.5, rz))
+	B.box(geo, Vector3(1.2, 0.04, 0.04), Vector3(0.7, ym + 0.98, rz), m.dark_metal, false)
+	B.box(geo, Vector3(1.2, 0.025, 0.025), Vector3(0.7, ym + 0.5, rz), m.dark_metal, false)
+	var fl_len := Vector2(3.0, F13 - ym).length()
+	var fl_ang := atan2(F13 - ym, 3.0)
+	for ry in [0.98, 0.5]:
+		var fr := B.box(geo, Vector3(fl_len, 0.04 if ry > 0.9 else 0.025, 0.04 if ry > 0.9 else 0.025), Vector3(2.8, (ym + F13) * 0.5 + ry, rz), m.dark_metal, false)
+		fr.rotation.z = fl_ang
+	for px in [0.15, 1.3, 2.3, 3.3, 4.25]:
+		var py: float = ym if px <= 1.3 else ym + (F13 - ym) * (px - 1.3) / 3.0
+		B.box(geo, Vector3(0.035, 1.0, 0.035), Vector3(px, py + 0.5, rz), m.dark_metal, false)
 	# Ceiling over the top
 	B.slab(geo, 0, 0, 6, 8, y1 + 0.3, 0.3, m.concrete_wall)
 	# Floor numbers painted on the wall, exit signs, lights

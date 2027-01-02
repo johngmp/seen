@@ -519,6 +519,27 @@ func _street() -> void:
 	# Ends of the walkable street.
 	for bx in [-32.0, 36.0]:
 		B.blocker(geo, Vector3(0.4, 4.0, 14.0), Vector3(bx, 2.0, 6.5))
+	# And the back of each pavement past the last building, where she could step off the edge of
+	# the world between the building's corner and the end wall.
+	# A site hoarding fills each gap, so the wall she bumps into is one she can see.
+	var hoard := B.color(Color(0.1, 0.12, 0.11), 0.85)
+	var post := B.color(Color(0.07, 0.07, 0.07), 0.7)
+	for seg in [[-40.0, -30.0, -0.3], [33.8, 45.0, -0.3], [-40.0, -30.0, 13.6], [36.0, 45.0, 13.6]]:
+		var sx: float = seg[0]
+		var ex: float = seg[1]
+		var sz: float = seg[2]
+		B.box(geo, Vector3(ex - sx, 2.4, 0.06), Vector3((sx + ex) * 0.5, 1.2, sz), hoard, true)
+		var n := int((ex - sx) / 2.4)
+		for k in n + 1:
+			var px := sx + (ex - sx) * k / float(n)
+			B.box(geo, Vector3(0.09, 2.45, 0.12), Vector3(px, 1.22, sz + (0.08 if sz < 5.0 else -0.08)), post, false)
+	# The road is closed at both ends (road works): barriers across it, hoarding over the pavements.
+	for bx in [-32.0, 36.0]:
+		var inward := 1.0 if bx < 0.0 else -1.0
+		for bz in [4.25, 6.5, 8.75]:
+			B.prop(geo, "concrete_road_barrier_02", Vector3(bx + inward * 0.45, -ROAD_DROP, bz), 90.0, 1.0, false)
+		for pz in [[-0.3, 3.0], [10.0, 13.6]]:
+			B.box(geo, Vector3(0.06, 2.4, pz[1] - pz[0]), Vector3(bx + inward * 0.23, 1.2, (pz[0] + pz[1]) * 0.5), hoard, false)
 	# Puddles on the pavements and in the gutters.
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(1, 1)
@@ -545,8 +566,8 @@ func _street() -> void:
 	# Kerbside clutter.
 	B.prop(geo, "metal_trash_can", Vector3(-6.6, 0, 0.75), 0.0, 0.8, true, "rust")
 	B.prop(geo, "metal_trash_can", Vector3(-7.4, 0, 0.7), 20.0, 0.8, true, "rust")
-	B.prop(geo, "trashbag", Vector3(-8.2, 0, 0.6), 40.0, 1.0, false)
-	B.prop(geo, "trashbag", Vector3(-7.8, 0, 1.25), -70.0, 0.9, false)
+	B.prop(geo, "trashbag", Vector3(-8.2, 0, 0.6), 40.0, 1.0, true)
+	B.prop(geo, "trashbag", Vector3(-7.8, 0, 1.25), -70.0, 0.9, true)
 	B.prop(geo, "fire_hydrant", Vector3(2.6, 0, 2.55), 0.0, 1.0, true, "aged")
 	B.prop(geo, "utility_box_02", Vector3(-13.0, 0, 11.0), 180.0, 1.0, true)
 	for car in [[-17.0, 4.3, 88.0], [-9.5, 4.25, 91.0], [16.0, 8.8, 271.0], [26.0, 4.3, 89.0], [-24.0, 8.8, 268.0]]:
@@ -1562,8 +1583,10 @@ func _hall() -> void:
 	B.text(geo, "HOME", Vector3(4.4, F + 0.014, -7.95), 0.09, 0.0, Color(0.12, 0.08, 0.05), Hud.font_bold).rotation.x = -PI * 0.5
 	# A runner down the hall.
 	B.box(geo, Vector3(0.75, 0.008, 2.4), Vector3(4.4, F + 0.004, -6.1), B.mat("quatrefoil_jacquard_fabric", 1.2, Color(0.55, 0.42, 0.38)), false)
-	_print(Vector3(5.13, F + 1.55, -5.4), 0.4, 0.5, -90.0, Color(0.55, 0.5, 0.42), m.oak)
-	_socket(Vector3(5.13, F + 0.3, -6.6), -90.0)
+	# On the hall's east wall (face x 6.34), past the display shelves. (They were on the line of the
+	# closet's wall, x 5.13, which ends at z -6.96: both hung in mid-air in the hall.)
+	_print(Vector3(6.327, F + 1.55, -4.75), 0.4, 0.5, -90.0, Color(0.55, 0.5, 0.42), m.oak)
+	_socket(Vector3(6.334, F + 0.3, -6.6), -90.0)
 
 
 func _chain_link(parent: Node3D, pos: Vector3) -> MeshInstance3D:
