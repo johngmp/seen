@@ -48,6 +48,14 @@ var footsteps := true
 var _goal := Vector3.ZERO
 var _use_nav := true
 var _step_t := 0.0
+## Ground speed (m/s) of each gait at normal playback, measured from the planted foot
+## (tools/check/anim_check). Playing a gait at speed / this keeps his feet from sliding.
+const GAIT_SPEED := {"Walk_Formal": 1.24, "Jog_Fwd": 6.0, "Sprint": 10.5}
+## Slowest a run may play: below this the legs look slow-motion, so a little slide is better.
+const MIN_RUN_RATE := 0.6
+## Off while a level moves him itself (a tween, not his velocity): then the gait isn't picked
+## from his speed, which reads as zero, and the walk the level chose keeps playing.
+var auto_gait := true
 var _anim_name := ""
 var _last_seen := 0.0
 var _hood_up := true
@@ -238,6 +246,10 @@ func play(a: String, blend := 0.3, speed := 1.0) -> void:
 	anim.speed_scale = speed
 
 
+func current_animation() -> String:
+	return _anim_name
+
+
 func show_at(pos: Vector3, face_point = null, animation := "Idle") -> void:
 	global_position = pos
 	velocity = Vector3.ZERO
@@ -253,6 +265,7 @@ func show_at(pos: Vector3, face_point = null, animation := "Idle") -> void:
 
 func hide_now() -> void:
 	visible = false
+	auto_gait = true
 	mode = Mode.ABSENT
 	phone_out(false, true)
 	if anim.speed_scale == 0.0:
@@ -548,17 +561,20 @@ func _chase_moments_step(delta: float) -> void:
 func _animate(hs: float) -> void:
 	if hs > 0.4 and _phone_on:
 		phone_out(false)
-	if stunned > 0.0 or mode == Mode.WATCH:
+	if stunned > 0.0 or mode == Mode.WATCH or not auto_gait:
 		return
-	if hs < 0.15:
+	# A little overlap between gaits, so a speed hovering at a boundary doesn't flick between two.
+	var walking := _anim_name == "Walk_Formal"
+	var running := _anim_name == "Jog_Fwd" or _anim_name == "Sprint"
+	if hs < (0.1 if walking or running else 0.2):
 		if _anim_name in ["Walk", "Walk_Formal", "Jog_Fwd", "Sprint"]:
 			play("Idle", 0.35)
-	elif hs < 1.6:
-		play("Walk_Formal", 0.3, hs / 1.25)
-	elif hs < 3.3:
-		play("Jog_Fwd", 0.25, hs / 3.0)
+	elif hs < (1.8 if walking else 1.5) and not (running and hs > 1.3):
+		play("Walk_Formal", 0.3, hs / GAIT_SPEED["Walk_Formal"])
+	elif hs < (7.0 if _anim_name != "Sprint" else 6.5):
+		play("Jog_Fwd", 0.25, clampf(hs / GAIT_SPEED["Jog_Fwd"], MIN_RUN_RATE, 1.3))
 	else:
-		play("Sprint", 0.2, hs / 5.0)
+		play("Sprint", 0.2, clampf(hs / GAIT_SPEED["Sprint"], MIN_RUN_RATE, 1.3))
 	# Walking, his arms hang almost still; running, they pump (dead arms at a sprint look comic).
 	if uncanny:
 		uncanny.arm_damp = move_toward(uncanny.arm_damp, 0.75 if hs < 1.6 else 0.15, 0.05)
@@ -569,10 +585,12 @@ func _footsteps(hs: float, delta: float) -> void:
 	if not footsteps or hs < 0.3:
 		_step_t = 0.0
 		return
-	_step_t += delta * hs
-	var stride := 0.75 if hs < 2.0 else 1.0
-	if _step_t >= stride:
-		_step_t = 0.0
+	# One step per half cycle of the gait he is playing, so each sound lands with a footfall.
+	var gait_anim := _anim_name if _anim_name in GAIT_SPEED else "Walk_Formal"
+	var half: float = anim.get_animation(gait_anim).length * 0.5
+	_step_t += delta * maxf(anim.speed_scale, 0.1)
+	if _step_t >= half:
+		_step_t -= half
 		if hs >= 3.0:
 			# Running: louder and heavier than his walk, so she hears how close he is (item 10).
 			Audio.step("run", global_position + Vector3(0, 0.1, 0), 4.0)

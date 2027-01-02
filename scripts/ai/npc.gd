@@ -13,6 +13,8 @@ var loop_path := true
 var walking := false
 var _i := 0
 var _anim_name := ""
+## Ground speed (m/s) of the Walk animation at normal playback (tools/check/anim_check).
+const WALK_SPEED := 1.3
 
 
 ## kind: a Person (tools/make_characters.py), e.g. "man_a", "clerk". umbrella: carry one.
@@ -49,7 +51,7 @@ func play(a: String, blend := 0.3) -> void:
 	if a == _anim_name or not anim.has_animation(a):
 		return
 	_anim_name = a
-	anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	anim.speed_scale = 1.0 # a walk's playback rate mustn't carry over to what comes next
 	anim.play(a, blend)
 
 
@@ -96,4 +98,4 @@ func _process(delta: float) -> void:
 		global_position += to.normalized() * step
 		rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clamp(delta * 6.0, 0.0, 1.0))
 	if anim.current_animation == "Walk":
-		anim.speed_scale = speed / 1.3
+		anim.speed_scale = speed / WALK_SPEED

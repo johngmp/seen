@@ -1831,21 +1831,60 @@ func _tick_listen(delta: float) -> void:
 			_breath_out_t = max(0.0, _breath_out_t - delta)
 	if _listen_t <= 0.0:
 		stalker.look_point = null
+		hunt_state = "script"
+		await _stand_if_sitting()
+		if not is_inside_tree() or ended or hunt_state != "script":
+			return
 		stalker.play("Idle")
 		_reset_collision()
 		_go_patrol()
 
 
 ## Once per hunt: he sits on the bed above her (if she's under it).
+## He steps to the bed's edge, turns his back to it and sits: the sit-down move, then the seated
+## loop (the two meet exactly, and both start from where he stands, so nothing jumps).
 func _sit_on_bed() -> void:
 	_lingered = true
-	_listen_t += 4.0
-	stalker.global_position = Vector3(9.25, F, -4.4)
-	stalker.rotation.y = atan2(-1.0, 0.0)
+	_listen_t += 6.5 # the walk over and sitting down come out of his listening time
+	var seat := Vector3(9.25, F, -4.4)
 	_set_collision(false)
-	stalker.play("Sitting_Idle", 0.4)
+	stalker.stop()
+	# Two slow steps to the bed's edge (moved here, not by walk_to: the hunt's own handler for
+	# "he got there" would send him on to the next thing).
+	var from := stalker.global_position
+	var to := Vector3(seat.x, from.y, seat.z)
+	var d := Vector2(to.x - from.x, to.z - from.z).length()
+	if d > 0.05:
+		var dur := d / 0.7
+		stalker.auto_gait = false
+		stalker.play("Walk_Formal", 0.3, 0.7 / Stalker.GAIT_SPEED["Walk_Formal"])
+		var tw := create_tween().set_parallel()
+		tw.tween_property(stalker, "global_position", to, dur)
+		tw.tween_property(stalker, "rotation:y", stalker.rotation.y + angle_difference(stalker.rotation.y, atan2(to.x - from.x, to.z - from.z)), 0.3)
+		await wait(dur)
+		stalker.auto_gait = true
+		if not is_inside_tree() or ended or hunt_state != "listen":
+			return
+	# Turn his back to the bed while the sit-down move begins.
+	var turn := create_tween()
+	turn.tween_property(stalker, "rotation:y", stalker.rotation.y + angle_difference(stalker.rotation.y, atan2(-1.0, 0.0)), 0.45)
+	stalker.play("Sitting_Enter", 0.25)
+	await wait(0.85)
+	if not is_inside_tree() or ended or hunt_state != "listen" or stalker.current_animation() != "Sitting_Enter":
+		return
 	Audio.play_at("wood_squeak_01", Vector3(9.4, F + 0.5, -4.4), -4.0, 0.05, 10.0)
 	Hud.caption("the bed creaks above you", 2.5)
+	await wait(0.45)
+	if is_inside_tree() and not ended and hunt_state == "listen" and stalker.current_animation() == "Sitting_Enter":
+		stalker.play("Sitting_Idle", 0.1)
+
+
+## If he's sitting, he stands up properly before he moves on.
+func _stand_if_sitting() -> void:
+	if not stalker.current_animation().begins_with("Sitting"):
+		return
+	stalker.play("Sitting_Exit", 0.15)
+	await wait(0.95)
 
 
 func _set_collision(on: bool) -> void:
